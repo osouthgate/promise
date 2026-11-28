@@ -118,7 +118,7 @@ could not watch here, or an altitude the `Then` leaves unclear.
 
 ## Apply, in lockstep
 
-Everything the recipe's lockstep names, plus what is specific to this direction:
+Everything the recipe's lockstep names (with a tree, a verdict tag on the `Rule:` moves with the verdict), plus what is specific to this direction:
 
 - **A dated finding, appended** in every place the recipe names — what landed, what
   it now proves, and what it still does not. Never touch the lede.

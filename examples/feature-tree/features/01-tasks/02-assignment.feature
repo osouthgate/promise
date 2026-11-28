@@ -1,7 +1,7 @@
 Feature: Assignment
   Giving a task to one person, so they know it is theirs.
 
-  @CAP-1 @not-built
+  @CAP-1
   Rule: Assign a task to a teammate
 
     Scenario: The new assignee is told

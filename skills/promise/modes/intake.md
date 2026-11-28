@@ -155,11 +155,11 @@ Per relation:
   already made, so it is a tiny ask of its own (`references/sizing.md`): offer it
   under Needs you in the closing message — "say fix it: a red test at the `Then`,
   the fix, the test passing" — rather than as a question of its own.
-- **EXTEND** — append the scenario to the row; append a dated finding in every
+- **EXTEND** — append the scenario to the row (and to its `Rule:`, with a tree); append a dated finding in every
   place the recipe names, saying what the scenario adds and what proves it — or
   that nothing does yet, in which case demote the verdict and touch everything the
   recipe's lockstep names; add the verbatim feedback as a paraphrase on the row.
-- **NEW-ROW** — everything the recipe's lockstep names, in one commit. A
+- **NEW-ROW** — everything the recipe's lockstep names (with a tree, its sub-feature and `Rule:`), in one commit. A
   must-priority row lands with a real test or a dated, reasoned
   accepted-uncovered exemption — or it is not must yet.
 - **SURFACE** and **DECISION** — per the recipe's own shape for each.

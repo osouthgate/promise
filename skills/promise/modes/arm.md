@@ -115,7 +115,7 @@ config's shape and `adapter.py show` runs nothing — so this is the first point
 that can. Fix the config, never the doc; never invent a row id.
 
 File each group as a **not-built row**, per the recipe (uncommitted until the doc commit, after the gate's yes) — the recipe's
-lockstep names every file it touches, and a must-priority row needs a real test or
+lockstep names every file it touches (with a tree, the row's sub-feature and `Rule:`), and a must-priority row needs a real test or
 a dated, reasoned exemption from day one. Write the new row id into the `Row` column
 of each §6 line it covers, adding the column between `Altitude` and the table's edge
 if the doc has none, and add one line under the §6 table: `Snapshot taken at

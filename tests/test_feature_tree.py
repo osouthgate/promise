@@ -104,7 +104,7 @@ class FeatureTreeTests(unittest.TestCase):
         data = self.data()
         del data["rows"][0]["subfeature"]
         self.save(data)
-        self.edit("02-assignment.feature", "@CAP-1 @not-built", "@not-built")
+        self.edit("02-assignment.feature", "@CAP-1\n", "\n")
         proc = self.check()
         self.assertEqual(proc.returncode, 0, proc.stderr)
         cov = run(self.map, "--coverage").stdout
@@ -125,7 +125,7 @@ class FeatureTreeTests(unittest.TestCase):
         readme.write_text("# Tasks\n\nThings to do.\n\n## Sub-features\n\n- Task page\n", encoding="utf-8")
         proc = self.check()
         self.assertEqual(proc.returncode, 1)
-        self.assertIn("TREE_LIST_UNCHECKED", proc.stderr)
+        self.assertIn("TREE_LIST_MISSING", proc.stderr)
 
     def test_words_that_differ_from_the_map_fail(self) -> None:
         self.edit("02-assignment.feature", "Then Ben sees the task", "Then Ben gets an email about the task")
@@ -134,13 +134,13 @@ class FeatureTreeTests(unittest.TestCase):
         self.assertIn("TREE_WORDS", proc.stderr)
 
     def test_rule_for_a_missing_row_fails(self) -> None:
-        self.edit("02-assignment.feature", "@CAP-1 @not-built", "@CAP-9")
+        self.edit("02-assignment.feature", "@CAP-1\n", "@CAP-9\n")
         proc = self.check()
         self.assertEqual(proc.returncode, 1)
         self.assertIn("TREE_RULE_NO_ROW", proc.stderr)
 
     def test_verdict_tag_must_match_the_map(self) -> None:
-        self.edit("02-assignment.feature", "@not-built", "@proven")
+        self.edit("02-assignment.feature", "@CAP-1\n", "@CAP-1 @proven\n")
         proc = self.check()
         self.assertEqual(proc.returncode, 1)
         self.assertIn("TREE_VERDICT", proc.stderr)
@@ -191,6 +191,76 @@ class FeatureTreeTests(unittest.TestCase):
         self.assertEqual(tree[0]["id"], "tasks")
         self.assertEqual([s["id"] for s in tree[0]["subfeatures"]], ["tasks.task-page", "tasks.assignment"])
         self.assertEqual(tree[0]["subfeatures"][1]["rows"], ["CAP-1"])
+
+    def test_render_adds_a_missing_list(self) -> None:
+        readme = self.features / "README.md"
+        readme.write_text("# Tasks\n\nThings to do.\n", encoding="utf-8")
+        self.assertIn("TREE_LIST_MISSING", self.check().stderr)
+        self.assertEqual(run(self.map, "--render").returncode, 0)
+        self.assertIn("- [Assignment](02-assignment.feature)", readme.read_text(encoding="utf-8"))
+        self.assertEqual(self.check().returncode, 0, self.check().stderr)
+
+    def test_a_lone_marker_fails(self) -> None:
+        self.edit("README.md", "<!-- /promise:subfeatures -->\n", "")
+        self.assertIn("TREE_LIST_MARKER", self.check().stderr)
+
+    def test_a_malformed_row_is_a_problem_not_a_crash(self) -> None:
+        data = self.data()
+        data["rows"][0]["subfeature"] = ["tasks.assignment"]
+        data["rows"].append({"id": ["x"]})
+        self.save(data)
+        proc = self.check()
+        self.assertEqual(proc.returncode, 1)
+        self.assertNotIn("Traceback", proc.stderr)
+        self.assertIn("SUBFEATURE_NOT_TEXT", proc.stderr)
+
+    def test_an_unreadable_file_is_a_problem_and_search_still_works(self) -> None:
+        (self.features / "03-bad.feature").write_bytes(b"Feature: Caf\xe9\n  Bad bytes.\n")
+        (self.features / "04-folder.feature").mkdir()
+        proc = self.check()
+        self.assertEqual(proc.returncode, 1)
+        self.assertNotIn("Traceback", proc.stderr)
+        self.assertIn("TREE_READ", proc.stderr)
+        self.assertEqual(run(self.map, "assign").returncode, 0)
+
+    def test_two_files_with_one_id_fail(self) -> None:
+        shutil.copy(self.features / "01-task-page.feature", self.features / "03-task-page.feature")
+        self.assertIn("TREE_ID_TWICE", self.check().stderr)
+
+    def test_a_bom_is_read(self) -> None:
+        path = self.features / "02-assignment.feature"
+        path.write_bytes(b"\xef\xbb\xbf" + path.read_bytes())
+        self.assertEqual(self.check().returncode, 0, self.check().stderr)
+
+    def test_not_a_user_job_is_on_neither_gap_list(self) -> None:
+        path = self.features / "01-task-page.feature"
+        path.write_text(path.read_text(encoding="utf-8") + "  # not a user job: hosts other pages\n",
+                        encoding="utf-8")
+        cov = run(self.map, "--coverage").stdout
+        self.assertIn("## Sub-features with no proven row (1)\n\n- tasks.assignment\n", cov)
+
+    def test_order_is_numeric(self) -> None:
+        shutil.move(str(self.features / "01-task-page.feature"), str(self.features / "10-task-page.feature"))
+        shutil.move(str(self.features / "02-assignment.feature"), str(self.features / "2-assignment.feature"))
+        tree = json.loads(run(self.map, "--tree").stdout)
+        self.assertEqual([s["id"] for s in tree[0]["subfeatures"]], ["tasks.assignment", "tasks.task-page"])
+
+    def test_rule_title_must_match_the_row_title(self) -> None:
+        self.edit("02-assignment.feature", "Rule: Assign a task to a teammate", "Rule: Delete everything")
+        self.assertIn("TREE_TITLE", self.check().stderr)
+
+    def test_row_tag_on_a_scenario_fails(self) -> None:
+        self.edit("02-assignment.feature", "    Scenario: Only a member", "    @CAP-1\n    Scenario: Only a member")
+        self.assertIn("belongs on the Rule", self.check().stderr)
+
+    def test_page_lists_the_cited_tests(self) -> None:
+        data = self.data()
+        data["rows"][0]["tests"] = ["tests/assign.test.ts::rejects an outsider"]
+        self.save(data)
+        page = run(self.map, "--page", "tasks.assignment").stdout
+        self.assertIn("- `tests`: tests/assign.test.ts::rejects an outsider", page)
+        self.assertIn("no such sub-feature: tasks.02-assignment (the ids drop",
+                      run(self.map, "--page", "tasks.02-assignment").stderr)
 
     def test_tree_commands_need_a_tree(self) -> None:
         self.assertEqual(run(MINIMAP, "--coverage").returncode, 2)

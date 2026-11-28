@@ -119,8 +119,11 @@ sub-feature once the tree exists.
   whether proof reaches each altitude. `--coverage` prints sub-features with no row or
   no proof. `--tree` prints the whole tree as JSON.
 - `--check` fails on a `subfeature` with no `feature`, one not in the tree, or one under
-  another feature; on a Rule whose words differ from its row; and on a README list
-  that is not the tree's. The full rule is the promise skill's `references/feature-tree.md`.
+  another feature; on a Rule whose title or words differ from its row; and on a README
+  with no generated list, or one that is not the tree's. A row that changes its
+  scenarios, title or verdict tag changes its Rule in the same commit.
+- A `# not a user job: <reason>` line in a `.feature` file takes that sub-feature off
+  the coverage report's "no row" list. The full rule is the promise skill's `references/feature-tree.md`.
 
 ## Finding a row
 

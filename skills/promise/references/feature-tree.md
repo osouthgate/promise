@@ -24,7 +24,7 @@ features/
 Feature: Assignment
   Giving a task to one person, so they know it is theirs.
 
-  @CAP-i12a @not-built
+  @CAP-i12a
   Rule: Assign a task to a teammate
 
     Scenario: The new assignee is told
@@ -39,11 +39,13 @@ Feature: Assignment
   scenarios are the row's scenarios, in order, word for word. A `Rule:` with no row tag is
   a capability not on the map yet.
 - A verdict tag (`@proven`, `@under-proven`, `@not-built`) is optional. When present it
-  must be the map's verdict. The map holds the proof.
+  must be the map's verdict, so a change of verdict changes the tag too. Leave it off
+  unless a reader needs it. The map holds the proof.
 - A scenario is always under a `Rule:`.
 - The feature README holds the sub-feature list between `<!-- promise:subfeatures -->`
-  and `<!-- /promise:subfeatures -->`. `capability_find.py --render` writes it. Never
-  write that list by hand.
+  and `<!-- /promise:subfeatures -->`. `capability_find.py --render` writes it, and adds
+  it when a README has none. Never write that list by hand.
+- A Rule's title is its row's `title`.
 
 The map keeps `rows` with their tests and verdicts. A row names its place in
 `feature` and `subfeature`. A map with a tree has no `features` list: the tree is the
@@ -51,19 +53,42 @@ feature list. A map with only a flat `features` list still works; the tree is ad
 
 ## What --check enforces
 
-`capability_find.py --check` fails when:
+`capability_find.py --check` fails on each of these:
 
-- a row's `subfeature` is set and its `feature` is not (`SUBFEATURE_NO_FEATURE`)
-- a row's `subfeature` is not in the tree (`SUBFEATURE_UNKNOWN`)
-- a row's `subfeature` is not under that `feature` (`SUBFEATURE_WRONG_FEATURE`)
-- a row names a sub-feature whose file has no Rule for it, or a Rule names a row the map
-  does not have, or the Rule sits in another sub-feature
-- a Rule's Given, When or Then differs from the row's (`TREE_WORDS`)
-- a feature README's sub-feature list is not the tree's (`TREE_LIST_DRIFT`), or a
-  hand-written list has no markers (`TREE_LIST_UNCHECKED`)
+| Code | What is wrong |
+|---|---|
+| `SUBFEATURE_NO_FEATURE` | a row's `subfeature` is set and its `feature` is not |
+| `SUBFEATURE_UNKNOWN` | a row's `subfeature` is not in the tree, or the map has no tree |
+| `SUBFEATURE_WRONG_FEATURE` | a row's `subfeature` is not under that `feature` |
+| `SUBFEATURE_NO_RULE` | a row names a sub-feature whose file has no Rule tagged with the row id |
+| `SUBFEATURE_NOT_TEXT` | a row's `subfeature` is not a text id |
+| `TREE_RULE_NO_ROW` | a Rule names a row the map does not have |
+| `TREE_RULE_ELSEWHERE` | a Rule sits in a file that is not its row's `subfeature` |
+| `TREE_RULE_TWICE`, `TREE_RULE_TAGS` | one row has two Rules, or one Rule names two rows |
+| `TREE_TITLE` | a Rule's title is not its row's `title` |
+| `TREE_WORDS`, `TREE_SCENARIOS` | a scenario's Given, When or Then, or the number of scenarios, differs from the row |
+| `TREE_VERDICT` | a verdict tag differs from the map's verdict |
+| `TREE_LIST_MISSING`, `TREE_LIST_MARKER`, `TREE_LIST_DRIFT` | a feature README has no generated list, broken markers, or a list that is not the tree's |
+| `TREE_LOOSE_SCENARIO` | a scenario is not under a Rule |
+| `TREE_SYNTAX` | a step before any Given, When or Then; a row tag on a Scenario; a `Background:` |
+| `TREE_ID`, `TREE_ID_TWICE` | a folder or file name is not a kebab-case id, or two names give one id |
+| `TREE_FEATURE`, `TREE_SUBFEATURE` | a README or `.feature` file has no name or no plain sentence |
+| `TREE_READ`, `TREE_MISSING`, `TREE_PATH` | a file is not UTF-8 text, or the tree folder is missing or not a relative path |
+| `TREE_AND_FEATURES` | the map has a tree and a `features` list |
 
-A row with no `subfeature` stays legal while a map is being filled. The coverage
-report lists it.
+A row with no `subfeature` and no Rule stays legal while a map is being filled. The
+coverage report lists it. Sub-features live only in the tree: a map with a flat
+`features` list has features and no sub-features.
+
+## What promise reads in a .feature file
+
+`Feature:`, its first description line, tags, `Rule:`, `Scenario:` (also `Example:` and
+`Scenario Outline:`), and `Given`, `When`, `Then`, `And`, `But` and `*` steps. An
+`And` or `But` joins the step before it with "and". Comments, doc strings and tables
+are skipped. Keywords are English and capitalised; `# language:` is not read.
+`Background:` is refused, because its steps would not be on the row: write each
+scenario's steps in full. A `# not a user job: <reason>` line in a file takes that
+sub-feature off the "no row" list.
 
 ## The reading surface
 
