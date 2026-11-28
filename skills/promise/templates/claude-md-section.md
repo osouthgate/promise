@@ -13,7 +13,7 @@
 - §0 is the human's verbatim block; an agent only appends numbered notes below it. `agreed` and `shipped` are typed by a human;
   `building` only after the human approves the red-test commit.
 - A capability map, once configured in {configPath}, is the source of scenarios after a doc is `agreed`;
-  §6 is then a snapshot. A verdict moves only when evidence reaches the altitude its `Then` claims.
+  §6 is then a snapshot. A verdict moves only when evidence reaches the altitude its `Then` claims. With a feature tree, a new row names its sub-feature; only a person adds or renames a feature or sub-feature.
 - What the product does starts at the map (row, verdict, tests, code); so do `/promise issue <n>` and `/promise pr`.
 - Every ask (a sheet, a reply, an issue, a pull request) says in plain words what it is and what to choose; an id (`Q2`, `AT-3`, `#87`) never stands alone.
 - Run `/promise` before any design, plan or spec doc; one written by hand outside it is a bug.

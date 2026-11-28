@@ -19,6 +19,8 @@
   read as `capability`, and `deferred` as `build-first`, in the lint, the session
   report and `deferred.py`, so older pull request blocks still read (with a
   `SIZE_ALIAS` warning). A pull request now says `Size: build-first — owes: …`.
+- The README, `quickstart.md`, `first-screen.md` and the CLAUDE.md section describe the
+  feature tree, the five verbs and the three sizes.
 - `onboard` writes the feature tree first when a person maps a product or a pilot,
   and `new` and `backfill` work one sub-feature at a time.
 

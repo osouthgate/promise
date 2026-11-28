@@ -108,7 +108,11 @@ what a session looks like on screen is [`examples/transcript.md`](examples/trans
 
 ## Find a useful place to start
 
-Say `/promise help me get started with Promise` for a guided interview.
+Say `/promise help me get started with Promise` (or `/promise map`) for a guided interview.
+For a product or a pilot, it starts with the feature tree: the parts of the product in
+your words (Messaging, Tasks), the places inside each one where a person meets a
+promise (Channels, Task page), and the ones to leave for later. You agree each entry.
+Then you choose one sub-feature, and the first capability comes from it.
 It adapts to an idea before code, a new project, an established product, or
 an existing Promise setup. It uses the answers you already supplied and
 helps choose one workflow, a concrete success example and the next action.
@@ -441,28 +445,26 @@ the second table.
 §7 Build phases · §8 Decisions · §9 Open questions · §10 Out of scope
 ```
 
-## Modes
+## Five verbs
 
-| Invocation | What it does |
-|---|---|
-| `/promise <idea, ticket, transcript>` | **new** — interview first, then one outcome doc at `draft` (a thin draft when only the outcome line is known) |
-| `/promise onboard` | **onboard** — choose one useful workflow from your starting point, preview its evidence and next action, then continue with the existing mode |
-| `/promise revise <doc> <change>` | **revise** — evolve a doc; §0 changes go through the human, with the status consequence stated first; fills a thin draft's agent half |
-| `/promise review <doc or paste>` | **review** — apply the framework as a code-verified rubric to a doc authored elsewhere; paste-ready findings |
-| `/promise merge <docs…>` | **merge** — one doc per capability: fold siblings into a survivor, delete the rest, with the user's yes |
-| `/promise arm <doc>` | **arm** — `agreed → building`: commit the §6 rows as failing tests first and record the red gate in the doc; with a map, also file them as not-built rows and cite each test in its lane |
-| `/promise intake <feedback>` | **intake** — feedback in, promise changes out: match each item to an existing §6 row (or map row), route it, draft the scenario, name the test and the mutation that would break it |
-| `/promise reconcile <PR, branch, test file>` | **reconcile** — the work shipped: re-stamp §0's tags and log the decision; with a map, move a row's verdict only when the evidence reaches the altitude its own `Then` claims |
-| `/promise backfill` | **backfill** — fit promise to a product that already exists: every test and every entry point gets a row (tests first, then the routes and pages no test covers), a different agent verifies each row, and legacy design docs move into outcome docs with a verbatim, pending §0 |
-| `/promise issue <number or ask>` | **issue** — check an issue against the map before anyone builds it: the rows each ask touches and their verdicts, the gap in the code today, and the `/promise` steps the build agent takes, in a block below the asker's own words |
-| `/promise pr` | **pr** — write the part of a pull request a reviewer reads: what changes for people in a few plain sentences, the issue it closes, every row the change moved with its verdict, and one to three `path:line` places to read first |
-| `/promise retro` | **retro** — tell promise what went wrong: `session_report.py` reads the session's transcript for facts (files never read, scripts that failed or repeated, a sheet sent as a file), and the mode drafts one issue for this repository with every project name scrubbed, filed only on your yes |
-| `/promise adopt` | **adopt** — set a project up: write `.claude/promise.config.json` and a short `CLAUDE.md` section that routes every agent and person to this skill |
-| `/promise upgrade` | **upgrade** — move this repository to the latest promise release in a pull request of its own: every pin site to the release tag, the config's missing keys, this machine's plugin, the `CLAUDE.md` section refreshed by the new release's `adopt`, the checks run, and the step each machine runs after the merge |
+| Verb | What it does | Mode words it covers |
+|---|---|---|
+| `/promise map` | **map** the product: agree the feature tree with you first (features, then the sub-features you can name), then choose where to start; or fit promise to a product that already exists, one sub-feature at a time, with a different agent checking each row | `onboard`, `backfill` |
+| `/promise plan <idea, ticket, transcript>` | **plan** one capability: interview first, then one outcome doc at `draft` on its sub-feature; change a doc (§0 changes go through you), review a doc written elsewhere, or fold sibling docs into one | `new`, `revise`, `review`, `merge` |
+| `/promise build <doc>` | **build**: `agreed → building`. Commit the §6 rows as failing tests first and record the red gate; with a map, file them as not-built rows | `arm` |
+| `/promise prove <PR, test, feedback>` | **prove** it: move a row's verdict only when evidence reaches the altitude its `Then` claims; route feedback onto existing rows; check an issue against the map; write the part of a pull request a reviewer reads. Alone, it lists the promise work owed | `reconcile`, `intake`, `issue`, `pr` |
+| `/promise setup` | **setup** Promise itself: check what a project uses (doctor), adopt a project (config and a short `CLAUDE.md` section), upgrade to the latest release in its own pull request, or report what went wrong with promise (retro) | `doctor`, `adopt`, `upgrade`, `retro` |
 
-Say what you want in plain words. A leading mode word is a shortcut, never a
-requirement: the skill infers the mode, says which it picked, and asks only when
-two are genuinely plausible.
+Say what you want in plain words. A leading verb or mode word is a shortcut, never a
+requirement: `orient.py` names the verb and the one mode under it that the words point
+at, the skill says which it picked, and it asks only when two are genuinely plausible.
+A verb alone runs its first mode. Each mode's rules are in its own file under
+[`skills/promise/modes/`](skills/promise/modes/).
+
+Every ask has one of three sizes: **tiny** (no release-note line: no doc, no row, no
+tree edit), **capability** (a new job, or a new case on a row already there) and
+**risky** (a protected category, at `spec`). **Build first** is a flag on any size, for
+when you say "ship it first": the pull request says what it owes, and `prove` pays it.
 
 ## Adopt a project
 
@@ -596,10 +598,38 @@ merged pull requests named each row (`refs sync`). `--code <id>` names the files
 tests import, so an agent reads those before a wide code search. `--eval` checks all
 of it against the titles of real work items.
 
+### The feature tree
+
+A map can name a folder of Gherkin files as its feature tree (`"tree": "features"`).
+A folder is a feature, a `.feature` file is a sub-feature, and a `Rule:` is one
+capability, tagged with its row id. You own the names, the order and the sentences;
+the map keeps the proof.
+
+```gherkin
+Feature: Assignment
+  Giving a task to one person, so they know it is theirs.
+
+  @CAP-i12a
+  Rule: Assign a task to a teammate
+
+    Scenario: The new assignee is told
+      Given Ana owns a task
+      When she assigns it to Ben
+      Then Ben sees the task in his list with Ana's name on it
+```
+
+`capability_find.py --check` keeps the two in step: a row's `subfeature` must be in the
+tree under its `feature`, a Rule's words must be its row's, and each feature's
+sub-feature list is generated (`--render`), never written by hand. `--page <sub-feature>`
+shows a sub-feature's capabilities, scenarios, verdicts and tests; `--coverage` lists the
+sub-features with no row or no proof yet. [`examples/feature-tree/`](examples/feature-tree/)
+is a feature, two sub-features and one capability; the rules are in
+[`references/feature-tree.md`](skills/promise/references/feature-tree.md).
+
 Full contract: [`references/config.md`](skills/promise/references/config.md).
 Design of the skill itself: [`references/architecture.md`](skills/promise/references/architecture.md).
 
-## Seven words
+## Eight words
 
 | Word | Meaning |
 |---|---|
@@ -609,23 +639,24 @@ Design of the skill itself: [`references/architecture.md`](skills/promise/refere
 | **red gate** | The commit that contains only the failing tests; its sha in the header is what `building` records. |
 | **altitude** | What a `Then` asserts on — `data`, `response`, `perception`, `judgement`, or `sibling` for a claim about another capability — and therefore the only kind of test that can prove it. |
 | **thin draft** | A `draft` with `Depth: thin`: the human half only, each gap a BLOCKING question. It cannot be agreed; `revise` fills it. |
+| **feature tree** | The product's features and sub-features, as `.feature` files a person owns; each `Rule:` in them is one capability. |
 | **capability map** | A project's own register of promises and the tests that prove each one; `map_report.py` joins it to a test run. The map terms (row, lane, recipe, snapshot line, kill witness) are in [`references/architecture.md`](skills/promise/references/architecture.md) § Vocabulary. |
 
 ## What's in the box
 
 ```
 skills/promise/
-  SKILL.md                 the router — contract summary, mode table, Phase 0
+  SKILL.md                 the router — contract summary, the five verbs, Phase 0
   VERSION                  the plugin's version, so a vendored or linked copy of the skill carries it
   outcome-framework.md     the contract for the doc: section rules, lifecycle, rubric; points at the template
   modes/                   one file per mode, loaded only when that mode runs
-  references/              quickstart.md · architecture.md · slates.md · altitude.md · anti-rationalizations.md · config.md · github-text.md · first-screen.md · decision-sheet.md
+  references/              quickstart.md · architecture.md · slates.md · altitude.md · anti-rationalizations.md · config.md · github-text.md · first-screen.md · decision-sheet.md · feature-tree.md
   templates/               outcome-doc.md · promise.config.example.json · claude-md-section.md · decision-sheet.html · starter-map/ · github/ (issue and pull request templates)
   agents/                  openai.yaml — Codex skill metadata for the same skill
   scripts/                 orient.py · lint_outcome.py · outcome_rows.py · adopt.py · adapter.py · render_outcome.py · framework_section.py · bridge_validate.py · start_map.py · map_report.py · diff_outcome.py · check.py · changed_rows.py · lint_github_text.py · post_github_text.py · decisions.py · junit_unittest.py · install_skill.py   (Python 3, stdlib only)
 hooks/                     hooks.json + guard_section0.py (Claude Code, before an edit) · guard_github_text.py (before a GitHub post) · precommit.py (git, before a commit) · decisions-pane.js (a mod: the decision pane)
 action.yml                 the GitHub Action · .pre-commit-hooks.yaml for the pre-commit framework
-examples/                  channel-muting.md (a lint-clean doc, not a fixture) · key-tabs.md (a doc under `Decision policy: auto`, with agent decisions in §8) · transcript.md (one annotated session) · minimap/ (a three-row capability map with its find/row/next-id script and config) · proofmap/ (a six-row map with a JUnit run: every outcome map_report.py shows) · decisions/ (an asks file and the decision sheet made from it: page, chat message, comment, screenshots)
+examples/                  channel-muting.md (a lint-clean doc, not a fixture) · key-tabs.md (a doc under `Decision policy: auto`, with agent decisions in §8) · transcript.md (one annotated session) · minimap/ (a three-row capability map with its find/row/next-id script and config) · proofmap/ (a six-row map with a JUnit run: every outcome map_report.py shows) · decisions/ (an asks file and the decision sheet made from it: page, chat message, comment, screenshots) · feature-tree/ (a feature, two sub-features and one capability, as .feature files beside a map)
 tests/                     unit tests and one-change fixtures for the lint rules
 ```
 
