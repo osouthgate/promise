@@ -4,8 +4,8 @@
     python3 deferred.py [--cwd DIR] [--limit 100] [--json]
     python3 deferred.py --input prs.json [--json]      # gh pr list --json number,title,url,body,mergedAt
 
-A change built first, under pressure (``references/sizing.md`` § Deferred), says so in its
-pull request's promise block: ``Size: deferred — owes: <each promise it touched or made>``.
+A change built first, under pressure (``references/sizing.md`` § Build first), says so in its
+pull request's promise block: ``Size: build-first — owes: <each promise it touched or made>`` (an older block says ``deferred``).
 ``/promise reconcile`` pays it later, and marks the block with a ``Paid:`` line (``Paid:
 #131, CAP-12 S4``). This script reads the merged pull requests whose body says ``Size:
 deferred`` (through ``gh``, which holds its own credentials, or ``--input``) and prints each
@@ -35,14 +35,14 @@ import lint_github_text  # noqa: E402  (sibling-script import; see path insert a
 OWES_RE = re.compile(r"\bowes\s*:\s*(.+)$", re.IGNORECASE)
 PAID_RE = re.compile(r"^\s*(?:[-*+]\s+)?(?:\*\*|__)?Paid(?:\*\*|__)?\s*:\s*\S", re.IGNORECASE | re.MULTILINE)
 PART_RE = re.compile(r"^\s*(?:[-*+]\s+)?(?:\*\*|__)?Paid in part(?:\*\*|__)?\s*:\s*(.+)$", re.IGNORECASE | re.MULTILINE)
-SEARCH = '"Size: deferred" in:body'
+SEARCH = '"owes:" in:body'  # build-first and the older deferred both say what they owe
 
 
 def owed(body: str) -> Optional[str]:
     """What a pull request body owes, or None when it is not deferred, or is paid."""
     body = (body or "").replace("\r\n", "\n")
     said = lint_github_text.size_lines(body)
-    if not any(word == "deferred" for _n, word in said):
+    if not any(lint_github_text.canonical_size(word) == "build-first" for _n, word in said):
         return None
     bounds, _why = lint_github_text.find_block(body, "pr")
     block = lint_github_text.visible("\n".join(body.split("\n")[bounds[0]:bounds[1]]) if bounds else body)
@@ -51,7 +51,7 @@ def owed(body: str) -> Optional[str]:
     lines = lint_github_text.visible(body).split("\n")
     owes = "(the Size line does not say)"
     for n, word in said:
-        if word == "deferred":
+        if lint_github_text.canonical_size(word) == "build-first":
             m = OWES_RE.search(re.sub(r"\*\*|__", "", lines[n - 1]))
             owes = m.group(1).strip() if m else owes
             break

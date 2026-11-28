@@ -50,6 +50,18 @@ RECOGNISED_MODES = (
     "backfill", "issue", "pr", "retro", "upgrade", "doctor", "onboard",
 )
 
+# The five verbs a person uses (SKILL.md § Modes). Each verb runs one of its modes;
+# the input picks which. A verb alone runs its default mode.
+VERBS: Dict[str, Tuple[str, ...]] = {
+    "map": ("onboard", "backfill"),
+    "plan": ("new", "revise", "review", "merge"),
+    "build": ("arm",),
+    "prove": ("reconcile", "intake", "issue", "pr"),
+    "setup": ("doctor", "adopt", "upgrade", "retro"),
+}
+MODE_VERB = {mode: verb for verb, modes in VERBS.items() for mode in modes}
+VERB_DEFAULT = {verb: modes[0] for verb, modes in VERBS.items()}
+
 # "version" is the config's version key; "$schema" is accepted for configs
 # written before it existed and warned about as deprecated.
 CONFIG_VERSION = 1
@@ -128,10 +140,10 @@ DEFER_RE = re.compile(
 
 
 def suggest_size(text: str) -> Tuple[Optional[str], List[str]]:
-    """(size, signals) for the ask: ``deferred`` when the person asks to build first and
-    promise later (references/sizing.md § Deferred), ``risky`` when it names a protected
-    category, else None, and the agent sizes it by the release-note test. Deferred with a
-    protected category stays deferred, and the signals say so: that one decision is
+    """(size, signals) for the ask: ``build-first`` when the person asks to build first and
+    promise later (references/sizing.md § Build first), ``risky`` when it names a protected
+    category, else None, and the agent sizes it by the release-note test. Build first with a
+    protected category stays build-first, and the signals say so: that one decision is
     still asked. Words never say an ask is tiny: "refactor checkout so it charges tax" is not."""
     risky = sorted({m.group(0).lower() for m in SIZE_RISKY_RE.finditer(text)})
     deferred = DEFER_RE.search(text)
@@ -140,7 +152,7 @@ def suggest_size(text: str) -> Tuple[Optional[str], List[str]]:
         if risky:
             signals.append(f"names a protected category: every decision in it is still asked, as for risky "
                            f"({', '.join(risky[:5])})")
-        return "deferred", signals
+        return "build-first", signals
     if risky:
         return "risky", [f"names a protected category: {', '.join(risky[:5])}"]
     return None, []
@@ -1472,6 +1484,37 @@ def takes_bare_tracker_ids(pattern: str) -> bool:
         return False
 
 
+def suggest_verb_and_mode(
+    input_text: str,
+    existing_docs: List[Dict[str, Any]],
+    map_value: Optional[dict],
+) -> Tuple[Optional[str], Optional[str], List[str], List[str], bool]:
+    """(verb, mode, signals, extraWarnings, ambiguous). A leading verb narrows the
+    mode to that verb's modes: the rest of the input picks one, and a verb alone, or
+    a rest that points outside the verb, takes the verb's default mode (ambiguous
+    when the rest pointed elsewhere). "build" is also a product word ("build a login
+    page"), so a rest that does not point at arm is read as the whole ask."""
+    text = input_text or ""
+    first = _first_word(text)
+    if first in VERBS:
+        rest = text.strip().split(None, 1)[1] if len(text.split()) > 1 else ""
+        if not rest.strip():
+            mode = VERB_DEFAULT[first]
+            return first, mode, [f"the verb {first!r} alone starts {mode}"], [], False
+        mode, signals, warnings, ambiguous = suggest_mode(rest, existing_docs, map_value)
+        if mode in VERBS[first]:
+            return first, mode, [f"first word is the verb {first!r}"] + signals, warnings, ambiguous
+        whole, w_signals, w_warnings, w_ambiguous = suggest_mode(text, existing_docs, map_value)
+        if whole in VERBS[first]:  # "map what the code does" names backfill with the verb word in it
+            return first, whole, [f"first word is the verb {first!r}"] + w_signals, w_warnings, w_ambiguous
+        if first != "build":
+            default = VERB_DEFAULT[first]
+            return first, default, [f"first word is the verb {first!r}; the rest points at {mode}, outside it, "
+                                    f"so {default}"] + signals, warnings, True
+    mode, signals, warnings, ambiguous = suggest_mode(text, existing_docs, map_value)
+    return MODE_VERB.get(mode) if mode else None, mode, signals, warnings, ambiguous
+
+
 def suggest_mode(
     input_text: str,
     existing_docs: List[Dict[str, Any]],
@@ -1862,6 +1905,7 @@ def build_orientation(
         warnings.append("project not adopted — run /promise adopt")
 
     suggested_mode: Optional[str] = None
+    suggested_verb: Optional[str] = None
     signals: List[str] = []
     ambiguous = False
     suggested_size: Optional[str] = None
@@ -1872,12 +1916,12 @@ def build_orientation(
         except Exception as exc:  # pragma: no cover - defensive, never fail hard
             warnings.append(f"size suggestion failed: {exc}")
         try:
-            suggested_mode, signals, suggest_warnings, ambiguous = suggest_mode(
+            suggested_verb, suggested_mode, signals, suggest_warnings, ambiguous = suggest_verb_and_mode(
                 input_arg, existing_docs, map_value
             )
             warnings.extend(suggest_warnings)
         except Exception as exc:  # pragma: no cover - defensive, never fail hard
-            suggested_mode, signals, ambiguous = None, [], False
+            suggested_verb, suggested_mode, signals, ambiguous = None, None, [], False
             warnings.append(f"mode suggestion failed: {exc}")
 
     return {
@@ -1907,6 +1951,7 @@ def build_orientation(
         "claudeMd": claude_md,
         "adopted": adopted,
         "existingDocs": existing_docs,
+        "suggestedVerb": suggested_verb,
         "suggestedMode": suggested_mode,
         "signals": signals,
         "ambiguous": ambiguous,
@@ -2057,6 +2102,7 @@ def _fallback_result(mode_arg: Optional[str], cwd_arg: Optional[str], error: Exc
         "claudeMd": {"path": None, "hasPromiseSection": False, "sectionPath": None, "sectionCurrent": None},
         "adopted": False,
         "existingDocs": [],
+        "suggestedVerb": None,
         "suggestedMode": None,
         "signals": [],
         "ambiguous": False,

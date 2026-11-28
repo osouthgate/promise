@@ -4,7 +4,7 @@
 - `/promise` in Claude Code, `$promise` in Codex, the `promise` skill in Cursor; plain words.
 - **Size every ask first** (the skill's `references/sizing.md`). Tiny — no release-note line: copy, styling, a refactor,
   config, a fix to what a row already promises — needs no doc, no row, no question (but a session's first-command yes): build it, keep its tests green.
-  Small goes into its doc or row; a new capability or a protected category gets a new doc. In doubt, the larger. "Ship it first" is deferred: build now, the PR says `Size: deferred — owes: …`, `reconcile` pays it later.
+  A capability that fits a row goes into that row or its doc; a new job or a protected category gets a new doc. In doubt, the larger. "Ship it first" is build first: build now, the PR says `Size: build-first — owes: …`, `reconcile` pays it later.
 - Decisions follow the config's `decisionPolicy`, set once for the repo. Batch, don't interrupt: decide what is reversible,
   keep working, end with one message — Needs you (`decisions.py sheet`, on the surface it names; a rich one `--out`
   published as an Artifact with `db`, never a chat list or the sheet's files), Decided for you (with undo), Not checked.

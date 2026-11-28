@@ -81,41 +81,31 @@ Do the least the ask needs. Write the one line a release note would carry for it
 | **capability** | a behaviour a person would notice: a new job, or a new rule, case or limit on a job a row already makes | Name the sub-feature first (`references/feature-tree.md`); none fits → propose one and wait for the person. A line that fits a row's "so that" unchanged adds scenarios to that row (`intake`) or revises its doc (`revise`), no new doc; a new job is `new`, drafted from the user's own words, asking once for what is missing. A new §0 rule is the human's |
 | **risky** | anything in a protected category (money, data retention, destructive migration, legal text, security or access, a public or persisted contract — a database column, an API field — an irreversible effect, regulated, third-party), even as a rename or a bump | `new` as written, at `spec` |
 
-**Build first** is a flag on any size, not a size: the person's own words ask to build first ("ship it first", "hotfix", "spike", "promise it later"). **Build first: no doc, row or mode**, but every decision in a protected category is still asked. Run the tests there are; the close out and the pull request say `Size: deferred — owes: <each promise touched or made>`; `/promise reconcile` pays it later (`references/sizing.md` § Deferred).
+**Build first** is a flag on any size, not a size: the person's own words ask to build first ("ship it first", "hotfix", "spike", "promise it later"). **Build first: no doc, row or mode**, but every decision in a protected category is still asked. Run the tests there are; the close out and the pull request say `Size: build-first — owes: <each promise touched or made>`; `/promise reconcile` pays it later (`references/sizing.md` § Build first).
 
-orient's `suggestedSize` says `deferred` for the build-first flag, `risky` for a protected category, `small` for a capability on an existing row, never tiny. In doubt, take
+orient's `suggestedSize` says `build-first` for the flag, `risky` for a protected category, never tiny. In doubt, take
 the larger. A tiny ask that turns out to change a promise or touch a protected category stops
 and is sized again. Say the size and its reason in the Phase 0 line. Detail: `references/sizing.md`.
 The skill decides whether anything is filed and at what size (the size, the relation, one row per job); the project's recipe decides how, and wins only there.
 
 ## Modes
 
-A person needs five verbs: **map** the feature tree, **plan** one capability, **build** it,
-**prove** it, and **setup** Promise itself. Each verb runs one mode file at a time. The user
-types `/promise` and says what they want, in plain words. A leading verb or mode
-word is a shortcut, never a requirement. Read the input and Phase 0's findings,
-name the mode inferred in one line ("Reading this as **reconcile** — you named a
-PR"), and proceed. Never answer "use `/promise <mode>`", never refuse for syntax,
-and ask only when two modes are genuinely plausible — then as one question with a
-**(Recommended)** option first and one reason.
+A person needs five verbs. The user types `/promise` and says what they want, in plain
+words; a leading verb or mode word is a shortcut, never a requirement. orient's
+`suggestedVerb` and `suggestedMode` name the verb and the one mode file under it that
+the input points at (a verb alone runs its first mode). Name both in one line ("Reading
+this as **prove**, `reconcile`: you named a PR") and proceed. Never answer "use
+`/promise <mode>`", never refuse for syntax, and ask only when `ambiguous` is true or two
+modes are genuinely plausible — then as one question with a **(Recommended)** option
+first and one reason.
 
-| Verb | Mode | Mode file | The input looks like… |
-|---|---|---|---|
-| map | `onboard` | `modes/onboard.md` | "help me get started with Promise", "guide me through Promise", "roll out Promise": write the feature tree with the person first (`references/feature-tree.md`), then choose one sub-feature and its next step |
-| map | `backfill` | `modes/backfill.md` | a product that already exists: "backfill the map", "retrofit promises onto the product", "map what the code does today", "every test / every route needs a home", "move our docs into promise" |
-| plan | `new` (default) | `modes/new.md` | an idea, ticket, transcript or braindump; "design / plan / spec this", "write a doc for X", "how should we build X" — and nothing below matches. Also the prototype door: "I built a prototype", "start from my prototype", "promise this prototype", "lock in what I built" (`references/sizing.md` § The prototype door: the person writes §0, `reconcile` proves each row by a watched mutation) |
-| plan | `revise` | `modes/revise.md` | a path to, or the title of, an existing outcome doc plus a change: "update", "add a rule", "change the outcome", "the signal is wrong", "tighten §5" |
-| plan | `review` | `modes/review.md` | a substantial doc, URL or paste authored elsewhere plus a critique verb: "review", "critique", "feedback", "is this any good", "check this against the framework" |
-| plan | `merge` | `modes/merge.md` | two or more doc paths or titles; "fold these", "these overlap", "consolidate", "which one survives" |
-| build | `arm` | `modes/arm.md` | an `agreed` doc plus "start building", "arm it", "write the red tests", "file the rows", "kick off the build" |
-| prove | `intake` | `modes/intake.md` | a list of complaints, wishes, bug reports or feedback about the product; "what does this map to", "turn this into scenarios / gherkins", "which capability covers X", "add this as a scenario to <row>" |
-| prove | `reconcile` | `modes/reconcile.md` | a PR number, branch, commit or test file; "we shipped X", "we already do this", "isn't X covered", "update the map / the row / the doc now that Y landed" |
-| prove | `issue` | `modes/issue.md` | an issue number or an ask to file: "file an issue for X", "check issue #12 against the map", "triage / review these issues", "which capabilities does this issue touch" |
-| prove | `pr` | `modes/pr.md` | a pull request to describe: "write the PR description", "describe this PR", "PR body for #34", "update the PR text" |
-| setup | `retro` | `modes/retro.md` | a problem with promise itself, not the product: "retro", "what went wrong with promise", "improve promise", "report this to promise", "why did the agent do that" |
-| setup | `adopt` | `modes/adopt.md` | "set this project up", "install / configure promise here", "add promise to CLAUDE.md" — or Phase 0 reports the project is not adopted and the user agrees to fix that first |
-| setup | `doctor` | `modes/doctor.md` | "promise doctor", "audit Promise adoption": inspect feature adoption and suggest simplifications |
-| setup | `upgrade` | `modes/upgrade.md` | "upgrade promise", "move the promise pin", "is our promise version behind": this repository's pin to a newer promise, as its own pull request (`pin_check.py` says how far behind) |
+| Verb | When the person… | Mode files (orient picks one) |
+|---|---|---|
+| **map** | wants to start ("help me get started with Promise"), name the product's features and sub-features, or map a product that already exists ("backfill the map", "map what the code does today") | `modes/onboard.md` (writes the tree first, `references/feature-tree.md`), `modes/backfill.md` |
+| **plan** | has an idea, ticket, transcript or braindump ("design / plan / spec this"), a doc plus a change, a doc to critique, or docs to fold together. Also the prototype door: "I built a prototype", "start from my prototype", "promise this prototype", "lock in what I built" (`references/sizing.md` § The prototype door) | `modes/new.md` (default), `modes/revise.md`, `modes/review.md`, `modes/merge.md` |
+| **build** | has an `agreed` doc and says "start building", "arm it", "write the red tests" | `modes/arm.md` |
+| **prove** | names a PR, branch, commit or test ("we shipped X", "update the map"), brings feedback ("which capability covers X"), or asks to file or check an issue or write a PR description | `modes/reconcile.md` (default: what is owed), `modes/intake.md`, `modes/issue.md`, `modes/pr.md` |
+| **setup** | wants Promise set up, checked, upgraded, or improved ("promise doctor", "set this project up", "upgrade promise", "retro") | `modes/doctor.md` (default), `modes/adopt.md`, `modes/upgrade.md`, `modes/retro.md` |
 
 Inference uses Phase 0 too (architecture.md § 4 has every signal): a doc in `existingDocs`
 plus a change leans `revise`, plus a critique verb `review`; a row id leans `intake` or

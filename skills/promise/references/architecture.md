@@ -117,7 +117,7 @@ promise/                                  ← the repo root: the plugin and its 
       doctor.py                           ← read-only feature inventory and setup advice for the project
       upgrade.py                          ← the repository half of an upgrade: every pin site to a release tag (settings' source.ref, pinFiles shas and versions), the config keys a config lacks, minSkillVersion; prints what the project's recipe and reader lack of the starter map's; --dry-run prints the diff; never commits
       pin_machine.py                      ← the machine half: re-declares the marketplace at the pinned ref and updates the plugin (claude plugin …), puts back a settings file Claude Code only reordered, and checks installed_plugins.json is the pinned commit
-      deferred.py                         ← the promise work owed: merged pull requests whose block says Size: deferred and has no Paid: line (through gh, or --input); changes nothing (references/sizing.md § Deferred)
+      deferred.py                         ← the promise work owed: merged pull requests whose block says Size: build-first and has no Paid: line (through gh, or --input); changes nothing (references/sizing.md § Build first)
       post_github_text.py                 ← post an issue or pull request body with gh only when its block passes lint_github_text.py, then read back what GitHub stored (--verify alone)
       check.py                            ← what the Action checks, as one local command, in six steps: lint, §0 against a base ref, the §6 lines no red run or kill covers, the map's own checks, the entry-point list, and the map joined to a test run (§14)
   tests/                                  ← `python3 -m unittest discover -s tests` (§12)
@@ -127,7 +127,7 @@ promise/                                  ← the repo root: the plugin and its 
     test_adopt_hardening.py  test_packaging.py  test_start_map.py  test_thin_draft.py
     test_service_report.py  test_simulation_replay.py  test_render_view.py  test_render_map.py  test_doctor.py
     test_diff_outcome.py  test_map_report.py  test_check.py  test_other_hosts.py  test_row_ids.py
-    test_github_text.py  test_changed_rows.py  test_agents_md_home.py  test_decisions.py  test_find.py  test_feature_tree.py  test_junit_unittest.py
+    test_github_text.py  test_changed_rows.py  test_agents_md_home.py  test_decisions.py  test_find.py  test_feature_tree.py  test_verbs.py  test_junit_unittest.py
     test_session_report.py  test_parallel_ids.py  test_decision_policy.py  test_sizing.py  test_evals.py  test_skill_version.py
     test_sibling_map.py  test_premise_checks.py  test_pin_check.py  test_github_posting.py  test_release.py  test_deferred.py
     mods/decisions-pane.test.ts           ← the mod's own tests: `claude plugin test` from the repo root
@@ -232,7 +232,8 @@ rule set drift and then the same doc passes in one project and fails in another.
   "suggestedMode": "revise or null — from --input, see below",
   "signals": [ "matches existing doc 'Foo' + a change verb" ],
   "ambiguous": false,
-  "suggestedSize": "deferred | risky | null — from --input, see below",
+  "suggestedVerb": "map | plan | build | prove | setup | null — the verb of suggestedMode",
+  "suggestedSize": "build-first | risky | null — from --input, see below",
   "sizeSignals": [ "names a protected category: billing, refunds" ],
   "decisionPolicy": "auto | fast | spec",
   "decisionPolicySource": "config | default",
@@ -304,7 +305,7 @@ Detection rules when config is absent:
   false, `warnings[]` carries `project not adopted — run /promise adopt`, and the router
   offers `adopt` once per session (Recommended) before continuing with the requested mode.
 - **suggestedSize / sizeSignals**: from the same input, a hint for SKILL.md § Size the ask
-  first: `deferred` when the person asks to build first ("ship it first", "hotfix …" as
+  first: `build-first` when the person asks to build first ("ship it first", "hotfix …" as
   the first word, "promise it later"), with a protected category named in the signals,
   whose every decision is still asked; else `risky` when the words name a protected
   category (billing, refunds, permissions, auth, a migration, a schema, a column, an API
@@ -726,7 +727,7 @@ third-party packages. The suites, one file each:
   a prototype doc with a kill for every line, a mixed doc, one kill missing, a malformed
   record, and `check.py --no-map` on each.
 - `test_prototype_door.py` — the prototype phrasings start in `new` and are not sized
-  `deferred`; the router, sizing, arm, reconcile, onboard and the README state the door's rules.
+  build-first; the router, sizing, arm, reconcile, onboard and the README state the door's rules.
 - `test_adapter_render.py` — `adapter.py` (argv assembly, every refusal, `show`, `checks`,
   `verify`, `surfaces`, `--query-file`, the `mapUsable` gate) and `render_outcome.py` (refuses to
   overwrite, refuses a missing docs home with exit 2, `--dry-run`, `--json`, slugs).
@@ -800,6 +801,7 @@ third-party packages. The suites, one file each:
   that exits 1 on a changed scenario, a new row, §0 or §6, a migration folder or database
   schema file (a JSON schema is not one), a `protectedPaths` entry read at the merge base,
   or a change to that list itself.
+- `test_verbs.py` — the five verbs: each mode has one verb, a verb alone runs its default mode, the rest of the input picks a mode inside the verb, and "build" can still be a product word.
 - `test_feature_tree.py` — the feature tree: `.feature` files checked against the map (the three `subfeature` rules, words, the generated README list), `--page`, `--coverage` and `--tree`, and a flat-features map still checks.
 - `test_find.py` — the starter reader as a finder: stopwords never match, stems meet,
   a rare word outranks a common one, a title finds its row, a named id or alias comes

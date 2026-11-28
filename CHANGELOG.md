@@ -11,11 +11,14 @@
   tree's. New commands: `--tree`, `--page <sub-feature>`, `--coverage` and `--render`.
   A map with only a flat `features` list still checks. See
   `references/feature-tree.md` and `examples/feature-tree/`.
-- Five verbs. The router groups the 15 modes under map, plan, build, prove and
-  setup. Every mode word still works.
-- Three sizes. A person sees tiny, capability and risky. `small` is a capability on a
-  row already there, and build first (`deferred`) is a flag, not a size. The scripts
-  keep both words.
+- Five verbs: map, plan, build, prove and setup. SKILL.md lists five rows in place of
+  fifteen. `orient.py` routes them: `suggestedVerb` is new, a verb alone runs its
+  default mode, and the rest of the input picks a mode inside the verb. Every mode
+  word still works.
+- Three sizes and one flag: tiny, capability and risky, plus build first. `small` is
+  read as `capability`, and `deferred` as `build-first`, in the lint, the session
+  report and `deferred.py`, so older pull request blocks still read (with a
+  `SIZE_ALIAS` warning). A pull request now says `Size: build-first — owes: …`.
 - `onboard` writes the feature tree first when a person maps a product or a pilot,
   and `new` and `backfill` work one sub-feature at a time.
 

@@ -470,7 +470,7 @@ class OrientEmptyDirTests(unittest.TestCase):
             "config", "docsHome", "docsHomeSource", "docsHomeForeignDocs", "plansFolder",
             "commands", "testRunners", "branch", "branchSource", "run",
             "map", "mapUsable", "sibling", "claudeMd", "adopted", "existingDocs", "warnings",
-            "suggestedMode", "signals", "ambiguous", "suggestedSize", "sizeSignals",
+            "suggestedVerb", "suggestedMode", "signals", "ambiguous", "suggestedSize", "sizeSignals",
             "decisionPolicy", "decisionPolicySource", "legacyPolicyDocs", "promisePin", "machinePlugin", "githubTemplates",
         }
         self.assertEqual(set(data.keys()), expected_keys)

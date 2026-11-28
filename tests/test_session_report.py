@@ -226,7 +226,7 @@ class RecordedRuns(unittest.TestCase):
         self.assertEqual(r["runs"][0], {"size": "tiny", "reason": "copy change; keeps CAP-12", "mode": None,
                                         "stops": {}, "needsYou": 0, "decidedForYou": 0, "notChecked": 0})
         self.assertEqual(r["runs"][1]["stops"], {"first-command": 1, "checkpoint": 2})
-        self.assertEqual(r["runTotals"], {"runs": 3, "bySize": {"tiny": 1, "small": 1, "capability": 1},
+        self.assertEqual(r["runTotals"], {"runs": 3, "bySize": {"tiny": 1, "capability": 2},
                                           "stops": {"first-command": 1, "checkpoint": 2, "no-outcome": 1},
                                           "stopsTotal": 4, "needsYou": 2, "decidedForYou": 6, "notChecked": 1})
         self.assertEqual(r["promise"]["scripts"], [])  # recording is not a promise script run
