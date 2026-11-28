@@ -198,6 +198,9 @@ STATUS_TRANSITION_ALLOWLIST: Dict[str, str] = {
     '| `arm` | `modes/arm.md` | an `agreed` doc plus "start building", '
     '"arm it", "write the red tests", "file the rows", "kick off the '
     'build" |': "not-a-transition",
+    '| build | `arm` | `modes/arm.md` | an `agreed` doc plus "start building", '
+    '"arm it", "write the red tests", "file the rows", "kick off the '
+    'build" |': "not-a-transition",
 
     "- `agreed` and `shipped` are typed by a human, never by this skill.":
         "human-actor",

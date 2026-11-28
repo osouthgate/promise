@@ -7,12 +7,17 @@ Most asks are small. The full procedure (an outcome doc, an interview, rows in t
 map, a red gate) is for the promises that need it. Size the ask first, say the size
 in the Phase 0 line, and do no more than that size needs.
 
+A person sees three sizes: **tiny**, **capability** and **risky**. Below, **small** is the
+capability that fits a row already there (same "so that", new scenario), and
+**deferred** is the build-first flag on any size. The scripts keep both words, so a
+session report or a pull request block written earlier still reads.
+
 ## The one-step test
 
 Write the one line a release note would carry for this change.
 
 - **No line** → **tiny**.
-- **A line about something a row or doc already holds** → **small**: a scenario on
+- **A line about something a row or doc already holds** → **small** (a capability on that row): a scenario on
   that row or an AT row in that doc, or nothing when one already says it.
 - **A line naming a new job, with its own "so that"** → **capability**.
 - **Any line touching a protected category** (framework § Decision policy) → **risky**.

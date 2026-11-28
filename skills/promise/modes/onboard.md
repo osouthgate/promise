@@ -1,10 +1,10 @@
-Read before this: references/decision-sheet.md · references/sizing.md
+Read before this: references/feature-tree.md · references/decision-sheet.md · references/sizing.md
 Phase 0 line: mode `onboard`, the starting point inferred from the ask, project root if available, adoption/map status and warnings.
-Writes: scratch interview notes and a decision sheet only. Project writes follow the selected mode after the user chooses its scope and next action.
+Writes: scratch interview notes, a decision sheet, and, with the person's yes on each entry, the feature tree (`references/feature-tree.md`). Project writes follow the selected mode after the user chooses its scope and next action.
 
-# Onboard — start with one useful promise
+# Onboard — start with the tree, then one useful promise
 
-Help the user leave with one workflow, a concrete success example and a useful
+Help the user leave with a feature tree they agree, one chosen sub-feature, a concrete success example and a useful
 next action. Carry forward the answers in their request. Name the job in their
 words. If their request already names a specific action, use that mode directly.
 
@@ -53,6 +53,18 @@ Read only the files needed for the selected workflow. A sibling map remains
 read-only. With `map: false`, offer a document-based pilot. A sparse map is a
 question about coverage, never a score for the team.
 
+## Write the tree first
+
+When the person is mapping a product or a pilot, the first write is the feature tree,
+not an outcome doc. Ask for the features in their words, the sub-features they can
+already name under each, and which ones to leave for later. Read the tree back as a
+short list (feature, then its sub-features, each with one plain sentence) and write
+only the entries the person confirms: one folder and README per feature, one
+`.feature` file per sub-feature, no Rule yet. Then run `capability_find.py --render`
+and `--check`. Offer two or three sub-features as the first place to work, recommend
+one with a reason, and choose the first capability from it. A single idea with no
+product yet skips the tree and goes straight to `new`; sizing is unchanged.
+
 ## Keep one job in view
 
 Find the nearest existing capability before proposing one. Cases, constraints,
@@ -75,7 +87,8 @@ Read back the smallest proposal that answers these points, omitting repetition:
 
 | Item | What the user reviews |
 |---|---|
-| First workflow | Actor, job and intended outcome, in their words |
+| Feature tree | The features and sub-features in their words, and the ones left for later |
+| First workflow | The chosen sub-feature, then actor, job and intended outcome, in their words |
 | Why this one | The failure or opportunity that makes it worth doing now |
 | Boundary | Included journeys and the features left for later |
 | Worked example | Concrete input, action, expected result and failure case |

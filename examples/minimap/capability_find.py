@@ -19,6 +19,10 @@
     python3 capability_find.py refs sync --input <pulls.json>
                                               add refs from merged pull requests' promise blocks
     python3 capability_find.py --code <id>    the local files the row's cited tests import
+    python3 capability_find.py --tree         the feature tree (from the map's `tree` folder), as JSON
+    python3 capability_find.py --page <sub>   one sub-feature's page: capabilities, scenarios, verdicts, proof
+    python3 capability_find.py --coverage     sub-features with no row or no proof, as Markdown
+    python3 capability_find.py --render       rewrite each feature README's generated sub-feature list
 
 This is what a project supplies behind `map.find`, `map.row`, `map.nextId`
 and `map.checks` in its promise config. The promise skill ships this file as
@@ -114,6 +118,21 @@ own words, each `{"term": "Seat", "plain": "<one sentence>", "aliases":
 both; a row's `feature` with no `features` list, or one that names no feature, is a
 defect. A row with no `feature` is not: `--features` counts those rows under a
 null id, so a map can take its features a few rows at a time.
+
+A map may name a feature tree instead: `"tree": "features"`, a folder (resolved
+like a row's `doc`) of Gherkin files a person owns. Each sub-folder is a feature
+(its README.md holds "# <name>" and one plain sentence); each `.feature` file in
+it is a sub-feature (`Feature: <name>`, then one plain sentence); each `Rule:` in
+the file is one capability, tagged with its row id (`@CAP-i12a`), and its
+scenarios are the row's scenarios in order. A leading "01-" on a folder or file
+sets the order and is not part of the id, so `tasks/02-assignment.feature` is the
+sub-feature `tasks.assignment`. A row names it in `subfeature`. With a tree,
+--check also fails when a row's `subfeature` has no `feature`, is not in the tree,
+or is not under that feature; when a Rule names a row the map does not have, or
+the row's words differ from the file; and when a feature README's generated
+sub-feature list (between `<!-- promise:subfeatures -->` markers) is not the
+tree's. The tree is the feature list, so a map with a tree has no `features`. A
+row with no `subfeature` stays legal while a map is filled; --coverage lists it.
 """
 
 from __future__ import annotations
@@ -1384,6 +1403,384 @@ def code_files(row: Dict[str, Any], root: str) -> Dict[str, Any]:
             "missing": missing, "unsupported": unsupported}
 
 
+# ---------------------------------------------------------------------------
+# The feature tree: Gherkin files a person owns.
+#
+#   <tree>/<feature>/README.md             "# <name>", then one plain sentence
+#   <tree>/<feature>/<sub-feature>.feature "Feature: <name>", then one plain sentence
+#       @CAP-i12a                          a Rule is one capability; its tag is the map row
+#       Rule: <the capability's title>
+#         Scenario: <title>
+#           Given ... When ... Then ...    the row's scenarios, in order
+#
+# The folder and file names are the ids (a leading "01-" sets the order and is not
+# part of the id): tasks/02-assignment.feature is the sub-feature tasks.assignment.
+# A row names it in `subfeature`, and its `feature` is the folder's id. The map keeps
+# the proof (tests and verdict); the files keep the words a person reads and edits.
+
+ORDER_PREFIX_RE = re.compile(r"^\d+-")
+SUBFEATURES_START = "<!-- promise:subfeatures -->"
+SUBFEATURES_END = "<!-- /promise:subfeatures -->"
+VERDICT_TAGS = {"@proven": "proven", "@under-proven": "under-proven", "@not-built": "not-built"}
+STEP_RE = re.compile(r"^(Given|When|Then|And|But|\*)\s+(.*)$")
+LANE_FOR_ALTITUDE = {"data": "tests", "response": "tests", "perception": "e2eTests",
+                     "judgement": "evalTests", "sibling": "siblingTests"}
+
+
+def _tree_id(name: str) -> str:
+    return ORDER_PREFIX_RE.sub("", name)
+
+
+def parse_feature_file(text: str) -> Dict[str, Any]:
+    """The parts of one .feature file promise reads: the Feature line and its first
+    description line, and each Rule with its tags and its scenarios' Given, When and
+    Then (an And or But line joins the step before it with "and")."""
+    out: Dict[str, Any] = {"name": None, "plain": None, "rules": [], "loose": [], "problems": [], "notUserJob": None}
+    tags: List[str] = []
+    rule: Optional[Dict[str, Any]] = None
+    scenario: Optional[Dict[str, Any]] = None
+    step: Optional[str] = None
+    in_doc = False
+    in_description = False
+    for n, raw in enumerate(text.splitlines(), 1):
+        line = raw.strip()
+        if line.startswith('"""') or line.startswith("```"):
+            in_doc = not in_doc
+            continue
+        if line.lower().startswith("# not a user job:"):
+            out["notUserJob"] = line.split(":", 1)[1].strip()
+            continue
+        if in_doc or not line or line.startswith("#") or line.startswith("|"):
+            continue
+        if line.startswith("@"):
+            tags += line.split()
+            in_description = False
+            continue
+        head, _, rest = line.partition(":")
+        head = head.strip()
+        if head == "Feature":
+            out["name"] = rest.strip()
+            in_description = True
+            tags = []
+            continue
+        if head == "Rule":
+            rule = {"title": rest.strip(), "tags": tags, "scenarios": [], "line": n}
+            out["rules"].append(rule)
+            scenario, step, tags, in_description = None, None, [], False
+            continue
+        if head in ("Scenario", "Example", "Scenario Outline", "Scenario Template"):
+            scenario = {"title": rest.strip(), "tags": tags, "given": [], "when": [], "then": [], "line": n}
+            (rule["scenarios"] if rule is not None else out["loose"]).append(scenario)
+            step, tags, in_description = None, [], False
+            continue
+        if head in ("Background", "Examples", "Scenarios"):
+            scenario, step, tags, in_description = None, None, [], False
+            continue
+        m = STEP_RE.match(line)
+        if m and scenario is not None:
+            word = m.group(1)
+            if word in ("Given", "When", "Then"):
+                step = word.lower()
+            if step is None:
+                out["problems"].append(f"line {n}: {word} before any Given, When or Then")
+                continue
+            scenario[step].append(m.group(2).strip())
+            continue
+        if in_description and out["plain"] is None:
+            out["plain"] = line
+    return out
+
+
+def _readme_head(text: str) -> Tuple[Optional[str], Optional[str]]:
+    """A feature README's name (its first "# " heading) and plain sentence (the
+    first paragraph line after it)."""
+    name = plain = None
+    for line in text.splitlines():
+        s = line.strip()
+        if name is None:
+            if s.startswith("# "):
+                name = s[2:].strip()
+            continue
+        if not s or s.startswith("<!--"):
+            if plain is not None:
+                break
+            continue
+        if s.startswith("#"):
+            break
+        plain = s if plain is None else plain
+        break
+    return name, plain
+
+
+def load_tree(tree_dir: str) -> Dict[str, Any]:
+    """The tree under ``tree_dir``: features in folder order, each with its
+    sub-features in file order. Problems in the files themselves are collected,
+    not raised, so --check can name every one."""
+    tree: Dict[str, Any] = {"features": [], "problems": []}
+    if not os.path.isdir(tree_dir):
+        tree["problems"].append(f"TREE_MISSING: the map's tree {tree_dir!r} is not a folder")
+        return tree
+    for folder in sorted(os.listdir(tree_dir)):
+        path = os.path.join(tree_dir, folder)
+        if not os.path.isdir(path) or folder.startswith("."):
+            continue
+        fid = _tree_id(folder)
+        feature: Dict[str, Any] = {"id": fid, "folder": folder, "name": None, "plain": None,
+                                   "readme": os.path.join(path, "README.md"), "subfeatures": []}
+        if not FEATURE_ID_RE.match(fid):
+            tree["problems"].append(f"TREE_ID: folder {folder!r} is not a lower-case kebab-case id")
+        if os.path.isfile(feature["readme"]):
+            with open(feature["readme"], encoding="utf-8") as fh:
+                feature["readme_text"] = fh.read()
+            feature["name"], feature["plain"] = _readme_head(feature["readme_text"])
+        if not feature["name"] or not feature["plain"]:
+            tree["problems"].append(f"TREE_FEATURE: {folder}/README.md needs a '# <name>' heading and one plain "
+                                    "sentence under it")
+        for name in sorted(os.listdir(path)):
+            if not name.endswith(".feature"):
+                continue
+            stem = _tree_id(name[: -len(".feature")])
+            sid = f"{fid}.{stem}"
+            with open(os.path.join(path, name), encoding="utf-8") as fh:
+                parsed = parse_feature_file(fh.read())
+            label = f"{folder}/{name}"
+            if not FEATURE_ID_RE.match(stem):
+                tree["problems"].append(f"TREE_ID: file {label!r} is not a lower-case kebab-case id")
+            if not parsed["name"] or not parsed["plain"]:
+                tree["problems"].append(f"TREE_SUBFEATURE: {label} needs a 'Feature: <name>' line and one plain "
+                                        "sentence under it")
+            for s in parsed["loose"]:
+                tree["problems"].append(f"TREE_LOOSE_SCENARIO: {label}:{s['line']} scenario {s['title']!r} is not "
+                                        "under a Rule; a Rule is the capability it proves")
+            for p in parsed["problems"]:
+                tree["problems"].append(f"TREE_SYNTAX: {label} {p}")
+            feature["subfeatures"].append({"id": sid, "file": label, "name": parsed["name"],
+                                           "plain": parsed["plain"], "rules": parsed["rules"],
+                                           "notUserJob": parsed["notUserJob"]})
+        tree["features"].append(feature)
+    return tree
+
+
+def tree_dir_of(meta: Dict[str, Any], map_path: str) -> Optional[str]:
+    """The tree folder the map names in ``tree``, resolved like a row's doc."""
+    rel = meta.get("tree") if isinstance(meta, dict) else None
+    if not isinstance(rel, str) or not rel or os.path.isabs(rel):
+        return None
+    doc_root = meta.get("docRoot", ".")
+    doc_root = doc_root if isinstance(doc_root, str) and not os.path.isabs(doc_root) else "."
+    return os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(map_path)), doc_root, rel))
+
+
+def tree_features(tree: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """The tree's features in the map's ``features`` shape, so every reader of that
+    list (find, --features, --check) works unchanged on a map with a tree."""
+    return [{"id": f["id"], "name": f["name"] or f["id"], "plain": f["plain"] or "",
+             "subfeatures": [{"id": s["id"], "name": s["name"] or s["id"], "plain": s["plain"] or ""}
+                             for s in f["subfeatures"]]}
+            for f in tree["features"]]
+
+
+def subfeature_block(feature: Dict[str, Any]) -> str:
+    """The generated sub-feature list a feature README holds between the markers."""
+    lines = [SUBFEATURES_START]
+    for s in feature["subfeatures"]:
+        file = s["file"].split("/", 1)[1]
+        lines.append(f"- [{s['name'] or s['id']}]({file}): {s['plain'] or ''}".rstrip())
+    lines.append(SUBFEATURES_END)
+    return "\n".join(lines)
+
+
+def _readme_with_block(feature: Dict[str, Any]) -> Optional[str]:
+    """The README with its block brought up to date, or None when it has no block."""
+    text = feature.get("readme_text")
+    if text is None or SUBFEATURES_START not in text or SUBFEATURES_END not in text:
+        return None
+    head, rest = text.split(SUBFEATURES_START, 1)
+    _, tail = rest.split(SUBFEATURES_END, 1)
+    return head + subfeature_block(feature) + tail
+
+
+def _norm(text: str) -> str:
+    return re.sub(r"\s+", " ", text.strip().rstrip(".").strip()).lower()
+
+
+def _joined(parts: List[str]) -> str:
+    return " and ".join(p.strip().rstrip(".") for p in parts)
+
+
+def check_tree(tree: Dict[str, Any], rows: Any, has_features_list: bool) -> List[str]:
+    """Every disagreement between the tree and the map. A row's ``subfeature``
+    needs its ``feature``, must be in the tree, and must sit under that feature;
+    the row's Rule sits in that sub-feature's file, with the row's scenarios in
+    order; a Rule's verdict tag, when it has one, is the row's verdict; and a
+    feature README's sub-feature list is the one the tree generates."""
+    problems = list(tree["problems"])
+    if has_features_list:
+        problems.append("TREE_AND_FEATURES: the map has a 'tree' and a 'features' list; the tree is the feature "
+                        "list, so remove 'features'")
+    by_row = {r.get("id"): r for r in rows if isinstance(r, dict)} if isinstance(rows, list) else {}
+    sub_of: Dict[str, str] = {}
+    rule_of: Dict[str, Tuple[str, Dict[str, Any]]] = {}
+    for f in tree["features"]:
+        expected = _readme_with_block(f)
+        text = f.get("readme_text") or ""
+        if expected is not None and expected != text:
+            problems.append(f"TREE_LIST_DRIFT: {f['folder']}/README.md lists sub-features that are not the tree's; "
+                            "run capability_find.py --render")
+        elif expected is None and re.search(r"(?im)^#+\s*sub-?features\s*$", text):
+            problems.append(f"TREE_LIST_UNCHECKED: {f['folder']}/README.md has a hand-written sub-feature list; "
+                            f"put {SUBFEATURES_START} and {SUBFEATURES_END} around it and run --render")
+        for s in f["subfeatures"]:
+            sub_of[s["id"]] = f["id"]
+            for rule in s["rules"]:
+                caps = [t[1:] for t in rule["tags"] if ROW_ID_RE.match(t[1:])]
+                where = f"{s['file']}:{rule['line']}"
+                if len(caps) > 1:
+                    problems.append(f"TREE_RULE_TAGS: {where} Rule {rule['title']!r} names {len(caps)} rows; "
+                                    "a Rule is one capability")
+                    continue
+                if not caps:
+                    continue  # a capability not on the map yet: --coverage lists it
+                rid = caps[0]
+                if rid in rule_of:
+                    problems.append(f"TREE_RULE_TWICE: {rid} is the Rule at {rule_of[rid][0]} and at {where}")
+                    continue
+                rule_of[rid] = (where, rule)
+                row = by_row.get(rid)
+                if row is None:
+                    problems.append(f"TREE_RULE_NO_ROW: {where} Rule {rule['title']!r} names {rid}, which the map "
+                                    "does not have")
+                    continue
+                if row.get("subfeature") != s["id"]:
+                    problems.append(f"TREE_RULE_ELSEWHERE: {where} holds {rid}, but the row's subfeature is "
+                                    f"{row.get('subfeature')!r}; set it to {s['id']!r} or move the Rule")
+                verdicts = [VERDICT_TAGS[t] for t in rule["tags"] if t in VERDICT_TAGS]
+                if verdicts and verdicts[0] != row.get("verdict"):
+                    problems.append(f"TREE_VERDICT: {where} tags {rid} {verdicts[0]}, but the map's verdict is "
+                                    f"{row.get('verdict')}; the map holds the proof, so change the tag")
+                scen = row.get("scenarios") if isinstance(row.get("scenarios"), list) else []
+                if len(rule["scenarios"]) != len(scen):
+                    problems.append(f"TREE_SCENARIOS: {where} has {len(rule['scenarios'])} scenarios for {rid}, the "
+                                    f"map has {len(scen)}")
+                    continue
+                for i, (fs, ms) in enumerate(zip(rule["scenarios"], scen), 1):
+                    if not isinstance(ms, dict):
+                        continue
+                    for part in ("given", "when", "then"):
+                        if _norm(_joined(fs[part])) != _norm(str(ms.get(part) or "")):
+                            problems.append(f"TREE_WORDS: {s['file']}:{fs['line']} {rid}.{i} {part.title()} is "
+                                            f"{_joined(fs[part])!r} in the file and {ms.get(part)!r} on the map")
+    for i, row in enumerate(by_row.values()):
+        sub = row.get("subfeature")
+        if sub is None:
+            continue
+        label = row.get("id") if isinstance(row.get("id"), str) else f"rows[{i}]"
+        feature = _row_feature(row)
+        if not feature:
+            problems.append(f"SUBFEATURE_NO_FEATURE: {label} has subfeature {sub!r} and no feature")
+        elif sub not in sub_of:
+            problems.append(f"SUBFEATURE_UNKNOWN: {label} subfeature {sub!r} is not in the tree")
+        elif sub_of[sub] != feature:
+            problems.append(f"SUBFEATURE_WRONG_FEATURE: {label} subfeature {sub!r} is under {sub_of[sub]!r}, "
+                            f"not {feature!r}")
+        elif label not in rule_of:
+            problems.append(f"SUBFEATURE_NO_RULE: {label} names {sub!r}, but that file has no Rule tagged "
+                            f"@{label}")
+    return problems
+
+
+def check_subfeatures_without_tree(rows: Any) -> List[str]:
+    """A row's ``subfeature`` with no tree on the map names nothing."""
+    return [f"SUBFEATURE_UNKNOWN: {r.get('id')} subfeature {r['subfeature']!r} but the map has no tree"
+            for r in (rows if isinstance(rows, list) else [])
+            if isinstance(r, dict) and r.get("subfeature") is not None]
+
+
+def _proof(row: Dict[str, Any], altitude: Any) -> bool:
+    lane = LANE_FOR_ALTITUDE.get(str(altitude))
+    return bool(lane and _list(row.get(lane)))
+
+
+def coverage(tree: Dict[str, Any], rows: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Where the tree has no promise or no proof yet."""
+    by_sub: Dict[str, List[Dict[str, Any]]] = {}
+    for r in rows:
+        if isinstance(r, dict) and isinstance(r.get("subfeature"), str):
+            by_sub.setdefault(r["subfeature"], []).append(r)
+    out: Dict[str, Any] = {"noRow": [], "notProven": [], "perceptionNoE2e": [], "rulesNotOnMap": [],
+                           "rowsNoSubfeature": [r.get("id") for r in rows
+                                                if isinstance(r, dict) and r.get("subfeature") is None]}
+    for f in tree["features"]:
+        for s in f["subfeatures"]:
+            mine = by_sub.get(s["id"], [])
+            if not mine and not s.get("notUserJob"):
+                out["noRow"].append(s["id"])
+            elif all(r.get("verdict") != "proven" for r in mine):
+                out["notProven"].append(s["id"])
+            for r in mine:
+                for sc in _list(r.get("scenarios")):
+                    if isinstance(sc, dict) and sc.get("altitude") == "perception" and not _list(r.get("e2eTests")):
+                        out["perceptionNoE2e"].append(sc.get("id"))
+            for rule in s["rules"]:
+                if not any(ROW_ID_RE.match(t[1:]) for t in rule["tags"]):
+                    out["rulesNotOnMap"].append(f"{s['id']}: {rule['title']}")
+    return out
+
+
+def coverage_markdown(cov: Dict[str, Any]) -> str:
+    def section(title: str, items: List[Any]) -> List[str]:
+        return [f"## {title} ({len(items)})", ""] + ([f"- {i}" for i in items] or ["None."]) + [""]
+    lines = ["# Coverage", ""]
+    lines += section("Sub-features with no row", cov["noRow"])
+    lines += section("Sub-features with no proven row", cov["notProven"])
+    lines += section("Perception scenarios with no browser test", cov["perceptionNoE2e"])
+    lines += section("Rules not on the map yet", cov["rulesNotOnMap"])
+    lines += section("Rows with no sub-feature", cov["rowsNoSubfeature"])
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def subfeature_page(tree: Dict[str, Any], rows: List[Dict[str, Any]], sid: str) -> Optional[str]:
+    """The page a person opens for one sub-feature: each capability, its scenarios,
+    its verdict, and whether each scenario's proof reaches its altitude."""
+    for f in tree["features"]:
+        for s in f["subfeatures"]:
+            if s["id"] != sid:
+                continue
+            by_id = {r.get("id"): r for r in rows if isinstance(r, dict)}
+            lines = [f"# {f['name']} › {s['name']}", "", s["plain"] or "", ""]
+            for rule in s["rules"]:
+                rid = next((t[1:] for t in rule["tags"] if ROW_ID_RE.match(t[1:])), None)
+                row = by_id.get(rid) if rid else None
+                verdict = row.get("verdict") if row else "not on the map"
+                lines += [f"## {rule['title']}" + (f" ({rid})" if rid else ""), "", f"Verdict: **{verdict}**", ""]
+                lines += ["| Scenario | Given | When | Then | Altitude | Proof at altitude |",
+                          "|---|---|---|---|---|---|"]
+                scen = _list(row.get("scenarios")) if row else []
+                for i, fs in enumerate(rule["scenarios"]):
+                    ms = scen[i] if i < len(scen) and isinstance(scen[i], dict) else {}
+                    alt = ms.get("altitude", "")
+                    proof = ("yes" if _proof(row, alt) else "no") if row else "-"
+                    cells = [fs["title"], _joined(fs["given"]), _joined(fs["when"]), _joined(fs["then"]), alt, proof]
+                    lines.append("| " + " | ".join(str(c).replace("|", "\\|") for c in cells) + " |")
+                lines.append("")
+            if not s["rules"]:
+                lines += ["No capability yet. This sub-feature is a gap on the coverage report.", ""]
+            return "\n".join(lines).rstrip() + "\n"
+    return None
+
+
+def render_tree(tree: Dict[str, Any]) -> List[str]:
+    """Bring each feature README's sub-feature list up to date; return the files written."""
+    written = []
+    for f in tree["features"]:
+        new = _readme_with_block(f)
+        if new is not None and new != f.get("readme_text"):
+            with open(f["readme"], "w", encoding="utf-8") as fh:
+                fh.write(new)
+            written.append(f["readme"])
+    return written
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="capability_find.py", description=__doc__.split("\n\n")[1],
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -1402,6 +1799,14 @@ def build_parser() -> argparse.ArgumentParser:
     group.add_argument("--feature", "--area", dest="feature", metavar="ID",
                        help="print the rows in one feature; exit 2 when there is no such feature (--area is an alias)")
     group.add_argument("--glossary", action="store_true", help="print the glossary")
+    group.add_argument("--tree", action="store_true",
+                       help="print the feature tree (features, sub-features, the rows under each) as JSON")
+    group.add_argument("--page", metavar="SUBFEATURE",
+                       help="print one sub-feature's page: its capabilities, scenarios, verdicts and proof")
+    group.add_argument("--coverage", action="store_true",
+                       help="print where the tree has no row or no proof yet, as Markdown")
+    group.add_argument("--render", action="store_true",
+                       help="rewrite each feature README's generated sub-feature list from the tree")
     group.add_argument("--code", metavar="ID",
                        help="print the local files the row's cited tests import; exit 2 when there is no such row")
     group.add_argument("--eval", metavar="FIXTURE", nargs="?", const=DEFAULT_FIXTURE,
@@ -1429,6 +1834,11 @@ def main(argv=None) -> int:
         print(f"capability_find.py: cannot read map {args.map}: {exc}", file=sys.stderr)
         return 2
     rows = data.get("rows", []) if isinstance(data, dict) else []
+    tree_path = tree_dir_of(data, args.map) if isinstance(data, dict) else None
+    tree = load_tree(tree_path) if tree_path else None
+    had_features = isinstance(data, dict) and ("features" in data or "areas" in data)
+    if tree is not None and not had_features:
+        data["features"] = tree_features(tree)  # in memory only: the tree is the feature list
 
     if args.check:
         doc_root = data.get("docRoot", ".") if isinstance(data, dict) else "."
@@ -1441,6 +1851,10 @@ def main(argv=None) -> int:
         problems += check_left_out(data.get("leftOut") if isinstance(data, dict) else None)
         problems += check_features(data, rows, base_dir)
         problems += check_glossary(data.get("glossary") if isinstance(data, dict) else None)
+        if isinstance(data, dict) and "tree" in data and tree_path is None:
+            problems.append(f"TREE_PATH: tree {data['tree']!r} is not a relative folder path")
+        problems += (check_tree(tree, rows, had_features) if tree is not None
+                     else check_subfeatures_without_tree(rows))
         problems += check_retired(data.get("retired") if isinstance(data, dict) else None, rows)
         problems += merge_problems(args.map, rows, data.get("leftOut") if isinstance(data, dict) else None,
                                    retired_ids(data))
@@ -1496,6 +1910,31 @@ def main(argv=None) -> int:
     if args.glossary:
         print(json.dumps(_list(meta.get("glossary")), indent=2, ensure_ascii=False))
         return 0
+    if args.tree or args.page is not None or args.coverage or args.render:
+        if tree is None:
+            print("capability_find.py: the map has no tree; add \"tree\": \"<folder>\" (see recipe.md)",
+                  file=sys.stderr)
+            return 2
+        if args.tree:
+            out = []
+            for f in tree["features"]:
+                subs = [{"id": s["id"], "name": s["name"], "plain": s["plain"], "file": s["file"],
+                         "rows": [r.get("id") for r in rows if isinstance(r, dict) and r.get("subfeature") == s["id"]]}
+                        for s in f["subfeatures"]]
+                out.append({"id": f["id"], "name": f["name"], "plain": f["plain"], "subfeatures": subs})
+            print(json.dumps(out, indent=2, ensure_ascii=False))
+        elif args.page is not None:
+            page = subfeature_page(tree, rows, args.page)
+            if page is None:
+                print(f"capability_find.py: no such sub-feature: {args.page}", file=sys.stderr)
+                return 2
+            sys.stdout.write(page)
+        elif args.coverage:
+            sys.stdout.write(coverage_markdown(coverage(tree, rows)))
+        else:
+            for path in render_tree(tree):
+                print(f"capability_find.py: wrote {path}", file=sys.stderr)
+        return 0
 
     if args.code is not None:
         if not ROW_ID_RE.match(args.code):
@@ -1538,8 +1977,8 @@ def main(argv=None) -> int:
 
     if args.query is None:
         parser.print_usage(sys.stderr)
-        print("capability_find.py: a query, --row <id>, --next-id, --check, --features, --feature <id> or --glossary "
-              "is required", file=sys.stderr)
+        print("capability_find.py: a query, --row <id>, --next-id, --check, --features, --feature <id>, --glossary "
+              "or --tree is required", file=sys.stderr)
         return 2
     print(json.dumps(find(rows, args.query, names), indent=2, ensure_ascii=False))
     return 0

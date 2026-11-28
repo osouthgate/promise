@@ -130,7 +130,8 @@ class Owed(unittest.TestCase):
 class Docs(unittest.TestCase):
     def test_the_router_sizing_and_reconcile_carry_it(self) -> None:
         flat = lambda p: " ".join(p.read_text(encoding="utf-8").split())
-        self.assertIn("| **deferred** |", (SKILL / "SKILL.md").read_text(encoding="utf-8"))
+        self.assertIn("**Build first** is a flag on any size", (SKILL / "SKILL.md").read_text(encoding="utf-8"))
+        self.assertIn("`Size: deferred — owes:", (SKILL / "SKILL.md").read_text(encoding="utf-8"))
         self.assertIn("## Deferred", (SKILL / "references" / "sizing.md").read_text(encoding="utf-8"))
         self.assertIn("scripts/deferred.py", flat(SKILL / "modes" / "reconcile.md"))
         self.assertIn("never the decisions that are hard to undo", flat(SKILL / "references" / "sizing.md"))

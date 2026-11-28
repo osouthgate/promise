@@ -67,6 +67,7 @@ test at its altitude (§ Shipped work).
 | `aliases` | Optional — ids the row had in an older register (a journey id such as `J4`); a query matches them like the row's own text. |
 | `origin` | Optional — `doc`, `intake` or `backfill`. A backfill row records what the code does today: it carries `origin: backfill` and `doc: null` until an outcome doc promises it. |
 | `surfaces` | Optional — the entry points the row's behaviour enters through, in the project's own notation (`GET /me`, `page /settings`); `map_report.py --surfaces` lists every entry point no row names. |
+| `subfeature` | Optional — with a feature tree (§ The feature tree), the sub-feature the row belongs to (`tasks.assignment`). It needs `feature`, and must sit under it. |
 | `feature` | Optional — the id of the part of the product the row belongs to, from the map's top-level `features`; a query matches the feature's name. the alias `area` means the same; a row with both is an error. |
 
 A test left without a row on purpose goes in the map's top-level `leftOut` list, one `{"test": "<test file>::<test name>", "reason": "<one line>", "date": "YYYY-MM-DD"}` per test: `map_report.py` then does not count it as a test with no row, and `--check` validates the shape. An entry names one test by its exact title, never a describe block, a file or a `%s` pattern; one with no reason or no date, or naming a test a row also cites, hides nothing, and `map_report.py --fail-on-orphans` fails on it, on a left-out test that fails, and on one no longer in the run.
@@ -82,6 +83,44 @@ Two more top-level lists serve a person who reads an issue or a pull request aft
 - `glossary` — the product's own words, each `{"term": "<word>", "plain": "<one sentence>", "aliases": ["<other spellings>"]}`; `--glossary` prints it. A word belongs to one entry. Add a word the first time an issue or a pull request has to explain it.
 
 `--check` validates both lists, and refuses a row's `feature` that names no feature. A row with no `feature` is allowed, so a map can take its features a few rows at a time.
+
+## The feature tree
+
+A map may name a folder of Gherkin files as its feature tree: `"tree": "features"`
+(resolved like a row's `doc`). Each sub-folder is a feature, with a `README.md`
+(`# <name>`, then one plain sentence). Each `.feature` file in it is a sub-feature
+(`Feature: <name>`, then one plain sentence). Each `Rule:` in the file is one
+capability, tagged with its row id, and its scenarios are the row's scenarios, in
+order, word for word:
+
+```gherkin
+Feature: Assignment
+  Giving a task to one person, so they know it is theirs.
+
+  @CAP-i12a
+  Rule: Assign a task to a teammate
+
+    Scenario: The new assignee is told
+      Given Ana owns a task
+      When she assigns it to Ben
+      Then Ben sees the task in his list with Ana's name on it
+```
+
+A leading `01-` on a folder or file sets the order and is not part of the id, so
+`01-tasks/02-assignment.feature` is `tasks.assignment`. A row names it in `subfeature`
+and the folder in `feature`. The tree is the feature list, so a map with a tree has
+no `features`. The person owns the tree's names, order and sentences; an agent adds,
+renames or deletes an entry only when the person confirms it. A new row names its
+sub-feature once the tree exists.
+
+- `python3 {dir}/capability_find.py --render` writes each feature README's
+  sub-feature list between `<!-- promise:subfeatures -->` markers. Never write it by hand.
+- `--page <sub-feature>` prints a sub-feature's capabilities, scenarios, verdicts and
+  whether proof reaches each altitude. `--coverage` prints sub-features with no row or
+  no proof. `--tree` prints the whole tree as JSON.
+- `--check` fails on a `subfeature` with no `feature`, one not in the tree, or one under
+  another feature; on a Rule whose words differ from its row; and on a README list
+  that is not the tree's. The full rule is the promise skill's `references/feature-tree.md`.
 
 ## Finding a row
 
@@ -121,7 +160,7 @@ commit:
    be). It skips every id another branch holds. Two branches for the same issue can
    still take the same letters before either pushes, so push the new row soon after;
    `--check` catches a clash at the merge. Never reuse a deleted id.
-3. Append the row to `{dir}/map.json` with a `title` in the words a person asks with, its `feature` (when the map has `features`), every
+3. Append the row to `{dir}/map.json` with a `title` in the words a person asks with, its `feature` and `subfeature` (when the map has a tree; then add its `Rule:` to that `.feature` file), every
    scenario, all four evidence arrays (empty when nothing is cited yet) and `"verdict": "not-built"`.
 4. Write the id into the doc's `Row` column for every §6 line the row covers, and
    add the snapshot line under the table.

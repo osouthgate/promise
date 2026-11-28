@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "$comment": "A map with a feature tree. The tree (features/) holds the words a person reads and edits: features, sub-features, and one Rule per capability. The map holds the proof: tests and a verdict per row.",
+  "docRoot": ".",
+  "tree": "features",
+  "rows": [
+    {
+      "id": "CAP-1",
+      "title": "Assign a task to a teammate",
+      "story": "A task owner assigns a task to a teammate so that the teammate knows it is theirs.",
+      "doc": null,
+      "feature": "tasks",
+      "subfeature": "tasks.assignment",
+      "scenarios": [
+        {"id": "CAP-1.1", "at": null, "given": "Ana owns a task", "when": "she assigns it to Ben",
+         "then": "Ben sees the task in his list with Ana's name on it", "altitude": "perception"},
+        {"id": "CAP-1.2", "at": null, "given": "Ana owns a task",
+         "when": "she tries to assign it to someone outside the team",
+         "then": "the task stays unassigned and Ana is told why", "altitude": "response"}
+      ],
+      "tests": [],
+      "e2eTests": [],
+      "evalTests": [],
+      "siblingTests": [],
+      "verdict": "not-built"
+    }
+  ]
+}

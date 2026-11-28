@@ -127,7 +127,7 @@ promise/                                  ← the repo root: the plugin and its 
     test_adopt_hardening.py  test_packaging.py  test_start_map.py  test_thin_draft.py
     test_service_report.py  test_simulation_replay.py  test_render_view.py  test_render_map.py  test_doctor.py
     test_diff_outcome.py  test_map_report.py  test_check.py  test_other_hosts.py  test_row_ids.py
-    test_github_text.py  test_changed_rows.py  test_agents_md_home.py  test_decisions.py  test_find.py  test_junit_unittest.py
+    test_github_text.py  test_changed_rows.py  test_agents_md_home.py  test_decisions.py  test_find.py  test_feature_tree.py  test_junit_unittest.py
     test_session_report.py  test_parallel_ids.py  test_decision_policy.py  test_sizing.py  test_evals.py  test_skill_version.py
     test_sibling_map.py  test_premise_checks.py  test_pin_check.py  test_github_posting.py  test_release.py  test_deferred.py
     mods/decisions-pane.test.ts           ← the mod's own tests: `claude plugin test` from the repo root
@@ -800,6 +800,7 @@ third-party packages. The suites, one file each:
   that exits 1 on a changed scenario, a new row, §0 or §6, a migration folder or database
   schema file (a JSON schema is not one), a `protectedPaths` entry read at the merge base,
   or a change to that list itself.
+- `test_feature_tree.py` — the feature tree: `.feature` files checked against the map (the three `subfeature` rules, words, the generated README list), `--page`, `--coverage` and `--tree`, and a flat-features map still checks.
 - `test_find.py` — the starter reader as a finder: stopwords never match, stems meet,
   a rare word outranks a common one, a title finds its row, a named id or alias comes
   first, `--check` warns on a missing title, and on `tests/fixtures/find/three-rows/find-eval.json` (the example map as it stood with three rows)
