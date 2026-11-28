@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased
+
+- A feature tree a person owns. A map can name a folder of Gherkin files in `tree`:
+  a sub-folder is a feature, a `.feature` file is a sub-feature, and a `Rule:` is one
+  capability, tagged with its row id. Rows name their place in `feature` and
+  `subfeature`. `capability_find.py --check` fails on a `subfeature` with no
+  `feature`, one not in the tree, or one under another feature; on a Rule whose words
+  differ from its row; and on a feature README's sub-feature list that is not the
+  tree's. New commands: `--tree`, `--page <sub-feature>`, `--coverage` and `--render`.
+  A map with only a flat `features` list still checks. See
+  `references/feature-tree.md` and `examples/feature-tree/`.
+- Five verbs: map, plan, build, prove and setup. SKILL.md lists five rows in place of
+  fifteen. `orient.py` routes them: `suggestedVerb` is new, a verb alone runs its
+  default mode, and the rest of the input picks a mode inside the verb. Every mode
+  word still works.
+- Three sizes and one flag: tiny, capability and risky, plus build first. `small` is
+  read as `capability`, and `deferred` as `build-first`, in the lint, the session
+  report and `deferred.py`, so older pull request blocks still read (with a
+  `SIZE_ALIAS` warning). A pull request now says `Size: build-first — owes: …`.
+- `onboard` writes the feature tree first when a person maps a product or a pilot,
+  and `new` and `backfill` work one sub-feature at a time.
+
 ## 1.44.1
 
 - First public release. The decision-sheet screenshots use fictional names and answers.

@@ -13,14 +13,14 @@ closer to true, or further from it, and nothing notices on its own.
 A PR, a branch, a commit, a test file, "we already do this," or "isn't `<row>`
 covered by X?" — never a feedback list. A feedback list is `modes/intake.md`.
 
-**No input, or "what do we owe"** → the deferred work (`references/sizing.md` § Deferred):
+**No input, or "what do we owe"** → the deferred work (`references/sizing.md` § Build first):
 run `python3 "${CLAUDE_SKILL_DIR}/scripts/deferred.py"` and show each owed pull request in
 one line, oldest first, with what it owes; the person picks which to pay. Paying one is
 this mode on that pull request (or `intake`, or `new`, for a promise it made). Then add
 `Paid: <the change that paid it>, <the rows>` under its block's **Why**, through
 `post_github_text.py --number <n>`. Paid in part → `Paid in part: <what was paid>` instead;
-it stays listed until a `Paid:` line closes it. No `gh` → search merged pull requests for `"Size:
-deferred" in:body` with the host's GitHub tool, and read each body the same way.
+it stays listed until a `Paid:` line closes it. No `gh` → search merged pull requests for `"owes:"
+in:body` with the host's GitHub tool, and read each body the same way.
 
 **A doc from the prototype door** (`references/sizing.md` § The prototype door), whose
 lines `arm` filed with no red run (its `Filed without red run:` line): this mode writes or
@@ -118,7 +118,7 @@ could not watch here, or an altitude the `Then` leaves unclear.
 
 ## Apply, in lockstep
 
-Everything the recipe's lockstep names, plus what is specific to this direction:
+Everything the recipe's lockstep names (with a tree, a verdict tag on the `Rule:` moves with the verdict), plus what is specific to this direction:
 
 - **A dated finding, appended** in every place the recipe names — what landed, what
   it now proves, and what it still does not. Never touch the lede.

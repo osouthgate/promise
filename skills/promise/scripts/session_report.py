@@ -110,8 +110,9 @@ PANE_SHOWN = "The decision pane is"
 ANSWER_LINE_RE = re.compile(r"(?m)^\s*[*_]*Answer \(\d{4}-\d{2}-\d{2}")
 
 
-SIZES = ("tiny", "small", "capability", "risky", "deferred")
-SIZE_ALIASES = {"feature": "capability"}  # `feature` is read as `capability`
+SIZES = ("tiny", "capability", "risky", "build-first")
+# older words: `feature` and `small` are read as `capability`, `deferred` as `build-first`
+SIZE_ALIASES = {"feature": "capability", "small": "capability", "deferred": "build-first"}
 # The four mid-flow stops of references/sizing.md § Batch, in its order.
 STOP_KINDS = ("first-command", "delete-or-commit", "checkpoint", "no-outcome")
 COUNTS = (("needs_you", "needsYou"), ("decided", "decidedForYou"), ("not_checked", "notChecked"))
@@ -156,7 +157,7 @@ def add_record_flags(parser: argparse.ArgumentParser) -> None:
 def run_record(args: argparse.Namespace) -> Dict[str, Any]:
     """One run, from the --record flags."""
     if not args.size:
-        raise UsageError("--record needs --size (tiny, small, capability, risky or deferred)")
+        raise UsageError("--record needs --size (tiny, capability, risky or build-first)")
     mode = (args.mode or "").strip().lower()
     stops = Counter(args.stop)
     return {"size": args.size, "reason": (args.reason or "").strip() or None,

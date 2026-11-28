@@ -46,7 +46,7 @@ On the prototype door:
   mutation). A test written over code that already works passes at once, so a red run
   shows nothing. `arm` never stubs working code to force one.
 
-Under pressure you can also build first and promise later ([deferred](#enforce-it-in-ci)).
+Under pressure you can also build first and promise later ([build first](#enforce-it-in-ci)).
 That is for a hotfix: it skips the doc for now. The prototype door skips nothing.
 
 ### Run it unattended
@@ -535,9 +535,9 @@ loosen its own check. The workflow `/promise adopt` writes turns it on; it is of
 default.
 
 Under pressure you can build first and promise after. Say so ("ship it first",
-"hotfix", "spike", "promise it later") and the change is **deferred**: no doc, row or
+"hotfix", "spike", "promise it later") and the change is **build first**: no doc, row or
 mode, while every decision in a protected category is still asked. The pull request
-says `Size: deferred — owes: <each promise it touched or made>`, and its block needs
+says `Size: build-first — owes: <each promise it touched or made>`, and its block needs
 only "Why" and "Proof". `/promise reconcile` with no input lists what is owed
 (`deferred.py`), pays it (rows, tests, a mutation watched failing), and marks the block
 `Paid:`.

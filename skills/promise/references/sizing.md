@@ -7,18 +7,22 @@ Most asks are small. The full procedure (an outcome doc, an interview, rows in t
 map, a red gate) is for the promises that need it. Size the ask first, say the size
 in the Phase 0 line, and do no more than that size needs.
 
+A person sees three sizes: **tiny**, **capability** and **risky**, and one flag,
+**build first**, that goes with any of them. Older words still read: `small` and
+`feature` are `capability`, and `deferred` is `build-first`.
+
 ## The one-step test
 
 Write the one line a release note would carry for this change.
 
 - **No line** → **tiny**.
-- **A line about something a row or doc already holds** → **small**: a scenario on
+- **A line about something a row or doc already holds** → **capability**, on that row: a scenario on
   that row or an AT row in that doc, or nothing when one already says it.
 - **A line naming a new job, with its own "so that"** → **capability**.
 - **Any line touching a protected category** (framework § Decision policy) → **risky**.
 
-orient's `suggestedSize` reads the ask's words: `deferred` when they ask to build first
-(§ Deferred; a protected category in them is still asked in full), `risky` when they name
+orient's `suggestedSize` reads the ask's words: `build-first` when they ask to build first
+(§ Build first; a protected category in them is still asked in full), `risky` when they name
 a protected category, else null. Words can show that an ask is risky, never that it is tiny
 ("refactor checkout so it charges tax" is not), so tiny is always your call, by the
 test above. In doubt between two sizes, take the larger.
@@ -33,10 +37,9 @@ at `sibling.path` → size as with no map, and say so under **Not checked**.
 | Size | The ask | What promise does | Still holds |
 |---|---|---|---|
 | **tiny** | Wording, styling, layout, an internal rename or refactor, config that changes no behaviour, test-only work, or a fix that makes the product do what a row or §0 rule already promises. Not a rename of a database column or an API field, legal text, or a bump of a payment or auth library: those are risky | No doc, no map row, no mode, and no question but the one below: the Phase 0 line says "tiny — building it". Build it; a fix starts with a failing test for the promise it restores (§ A tiny fix says where it is cited). Run the project's tests (`adapter.py verify`); in a session that has not yet said yes to configured commands (SKILL.md Phase 0), that yes is the one question tiny asks: a fix asks it first, since its failing test must run before the fix; a change with nothing to reproduce (copy, styling) asks it with the result. Never say tests pass that did not run: say so under **Not checked**. A single report that a promised `Then` is broken is this too: reproduce it, then fix it; `intake` is for several items, or when the person asks to file. Name the row or doc that covers the area, if one does, and that its tests still pass. A pull request lists the rows it keeps (`pr` mode) | The project's tests and CI; §0 of an agreed doc is never edited (the hook) |
-| **small** | One new behaviour whose release-note line fits an existing doc's outcome, or a row's "so that", unchanged | `revise` that doc; with a map, `intake` files it as a scenario on that row. No new doc. A new rule a person must agree is a §0 change, confirmed by the human in `revise` | §0 is the human's words; `agreed` and `shipped` are typed by a human |
-| **capability** | A new job with its own "so that": a new capability | `new`, drafted straight from the user's own words, asking once for only what is missing, at the repo's decision policy | Everything |
+| **capability** | A new job with its own "so that", or one new behaviour whose release-note line fits an existing doc's outcome or a row's "so that" unchanged | A new job: `new`, drafted straight from the user's own words, asking once for only what is missing, at the repo's decision policy. A fit: `revise` that doc; with a map, `intake` files it as a scenario on that row; no new doc, and a new §0 rule is confirmed by the human in `revise`. With a tree, name the sub-feature first | Everything; §0 is the human's words |
 | **risky** | A protected category, or work across another team's system | `new` as written, at `spec` (the stricter policy only asks more), unless the user named another | Everything, and every decision is asked |
-| **deferred** | The person's own words ask to build first: "ship it first", "hotfix …", "spike …", "promise it later", "no time for the paperwork". Never the agent's choice | Build it now; the promise work is owed, not skipped (§ Deferred) | Every decision in a protected category, asked; the tests there are; the hook on an agreed §0 |
+| **build first** (a flag) | The person's own words ask to build first: "ship it first", "hotfix …", "spike …", "promise it later", "no time for the paperwork". Never the agent's choice | Build it now; the promise work is owed, not skipped (§ Build first) | Every decision in a protected category, asked; the tests there are; the hook on an agreed §0 |
 
 The scripts read `feature` as an alias of `capability`; write `capability`.
 
@@ -63,7 +66,7 @@ category, stops there: say so, and size it again. A pull request checks the clai
 row's scenarios, a doc's §0 or §6, a migration or schema file, or a path the config's
 `protectedPaths` lists.
 
-## Deferred
+## Build first
 
 Under pressure (a release, an incident) the person may want the code first and the
 promise after. The size is theirs to give, in words, never the agent's to pick; a
@@ -75,12 +78,12 @@ spike on a throwaway branch needs none of this until the person keeps the code.
   the paperwork, never the decisions that are hard to undo. Run the tests there are; say under **Not checked**
   which did not run, and that no new test proves the change.
 - **Write down what is owed.** The close out, and the pull request's block, carry
-  `Size: deferred — owes: <each promise the change touched or made, in plain words>`:
+  `Size: build-first — owes: <each promise the change touched or made, in plain words>`:
   "a scenario on CAP-12 for a card saved before the migration, and its test". The block
   needs only **Why** and **Proof** then (the lint warns for the rest). Record the run with
-  `session_report.py --record --size deferred`.
+  `session_report.py --record --size build-first`.
 - **Pay it back.** `/promise reconcile` with no input lists what is owed
-  (`scripts/deferred.py`: merged pull requests whose block says deferred and has no
+  (`scripts/deferred.py`: merged pull requests whose block says build-first and has no
   `Paid:` line). Paying one is a reconcile of that pull request, or `intake` or `new`
   when the change made a new promise: the rows, the tests, a mutation watched failing.
   Then its block gets `Paid: <the change that paid it>, <the rows>`, posted with
@@ -91,7 +94,7 @@ spike on a throwaway branch needs none of this until the person keeps the code.
 Some people find the idea by building. "I built a prototype", "start from my prototype",
 "promise this prototype", "lock in what I built": these ask for the second front door
 (README § Two front doors). It is a first-class path, and it needs the person's own
-words, so it is not `deferred`: nothing is skipped, only the order is different.
+words, so it is not build first: nothing is skipped, only the order is different.
 
 - **Ask in `new`.** Read the prototype first, to see what it does. Then interview for
   the human half as usual: the person says what must be true, and writes §0 in their

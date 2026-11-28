@@ -54,11 +54,11 @@ Stop and fix, in this order, rather than backfilling partway:
   the user's yes, add `map.junit` to the map object. Without a run, citations guess.
 - **An entry-point list.** `map.surfaces` is a command that prints the product's
   entry points, one per line, from the code (routes, pages, jobs, webhooks, tools).
-  None → write a small script with the user and, with their yes, set it as
-  `map.surfaces`; say that the list is only as complete as that script.
+  None → write a small script with the user and, with their yes, set it as `map.surfaces`; say the list is only as complete as that script.
 - **Coverage (optional, Recommended).** It shows code in an entry point no test runs.
-- **Features.** For a pilot, use its one selected feature. For a whole product, suggest
-  3–8 features by surface, with tests and entry points. The user can change the table.
+- **Features.** With a tree (`references/feature-tree.md`), walk one sub-feature at a time;
+  a sub-feature stays on `--coverage` until it has a row or a `# not a user job: <reason>` line. With
+  no tree, suggest 3–8 features by surface (a pilot: its one feature); offer to write them as the tree.
 
 ## Pass 1 — write (one writer per feature)
 

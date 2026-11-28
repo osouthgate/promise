@@ -198,6 +198,13 @@ STATUS_TRANSITION_ALLOWLIST: Dict[str, str] = {
     '| `arm` | `modes/arm.md` | an `agreed` doc plus "start building", '
     '"arm it", "write the red tests", "file the rows", "kick off the '
     'build" |': "not-a-transition",
+    '| **build** | has an `agreed` doc and says "start building", "arm it", '
+    '"write the red tests" | `modes/arm.md` |': "not-a-transition",
+    '| **prove** | names a PR, branch, commit or test ("we shipped X", "update '
+    'the map"), brings feedback ("which capability covers X"), or asks to file '
+    'or check an issue or write a PR description | `modes/reconcile.md` '
+    '(default: what is owed), `modes/intake.md`, `modes/issue.md`, '
+    '`modes/pr.md` |': "not-a-transition",
 
     "- `agreed` and `shipped` are typed by a human, never by this skill.":
         "human-actor",
@@ -222,9 +229,6 @@ STATUS_TRANSITION_ALLOWLIST: Dict[str, str] = {
     "`agreed` on <date>; the map is the source of these scenarios from "
     "here on.` §0's rule tags stay AT aliases; they do not change.":
         "not-a-transition",
-
-    "A new rule a person must agree is a §0 change, confirmed by the human in `revise` | §0 is the human's "
-    "words; `agreed` and `shipped` are typed by a human |": "human-actor",
 
     "- Set `Status: draft` on the survivor, even where a folded doc was "
     "`agreed` or later — the merge is a new draft until the human "

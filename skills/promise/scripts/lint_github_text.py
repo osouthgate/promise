@@ -53,10 +53,10 @@ Rule ids (severity):
 - ``SIZE_ALIAS`` (warn, pr): the ``Size:`` line says ``feature``, the alias of
   ``capability``; it is read as ``capability``. Write ``capability``.
 - ``SIZE`` (pr): the ``Size:`` line under "Why" ("Size: tiny — keeps CAP-12")
-  does not start with tiny, small, capability, risky or deferred, or there is more than
+  does not start with tiny, capability, risky or build-first (small, feature and deferred are read as aliases), or there is more than
   one, or a deferred line does not say what it ``owes:`` (error); there is none
   (warn). ``changed_rows.py --body`` checks a tiny claim against the diff. A deferred
-  block (built first, ``references/sizing.md`` § Deferred) needs only "Why" and "Proof":
+  block (built first, ``references/sizing.md`` § Build first) needs only "Why" and "Proof":
   a missing or empty section besides those, and the first screen, are warnings.
 - ``CHECK_ITEMS`` (error, pr): "Check these first" has no item, more than
   three, or an item with no ``path:line`` (or a permalink to a line).
@@ -228,16 +228,17 @@ ABBREVIATION_RE = re.compile(r"\b(?:e\.g|i\.e|etc|vs|cf|approx|Dr|Mr|Mrs|Ms|St|N
 SENTENCE_END_RE = re.compile(r"(?<=[.!?])[\"')\]*_]*\s+|\n+")
 WORD_RE = re.compile(r"[A-Za-z0-9][\w'’.-]*")
 MD_LINK_RE = re.compile(r"!?\[([^\]]*)\]\([^)\s]*(?:\s+\"[^\"]*\")?\)")
-SIZES = ("tiny", "small", "capability", "risky", "deferred")
-# A word a reader takes for a size: `feature` is the alias of `capability`.
-SIZE_ALIASES = {"feature": "capability"}
+SIZES = ("tiny", "capability", "risky", "build-first")
+# Words an older block used: `feature` and `small` are read as `capability`, and
+# `deferred` (the build-first flag's old name) as `build-first`.
+SIZE_ALIASES = {"feature": "capability", "small": "capability", "deferred": "build-first"}
 
 
 def canonical_size(word: str) -> str:
     """The size a word names: an alias gives its size, any other word itself."""
     return SIZE_ALIASES.get(word, word)
 # A deferred change was built first, under pressure: its block needs only these, and its
-# Size line says what it owes ("Size: deferred — owes: …"); `reconcile` pays it later.
+# Size line says what it owes ("Size: build-first — owes: …"); `reconcile` pays it later.
 DEFERRED_SECTIONS = ("Why", "Proof")
 OWES_RE = re.compile(r"\bowes\s*:\s*\S", re.IGNORECASE)
 SIZE_LINE_RE = re.compile(r"^\s*(?:[-*+]\s+)?Size\s*:\s*(\S*)", re.IGNORECASE)
@@ -343,16 +344,16 @@ def size_rules(text: str, line: int) -> List[Dict[str, Any]]:
     if not said:
         return [finding("SIZE", line, "no 'Size:' line; `/promise pr` writes one under 'Why' "
                         "(Size: tiny — keeps CAP-12)", "warn")]
-    found = [finding("SIZE", n, f"'Size:' says {word or 'nothing'!r}; say tiny, small, capability, risky or "
-                     "deferred (references/sizing.md)") for n, word in said if canonical_size(word) not in SIZES]
+    found = [finding("SIZE", n, f"'Size:' says {word or 'nothing'!r}; say tiny, capability, risky or "
+                     "build-first (references/sizing.md)") for n, word in said if canonical_size(word) not in SIZES]
     found += [finding("SIZE_ALIAS", n, f"'Size: {word}' is read as {SIZE_ALIASES[word]}; write "
                       f"{SIZE_ALIASES[word]}", "warn") for n, word in said if word in SIZE_ALIASES]
     lines = visible(text).split("\n")  # a comment is not what a reader sees
     for n, word in said:
         seen = re.sub(r"\*\*|__", "", lines[n - 1]) if 0 < n <= len(lines) else ""
-        if word == "deferred" and not OWES_RE.search(seen):
-            found.append(finding("SIZE", n, "a deferred size says what it owes, on its line: "
-                                 "'Size: deferred — owes: <each promise the change touched or made>'"))
+        if canonical_size(word) == "build-first" and not OWES_RE.search(seen):
+            found.append(finding("SIZE", n, "a build-first change says what it owes, on its line: "
+                                 "'Size: build-first — owes: <each promise the change touched or made>'"))
     if len(said) > 1:
         found.append(finding("SIZE", said[1][0], f"{len(said)} 'Size:' lines; keep one"))
     return found
@@ -527,7 +528,7 @@ def lint(text: str, kind: str, row_ids: Optional[set], row_re: re.Pattern,
     if no_first:
         found.append(finding("NO_INTRO", start + 1, "the block does not open with 'Where this is' and 'Words'; "
                              "`/promise pr` writes them (references/first-screen.md)", "warn"))
-    deferred = kind == "pr" and any(w == "deferred" for _n, w in size_lines(text))
+    deferred = kind == "pr" and any(canonical_size(w) == "build-first" for _n, w in size_lines(text))
     for name in SECTIONS[kind]:
         key = name.lower()
         # a deferred block owes the rest: only Why and Proof are required now

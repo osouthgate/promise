@@ -49,8 +49,8 @@ In the shape `references/github-text.md` § The pull request block gives:
   person gets from it. Write it last, from the rows' `Then`s and the issue's words.
 - **Why** — `Closes #n`, then one sentence of the problem in the issue's own words.
   Then the size the ask was given (`references/sizing.md`), and why: "Size: tiny —
-  keeps CAP-12", "Size: small — a scenario on CAP-4". Built first under pressure →
-  "Size: deferred — owes: <each promise touched or made>"; the block then needs only
+  keeps CAP-12", "Size: capability — a scenario on CAP-4". Built first under pressure →
+  "Size: build-first — owes: <each promise touched or made>"; the block then needs only
   **Why** and **Proof**.
 - **Capabilities** — every row the script reports as added, changed or removed, each
   linked, with its verdict before and after; rows with one story share a line.

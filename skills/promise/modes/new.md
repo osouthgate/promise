@@ -1,4 +1,4 @@
-Read before this: references/sizing.md · references/slates.md · references/anti-rationalizations.md · references/altitude.md · templates/outcome-doc.md · outcome-framework.md § The contract · § Section rules · § Decision policy
+Read before this: references/sizing.md · references/feature-tree.md · references/slates.md · references/anti-rationalizations.md · references/altitude.md · templates/outcome-doc.md · outcome-framework.md § The contract · § Section rules · § Decision policy
 Phase 0 line: mode `new` (say if inferred), the size (`references/sizing.md`), the decision policy and its source, framework source, docs home + its source, `plansFolder` (or "none"), whether a map is configured (orient's `mapUsable`), and whether the project is adopted.
 Writes: one new doc under `docsHome`, or under the `--docs-home` folder the user named when `docsHome` is null.
 
@@ -77,10 +77,11 @@ Mark it in §8, in the usual row format with the person as Owner: "Starts from a
 
 First the release-note test (`references/sizing.md`): no line → no doc, say so and
 build it; a line that an existing doc's outcome already holds → `revise` that doc,
-not a new one. A new doc is for a new job with its own "so that". Then check
-Phase 0's `existingDocs` for overlapping
-surface — it already enumerated the docs home, so don't re-search it from
-scratch. `plansFolder` is not null → also search it (every status folder)
+not a new one. A new doc is for a new job with its own "so that". With a feature tree
+(`references/feature-tree.md`), name the sub-feature before §0; none fits → propose one
+new sub-feature and wait for the person; a job that fits a sub-feature's existing row
+is never a sibling doc. Then check Phase 0's `existingDocs` for overlapping surface (it
+already enumerated the docs home; don't re-search it). `plansFolder` is not null → also search it (every status folder)
 for the same capability.
 
 - Overlap found → propose **merge-and-delete**: name the surviving doc, the

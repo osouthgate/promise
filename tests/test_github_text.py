@@ -389,7 +389,7 @@ class LintGithubText(unittest.TestCase):
         self.assertIn("ROW_UNKNOWN", self.rules("pr", self.pr().replace("C-4.", "C-44.")))
 
     def test_a_feature_size_is_the_capability_alias(self) -> None:
-        line = "Size: small — one new behaviour on C-2, the report download."
+        line = "Size: capability — one new behaviour on C-2, the report download."
         self.assertIn(line, self.pr())
         done = self.lint("pr", self.pr().replace(line, "Size: feature — a new export job."))
         found = [(f["rule"], f["severity"]) for f in json.loads(done.stdout)["findings"] if f["rule"].startswith("SIZE")]
@@ -404,7 +404,7 @@ class LintGithubText(unittest.TestCase):
                           if f["rule"].startswith("SIZE")], [])
 
     def test_the_size_line_is_one_of_the_four_sizes(self) -> None:
-        line = "Size: small — one new behaviour on C-2, the report download."
+        line = "Size: capability — one new behaviour on C-2, the report download."
         self.assertIn(line, self.pr())
         for good in ("Size: tiny — keeps C-2.", "**Size:** risky, it moves a payment.", "Size: Capability."):
             self.assertNotIn("SIZE", self.rules("pr", self.pr().replace(line, good)))

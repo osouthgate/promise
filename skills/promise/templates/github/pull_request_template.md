@@ -19,7 +19,7 @@ Say what a person sees or can do now. No code names, no paths. `/promise pr` fil
 
 <!-- Closes #12. Then one sentence: the problem, in the issue's own words.
 Then the size: "Size: tiny — keeps CAP-12" (tiny, small, capability or risky; built first
-under pressure, "Size: deferred — owes: <each promise touched or made>"). -->
+under pressure, "Size: build-first — owes: <each promise touched or made>"). -->
 
 ## Capabilities
 

@@ -19,7 +19,7 @@ Before, the export button did nothing when a report was empty. Now it downloads 
 
 Closes #12. Clients pressed export and nothing happened.
 
-Size: small — one new behaviour on C-2, the report download.
+Size: capability — one new behaviour on C-2, the report download.
 
 ## Capabilities
 

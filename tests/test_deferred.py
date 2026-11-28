@@ -1,5 +1,5 @@
-"""A change built first, under pressure, is deferred (references/sizing.md § Deferred):
-the lint takes `Size: deferred — owes: …` with only Why and Proof, orient hints it from
+"""A change built first, under pressure, is deferred (references/sizing.md § Build first):
+the lint takes `Size: build-first — owes: …` with only Why and Proof, orient hints it from
 the person's words, and deferred.py lists what is still owed until a `Paid:` line."""
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ BLOCK = """Fixed under pressure.
 
 Closes #40. Checkout failed for cards saved before the migration.
 
-Size: deferred — owes: a scenario on CAP-12 for a card saved before the migration, and its test.
+Size: build-first — owes: a scenario on CAP-12 for a card saved before the migration, and its test.
 {paid}
 ## Proof
 
@@ -54,7 +54,7 @@ class Lint(unittest.TestCase):
         self.assertIn("owes:", errors[0]["message"])
 
     def test_without_deferred_the_sections_are_still_required(self) -> None:
-        body = BLOCK.format(paid="").replace("Size: deferred — owes:", "Size: small —")
+        body = BLOCK.format(paid="").replace("Size: build-first — owes:", "Size: small —")
         rules = {f["rule"] for f in lint(body)["findings"] if f["severity"] == "error"}
         self.assertIn("MISSING_SECTION", rules)
 
@@ -66,9 +66,9 @@ class Hint(unittest.TestCase):
                      "just ship it, deal with it later", "quick and dirty fix for the export",
                      "no time, just get it working"):
             with self.subTest(text=text):
-                self.assertEqual(orient.suggest_size(text)[0], "deferred")
+                self.assertEqual(orient.suggest_size(text)[0], "build-first")
         size, signals = orient.suggest_size("hotfix the refunds page")
-        self.assertEqual(size, "deferred")
+        self.assertEqual(size, "build-first")
         self.assertTrue(any("every decision in it is still asked" in s for s in signals))
 
     def test_ordinary_asks_are_not_deferred(self) -> None:
@@ -78,14 +78,14 @@ class Hint(unittest.TestCase):
                      "get the tests first", "add tests later in the pipeline view", "fix the map later",
                      "write the doc without the map legend", "skip the doc comments"):
             with self.subTest(text=text):
-                self.assertNotEqual(orient.suggest_size(text)[0], "deferred")
+                self.assertNotEqual(orient.suggest_size(text)[0], "build-first")
 
 
 class LintOwes(unittest.TestCase):
     def test_owes_in_a_comment_is_not_seen_and_owes_in_bold_is(self) -> None:
         hidden = BLOCK.format(paid="").replace("— owes: a scenario on CAP-12", "<!-- owes: a scenario on CAP-12 -->")
         self.assertIn("SIZE", {f["rule"] for f in lint(hidden)["findings"] if f["severity"] == "error"})
-        bold = BLOCK.format(paid="").replace("Size: deferred — owes:", "**Size:** deferred — **owes**:")
+        bold = BLOCK.format(paid="").replace("Size: build-first — owes:", "**Size:** deferred — **owes**:")
         self.assertEqual(lint(bold)["stats"]["errors"], 0, lint(bold)["findings"])
 
 
@@ -103,7 +103,7 @@ class Owed(unittest.TestCase):
         prs = [{"number": 9, "title": "later", "mergedAt": "2026-09-02", "body": BLOCK.format(paid="")},
                {"number": 7, "title": "first", "mergedAt": "2026-09-01", "body": BLOCK.format(paid="")},
                {"number": 8, "title": "not deferred", "mergedAt": "2026-09-01",
-                "body": BLOCK.format(paid="").replace("deferred", "small")}]
+                "body": BLOCK.format(paid="").replace("build-first", "small")}]
         data = self.run_list(prs)
         self.assertEqual([d["number"] for d in data["owed"]], [7, 9])
         self.assertTrue(data["owed"][0]["owes"].startswith("a scenario on CAP-12"))
@@ -130,8 +130,9 @@ class Owed(unittest.TestCase):
 class Docs(unittest.TestCase):
     def test_the_router_sizing_and_reconcile_carry_it(self) -> None:
         flat = lambda p: " ".join(p.read_text(encoding="utf-8").split())
-        self.assertIn("| **deferred** |", (SKILL / "SKILL.md").read_text(encoding="utf-8"))
-        self.assertIn("## Deferred", (SKILL / "references" / "sizing.md").read_text(encoding="utf-8"))
+        self.assertIn("**Build first** is a flag on any size", (SKILL / "SKILL.md").read_text(encoding="utf-8"))
+        self.assertIn("`Size: build-first — owes:", (SKILL / "SKILL.md").read_text(encoding="utf-8"))
+        self.assertIn("## Build first", (SKILL / "references" / "sizing.md").read_text(encoding="utf-8"))
         self.assertIn("scripts/deferred.py", flat(SKILL / "modes" / "reconcile.md"))
         self.assertIn("never the decisions that are hard to undo", flat(SKILL / "references" / "sizing.md"))
 
