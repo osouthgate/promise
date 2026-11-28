@@ -39,8 +39,9 @@ project is adopted, and warnings. Read `warnings` first: each names its fix.
 ## A new project
 
 Unsure where to begin? Ask to get started with Promise. `modes/onboard.md`
-uses the context you have, helps choose one user job and carries the answers
-to the existing mode. For an established product, its selected pilot follows
+uses the context you have. For a product or a pilot it writes the feature tree first
+(`references/feature-tree.md`), entry by entry with the user's yes, then helps choose
+one sub-feature and one user job there, and carries the answers to the existing mode. For an established product, its selected pilot follows
 `references/scoped-backfill.md`. The preview names both its boundary and its gaps.
 
 1. **Adopt.** `python3 "${CLAUDE_SKILL_DIR}/scripts/adopt.py" --dry-run --docs-home docs/designs --policy <choice>`,

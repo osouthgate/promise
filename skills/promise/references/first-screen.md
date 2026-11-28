@@ -98,6 +98,8 @@ its names and meanings, so every issue and pull request uses the same ones:
 - `glossary`: the product's own words, each `{"term", "plain"}`, with optional
   `aliases` (other spellings, plurals, short forms). A word belongs to one entry.
 
+A map with a feature tree (`"tree"`, `references/feature-tree.md`) has no `features`
+list: the tree is the feature list, and the starter reader's `--features` prints it.
 The project's recipe says how to add them; a starter map's reader validates both
 (`--check`) and prints them (`--features`, `--feature <id>`, `--glossary`). A map without
 them still gets a first screen: the names come from the outcome docs, the code and
