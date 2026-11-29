@@ -50,7 +50,11 @@ jobs:
       - name: Run the mod's tests
         run: claude plugin test
       - name: Install the Vitest witness runner
-        run: npm install --prefix "$RUNNER_TEMP/promise-vitest" --no-audit --no-fund vitest@4.1.9
+        run: |
+          runner="$RUNNER_TEMP/promise-vitest"
+          mkdir -p "$runner"
+          printf '%s\n' '{"private":true}' > "$runner/package.json"
+          npm exec --yes --package=pnpm@10.32.1 -- pnpm --dir "$runner" add --save-exact vitest@4.1.9
       - name: Exercise the native Vitest reporter
         run: |
           PROMISE_TEST_VITEST="$RUNNER_TEMP/promise-vitest/node_modules/.bin/vitest" \
