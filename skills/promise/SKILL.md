@@ -77,14 +77,15 @@ Do the least the ask needs. Write the one line a release note would carry for it
 
 | Size | The release-note line | What promise does |
 |---|---|---|
-| **tiny** | none: wording, styling, layout, an internal rename or refactor, config that changes no behaviour, test-only work, or a fix that makes the product do what a row or §0 rule already promises | **No doc, no row, no mode, no question but the session's first-command yes** (first for a fix, else with the result), and no tree edit. Build it (a fix starts with a failing test for the promise it restores, cited now on a `proven` row, else declared and left to `reconcile`: `references/sizing.md` § A tiny fix), run the tests (`adapter.py verify`), name the row whose tests it keeps green, and record the run (`session_report.py --record --size tiny`, § Batch) |
+| **tiny** | none: wording, styling, layout, an internal rename or refactor, config that changes no behaviour, test-only work, or a fix that makes the product do what a row or §0 rule already promises | **No doc, no row, no mode, no question but the session's first-command yes** (first for a fix, else with the result) or which reading of a two-way ask, and no tree edit. Write the one check that shows it done (a failing test for a fix; for wording or styling, what the person will see where), then build it (a fix starts with a failing test for the promise it restores, cited now on a `proven` row, else declared and left to `reconcile`: `references/sizing.md` § A tiny fix), run the tests (`adapter.py verify`), name the row whose tests it keeps green, and record the run (`session_report.py --record --size tiny`, § Batch) |
 | **capability** | a behaviour a person would notice: a new job, or a new rule, case or limit on a job a row already makes | Name the sub-feature first (`references/feature-tree.md`); none fits → propose one and wait for the person. A line that fits a row's "so that" unchanged adds scenarios to that row (`intake`) or revises its doc (`revise`), no new doc; a new job is `new`, drafted from the user's own words, asking once for what is missing. A new §0 rule is the human's |
 | **risky** | anything in a protected category (money, data retention, destructive migration, legal text, security or access, a public or persisted contract — a database column, an API field — an irreversible effect, regulated, third-party), even as a rename or a bump | `new` as written, at `spec` |
 
 **Build first** is a flag on any size, not a size: the person's own words ask to build first ("ship it first", "hotfix", "spike", "promise it later"). **Build first: no doc, row or mode**, but every decision in a protected category is still asked. Run the tests there are; the close out and the pull request say `Size: build-first — owes: <each promise touched or made>`; `/promise reconcile` pays it later (`references/sizing.md` § Build first).
 
 orient's `suggestedSize` says `build-first` for the flag, `risky` for a protected category, never tiny. In doubt, take
-the larger. A tiny ask that turns out to change a promise or touch a protected category stops
+the larger. An ask that reads two ways that build different things is a question, not a pick: ask it
+first, in one line, with the Recommended reading; one plausible reading → name it in the Phase 0 line and go on. A tiny ask that turns out to change a promise or touch a protected category stops
 and is sized again. Say the size and its reason in the Phase 0 line. Detail: `references/sizing.md`.
 The skill decides whether anything is filed and at what size (the size, the relation, one row per job); the project's recipe decides how, and wins only there.
 
@@ -134,6 +135,9 @@ only those: `python3 "${CLAUDE_SKILL_DIR}/scripts/framework_section.py" "The con
 - `agreed` and `shipped` are typed by a human, never by this skill. `building` is the
   one exception: `arm` writes it, and only after the human has seen the red gate
   commit and said yes — the commit is the human act the status records.
+- Change only what the ask needs. When Promise writes code (tiny, build first, `arm`'s tests and stubs), write the
+  least code that does it: no option, layer or abstraction the ask does not name. Do not change nearby code, tests or
+  docs on the way; put what you saw under **Decided for you** as a follow-up.
 - Every mode that writes a doc closes out by pasting §0 inline, verbatim, and says what it could not check. Never
   require syntax: a mode word is a shortcut; the input decides (`/promise fix the doc` gets `revise`).
 
