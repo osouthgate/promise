@@ -37,7 +37,10 @@ map configured": when it is false for a map that is present but
 incomplete, every map operation refuses and names the keys orient found
 missing, rather than running whatever part of the map happens to exist.
 ``find``, ``row`` and ``next-id`` each run one configured command and
-report one result. ``row`` additionally validates the id against
+report one result. For a reader returning an array of rows, ``find`` shows
+up to five short hits. Open the complete evidence with ``row <id>``.
+Text search results and failed commands retain their original output.
+``row`` additionally validates the id against
 ``map.rowIdPattern`` when the project sets one, and refuses — without
 running anything — on a mismatch. ``checks`` runs ``map.checks`` in the
 configured order and stops at the first non-zero exit. ``verify`` runs
@@ -94,8 +97,7 @@ Once a command actually runs, ``--json`` prints one object
 ``{"op", "argv", "exit", "stdout", "stderr"}`` for a single-command op, or
 a JSON array of that shape, one entry per step actually attempted, for
 ``checks``/``verify``; ``surfaces`` adds ``entries``, the list. Without
-``--json``, each child's own stdout and
-stderr stream straight to this process's stdout and stderr as it runs,
+``--json``, results and diagnostics go to stdout and stderr respectively,
 and the process exits with the exit code of the last step attempted (0
 when every step — or zero steps — succeeded).
 """
@@ -116,6 +118,10 @@ if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
 
 import orient  # noqa: E402  (sibling-script import; see path insert above)
+
+_STARTER_DIR = os.path.join(os.path.dirname(_SCRIPTS_DIR), "templates", "starter-map")
+sys.path.insert(0, _STARTER_DIR)
+from capability_find import search_page  # noqa: E402 (same preview as a newly installed reader)
 
 VERIFY_COMMAND_ORDER = ("typeCheck", "test", "lint")
 
@@ -256,6 +262,14 @@ def run_single_map_command(
     if extra_args:
         argv = argv + list(extra_args)
     result = run_argv(argv, cwd, op_label)
+    if key == "find" and result["exit"] == 0:
+        try:
+            hits = json.loads(result["stdout"])
+        except ValueError:
+            hits = None  # Projects can provide a plain-text reader.
+        if isinstance(hits, list) and all(isinstance(hit, dict) and isinstance(hit.get("id"), str)
+                                          for hit in hits):
+            result["stdout"] = search_page(hits) + "\n"
     if (optional_args and extra_args and result["exit"] == 2
             and "unrecognized arguments" in result["stderr"] and extra_args[0] in result["stderr"]):
         # a reader from before 1.25: its counter id, never a refusal mid-arm

@@ -2,7 +2,7 @@
 """Phase 0 orientation for the promise skill.
 
 Resolves the framework path, the project config, the docs home, the
-project's type-check/test/lint commands, existing outcome docs, and
+project's type-check/test/lint commands, outcome doc counts and input matches, and
 CLAUDE.md adoption state, then prints one JSON object to stdout. It also
 reports how many Markdown files a docs home holds when none of them is an
 outcome doc (``docsHomeForeignDocs``), the test runners the project's own
@@ -1346,6 +1346,17 @@ def foreign_docs_warning(docs_home: str, count: int) -> str:
 # The statuses of a doc still in flight. An open doc with no policy line behaves as
 # spec until a human's yes stamps it (decisions.py policy --open).
 OPEN_STATUSES = ("draft", "agreed", "building")
+DOC_STATUSES = (*OPEN_STATUSES, "shipped", "superseded-by")
+MAX_EXISTING_DOC_MATCHES = 5
+
+
+def doc_counts_by_status(docs: List[Dict[str, Any]]) -> Dict[str, int]:
+    counts: Dict[str, int] = {}
+    for doc in docs:
+        status = doc["status"]
+        key = status if status in DOC_STATUSES else "unknown"
+        counts[key] = counts.get(key, 0) + 1
+    return counts
 
 
 def legacy_policy_docs(docs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -1439,7 +1450,7 @@ def _doc_basename_stem(doc: Dict[str, Any]) -> str:
 
 
 def _matching_docs(text_lower: str, existing_docs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """existingDocs whose path basename (sans .md) or title is a substring of the input."""
+    """Docs whose path basename (sans .md) or title is a substring of the input."""
     matches = []
     for doc in existing_docs:
         basename = _doc_basename_stem(doc).lower()
@@ -1450,8 +1461,9 @@ def _matching_docs(text_lower: str, existing_docs: List[Dict[str, Any]]) -> List
 
 
 def _doc_label(doc: Dict[str, Any]) -> str:
-    """The name to show for a doc in a signal: its title, else its basename."""
-    return doc.get("title") or _doc_basename_stem(doc)
+    """Prefer a readable title in a routing hint; fall back to the filename."""
+    title = doc.get("title") or ""
+    return title if title and len(title) <= 120 else _doc_basename_stem(doc)
 
 
 def _near(text_lower: str, re_a: re.Pattern[str], re_b: re.Pattern[str], window_chars: int = 30) -> bool:
@@ -1857,9 +1869,8 @@ def build_orientation(
         warnings.append(f"claudeMd detection failed: {exc}")
 
     try:
-        scanned = scan_existing_docs(cwd, docs_home, warnings, keep_private=True)
-        legacy_count = len(legacy_policy_docs(scanned))
-        existing_docs = [{k: v for k, v in d.items() if not k.startswith("_")} for d in scanned]
+        existing_docs = scan_existing_docs(cwd, docs_home, warnings, keep_private=True)
+        legacy_count = len(legacy_policy_docs(existing_docs))
     except Exception as exc:  # pragma: no cover
         existing_docs, legacy_count = [], 0
         warnings.append(f"existingDocs scan failed: {exc}")
@@ -1924,6 +1935,7 @@ def build_orientation(
             suggested_verb, suggested_mode, signals, ambiguous = None, None, [], False
             warnings.append(f"mode suggestion failed: {exc}")
 
+    matched_docs = _matching_docs(input_arg.lower(), existing_docs) if input_arg else []
     return {
         "skillDir": skill_dir,
         "skillVersion": version,
@@ -1950,7 +1962,11 @@ def build_orientation(
         "sibling": sibling,
         "claudeMd": claude_md,
         "adopted": adopted,
-        "existingDocs": existing_docs,
+        "existingDocs": [
+            {k: v for k, v in doc.items() if not k.startswith("_")}
+            for doc in matched_docs[:MAX_EXISTING_DOC_MATCHES]
+        ],
+        "existingDocCounts": doc_counts_by_status(existing_docs),
         "suggestedVerb": suggested_verb,
         "suggestedMode": suggested_mode,
         "signals": signals,
@@ -2102,6 +2118,7 @@ def _fallback_result(mode_arg: Optional[str], cwd_arg: Optional[str], error: Exc
         "claudeMd": {"path": None, "hasPromiseSection": False, "sectionPath": None, "sectionCurrent": None},
         "adopted": False,
         "existingDocs": [],
+        "existingDocCounts": {},
         "suggestedVerb": None,
         "suggestedMode": None,
         "signals": [],
@@ -2179,7 +2196,17 @@ def main(argv: Optional[List[str]] = None) -> int:
     except Exception as exc:  # pragma: no cover - absolute last resort
         result = _fallback_result(args.mode, args.cwd, exc)
 
-    print(json.dumps(result, indent=2, ensure_ascii=False))
+    output = json.dumps(result, separators=(",", ":"), ensure_ascii=False)
+    # Trim preview titles, then remove trailing matches as needed. Operational
+    # config and warnings remain intact even when those alone exceed the budget.
+    while result["existingDocs"] and len(output.encode("utf-8", errors="replace")) + 1 > 4000:
+        last = result["existingDocs"][-1]
+        if len(last.get("title") or "") > 120:
+            last["title"] = last["title"][:119] + "…"
+        else:
+            result["existingDocs"].pop()
+        output = json.dumps(result, separators=(",", ":"), ensure_ascii=False)
+    print(output)
     return 0
 
 

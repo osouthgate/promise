@@ -203,7 +203,7 @@ class LintTests(unittest.TestCase):
 class OrientTests(unittest.TestCase):
     def test_orient_reports_a_usable_map(self) -> None:
         project = minimap()
-        proc = run(ORIENT, "--cwd", str(project))
+        proc = run(ORIENT, "--cwd", str(project), "--input", "channel-muting")
         self.assertEqual(proc.returncode, 0, proc.stderr)
         data = json.loads(proc.stdout)
         self.assertTrue(data["mapUsable"], data["warnings"])

@@ -123,6 +123,7 @@ promise/                                  ← the repo root: the plugin and its 
   tests/                                  ← `python3 -m unittest discover -s tests` (§12)
     test_scripts.py  test_shape.py  test_lint_hardening.py  test_acceptance_columns.py
     test_status_authority.py  test_followups.py  test_intake_phrases.py  test_prototype_door.py  test_kill_record.py
+    test_lookup_budget.py
     test_adapter_render.py  test_orient_render.py  test_bridge_validate.py  test_examples.py
     test_adopt_hardening.py  test_packaging.py  test_start_map.py  test_thin_draft.py
     test_service_report.py  test_simulation_replay.py  test_render_view.py  test_render_map.py  test_doctor.py
@@ -168,8 +169,8 @@ reason.
 | `doctor` | `modes/doctor.md` | "promise doctor", "audit Promise setup": read-only feature adoption and setup advice |
 | `upgrade` | `modes/upgrade.md` | "upgrade promise", "update the promise pin", "is our promise version behind": this repository's pin to a newer promise, as a pull request of its own |
 
-Inference uses Phase 0 too: an input that names or matches the title of a doc in
-`existingDocs` leans `revise` (with a change) or `review` (with a critique verb); an input
+Inference uses Phase 0 too: an input that names a doc by filename or title
+leans `revise` (with a change) or `review` (with a critique verb); an input
 matching `map.rowIdPattern` leans `intake` or `reconcile`; an input naming a test file or a
 commit leans `reconcile`. `issue` and `pr` write GitHub text, never a doc, so an issue or
 pull-request phrase wins over every other signal. A recognised first word (`new`, `revise`,
@@ -229,6 +230,8 @@ rule set drift and then the same doc passes in one project and fails in another.
   "claudeMd": { "path": "/abs/CLAUDE.md or null", "hasPromiseSection": false, "sectionPath": null, "sectionCurrent": "true | false | null" },
   "adopted": false,
   "existingDocs": [ { "path": "docs/designs/foo.md", "title": "Foo", "status": "draft", "lastDecision": "YYYY-MM-DD", "decisionPolicy": "auto" } ],
+  "existingDocCounts": { "draft": 1 },
+  "suggestedVerb": "plan or null — from --input, see below",
   "suggestedMode": "revise or null — from --input, see below",
   "signals": [ "matches existing doc 'Foo' + a change verb" ],
   "ambiguous": false,
@@ -237,7 +240,7 @@ rule set drift and then the same doc passes in one project and fails in another.
   "sizeSignals": [ "names a protected category: billing, refunds" ],
   "decisionPolicy": "auto | fast | spec",
   "decisionPolicySource": "config | default",
-  "legacyPolicyDocs": "0 — the open existingDocs with no Decision policy: line, see below",
+  "legacyPolicyDocs": "0 — the open outcome docs with no Decision policy: line, see below",
   "promisePin": "null, or { ref, sha, version }: the promise marketplace in .claude/settings.json, see below",
   "machinePlugin": "null, or { scope, version, gitCommitSha, installPath }: the promise plugin this machine runs here",
   "githubTemplates": { "pullRequest": ".github/pull_request_template.md or null (wherever GitHub finds one)", "issue": ".github/ISSUE_TEMPLATE/capability.md or null" },
@@ -252,7 +255,7 @@ Detection rules when config is absent:
   never creates a docs folder unprompted; `new`/`adopt` may, on the user's explicit say-so,
   and `render_outcome.py` does it only when passed `--create-docs-home`.
 - **docsHomeForeignDocs**: when docsHome holds at least one `*.md` (the same one-level
-  scan as `existingDocs`) and none of them is an outcome doc, their count; `0` when it
+  scan as `existingDocCounts`) and none of them is an outcome doc, their count; `0` when it
   holds an outcome doc or no `*.md`; `null` when docsHome is `null`. It is counted
   whatever the source, and warned about only when docsHome was detected (`docsHome
   <dir> was detected, but none of its <n> docs is an outcome doc; pin a new folder with
@@ -277,14 +280,19 @@ Detection rules when config is absent:
   `..`, no leading `-` and no part ending `.lock` (`config`); else `feat/{slug}`
   (`default`), with a warning when a value was there but did not qualify. `arm` types
   the filled name into a shell line, in single quotes.
-- **existingDocs**: every `*.md` under docsHome, one level deep — the folder and its
-  immediate subdirectories, the same scan `lint_outcome.py` and `outcome_rows.py
-  --search` use (§9/§10) — whose text contains a line
-  starting `## 0. TLDR` outside any fenced code block, so a framework copy or a doc
-  quoting the template is not listed. `status` is the first token after `Status:`;
-  `title` is the H1, both read from unfenced lines. A file that is not UTF-8 is skipped
-  with a warning.
-- **legacyPolicyDocs**: how many `existingDocs` are at `draft`, `agreed` or `building`
+- **existingDocs**: up to five input matches in path order. Matching is
+  case-insensitive and looks for the filename stem or H1 title in the input text.
+  The list is empty without a match. Routing uses the full scan, including matches
+  beyond the first five. Each entry reads `status` (the first token after `Status:`)
+  and `title` from unfenced text.
+- **existingDocCounts**: counts from the full docs scan, omitting statuses with no
+  docs and grouping missing or unrecognised statuses under `unknown`. A Markdown
+  file counts when it has a line starting `## 0. TLDR` outside fenced code, in
+  `docsHome` or one of its immediate subdirectories. `lint_outcome.py` and
+  `outcome_rows.py --search` use the same depth (§9/§10). Files that cannot be
+  read as UTF-8 are skipped with a warning. The CLI emits compact JSON. Output size
+  still depends on the project's config, paths, and diagnostics.
+- **legacyPolicyDocs**: how many scanned outcome docs are at `draft`, `agreed` or `building`
   with no `Decision policy:` line in the header. Each behaves as `spec`. A line with a
   value that is not one of the three is not counted. `revise` and `adopt` put the count
   under Needs you; `decisions.py policy --open` stamps the same docs (§14).
@@ -316,7 +324,7 @@ Detection rules when config is absent:
 - **suggestedMode / signals**: `--input-file <path>` (or `-` for stdin; `--input "<text>"`
   exists for tests and programmatic callers) makes the
   script read the input against the §4 table deterministically — a leading mode word, an
-  `existingDocs` title or path plus a critique or change verb, two doc matches, a PR or
+  outcome doc title or filename stem plus a critique or change verb, two doc matches, a PR or
   commit or test-file pattern (a commit is a 7–40 hex run with at least one letter, or a
   digit-only run beside a word such as merged, landed, PR, commit or branch — a bare date
   or id on its own is not one),

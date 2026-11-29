@@ -135,7 +135,7 @@ class OrientInvocation(TempProject):
         docs = self.root / "docs" / "designs"
         docs.mkdir(parents=True)
         (docs / "cafe.md").write_text(outcome_doc("Café"), encoding="utf-8")
-        result = run(ORIENT, "--cwd", self.cwd, env={"PYTHONIOENCODING": "ascii"})
+        result = run(ORIENT, "--cwd", self.cwd, "--input", "cafe", env={"PYTHONIOENCODING": "ascii"})
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("Traceback", result.stderr)
         self.assertEqual(json.loads(result.stdout)["existingDocs"][0]["title"], "Caf?")
@@ -603,7 +603,9 @@ class OrientDocScan(TempProject):
         (self.docs / "notes.md").write_text(
             "# Notes\n\n```markdown\n## 0. TLDR\n- fake → UNTESTED\n```\n", encoding="utf-8"
         )
-        self.assertEqual(orientation(self.cwd)["existingDocs"], [])
+        data = orientation(self.cwd, "--input", "notes")
+        self.assertEqual(data["existingDocs"], [])
+        self.assertEqual(data["existingDocCounts"], {})
 
     def test_a_framework_copy_in_docs_home_is_not_an_outcome_doc(self) -> None:
         (self.docs / "outcome-framework.md").write_bytes(BUNDLED_FRAMEWORK.read_bytes())
@@ -612,7 +614,7 @@ class OrientDocScan(TempProject):
     def test_a_real_doc_with_a_fenced_illustration_above_it_is_read_from_the_unfenced_text(self) -> None:
         prefix = "```\n# Not The Title\nStatus: agreed\n## 0. TLDR\n```\n"
         (self.docs / "real.md").write_text(outcome_doc("Real Title", "draft", prefix), encoding="utf-8")
-        docs = orientation(self.cwd)["existingDocs"]
+        docs = orientation(self.cwd, "--input", "Real Title")["existingDocs"]
         self.assertEqual(len(docs), 1)
         self.assertEqual(docs[0]["title"], "Real Title")
         self.assertEqual(docs[0]["status"], "draft")
@@ -626,7 +628,9 @@ class OrientDocScan(TempProject):
         (self.root / "docs" / "designs" / "top.md").write_text(outcome_doc("Top"), encoding="utf-8")
         (self.root / "docs" / "designs" / "sub" / "nested.md").write_text(outcome_doc("Nested"), encoding="utf-8")
         (self.root / "docs" / "designs" / "sub" / "deeper" / "buried.md").write_text(outcome_doc("Buried"), encoding="utf-8")
-        docs = orientation(self.cwd)["existingDocs"]
+        data = orientation(self.cwd, "--input", "Top and Nested and Buried")
+        docs = data["existingDocs"]
+        self.assertEqual(data["existingDocCounts"], {"draft": 2})
         self.assertEqual([d["path"] for d in docs], ["docs/designs/sub/nested.md", "docs/designs/top.md"])
         self.assertEqual({d["title"] for d in docs}, {"Top", "Nested"})
 
@@ -642,9 +646,33 @@ class OrientDocScan(TempProject):
     def test_a_non_utf8_doc_is_skipped_with_a_warning_and_the_rest_are_listed(self) -> None:
         (self.docs / "bad.md").write_bytes(NOT_UTF8)
         (self.docs / "good.md").write_text(outcome_doc("Good"), encoding="utf-8")
-        data = orientation(self.cwd)
+        data = orientation(self.cwd, "--input", "Good")
         self.assertEqual([d["title"] for d in data["existingDocs"]], ["Good"])
         self.assertTrue(any("skipped unreadable doc docs/designs/bad.md" in w for w in data["warnings"]), data["warnings"])
+
+    def test_adopt_can_see_agreed_docs_without_naming_any(self) -> None:
+        (self.docs / "billing.md").write_text(outcome_doc("Billing", "agreed"), encoding="utf-8")
+        (self.docs / "delivery.md").write_text(outcome_doc("Delivery", "shipped"), encoding="utf-8")
+        (self.docs / "old.md").write_text(outcome_doc("Old", "invalid"), encoding="utf-8")
+        data = orientation(self.cwd, "--mode", "adopt")
+        self.assertEqual(data["existingDocs"], [])
+        self.assertEqual(data["existingDocCounts"], {"agreed": 1, "shipped": 1, "unknown": 1})
+        self.assertEqual(data["legacyPolicyDocs"], 1)
+        self.assertEqual(data["docsHomeForeignDocs"], 0)
+
+    def test_new_can_find_overlapping_docs_by_rule_text(self) -> None:
+        path = self.docs / "delivery.md"
+        path.write_text(outcome_doc("Delivery").replace("placeholder rule", "retry bounced mail"), encoding="utf-8")
+        query = "retry bounced mail"
+        data = orientation(self.cwd, "--mode", "new", "--input", query)
+        self.assertEqual(data["existingDocs"], [])
+        self.assertEqual(data["existingDocCounts"], {"draft": 1})
+
+        query_file = self.root / "query.txt"
+        query_file.write_text(query, encoding="utf-8")
+        search = run(SCRIPTS_DIR / "outcome_rows.py", "--search-file", str(query_file), "--dir", str(self.docs), "--json")
+        self.assertEqual(search.returncode, 0, search.stderr)
+        self.assertEqual({Path(hit["doc"]) for hit in json.loads(search.stdout)}, {path})
 
 
 # ---------------------------------------------------------------------------

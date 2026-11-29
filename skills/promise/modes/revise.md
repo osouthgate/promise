@@ -6,8 +6,9 @@ Writes: the existing doc named in the input, in place.
 
 The mode that runs most often over a doc's life, and the one where §0 is
 most at risk: the doc already exists, so there is no interview protecting
-it. Read the doc in full first — never revise from a diff or a summary of
-it.
+it. Open the path the user named or use Phase 0's `existingDocs` title and
+filename matches. Search `docsHome` if those do not identify the doc. Read
+the doc in full before revising it.
 
 ## What you may change without asking
 
@@ -50,7 +51,7 @@ The header's `Decision policy:` line (framework § Decision policy) says which
 decisions this revision asks and which it records in §8 with Owner `agent`. It
 changes only when the human says so. Three cases touch it:
 
-- **A legacy doc** (no line; the doc's `decisionPolicy` in `existingDocs` is null)
+- **A legacy doc** (the doc's header has no `Decision policy:` line)
   behaves as `spec`: ask every decision this revision has. Never write a policy on
   it yourself — a missing line may only make you ask more. Put one line under
   Needs you: "this doc predates the repo's policy (`<orient's decisionPolicy>`);

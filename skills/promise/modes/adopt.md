@@ -94,7 +94,7 @@ later `new` asks again.
 A capability map is where this project's promises add up: one row per story, the
 tests that prove it, an honest verdict — the map of the platform. The framework
 treats it as the goal (`outcome-framework.md` § Lifecycle); the only question here
-is when it starts. Read `existingDocs` from Phase 0, then put one of these first:
+is when it starts. Read `existingDocCounts` from Phase 0, then put one of these first:
 
 - The config already sets `map` to `false` (no map in this project, on purpose;
   `references/config.md` § Without a map) → offer no map and no `backfill`; keep it.
@@ -104,7 +104,7 @@ is when it starts. Read `existingDocs` from Phase 0, then put one of these first
   runs. A map counts as configured (orient's `mapUsable`) once `recipe`, `find`,
   `row` and `lanes` are set; `nextId`, `checks`, `rowIdPattern` and `issueTracker`
   are optional — `references/config.md` names every key.
-- Any doc in `existingDocs` is `agreed`, `building` or `shipped` → **(Recommended)**
+- `existingDocCounts` has a positive `agreed`, `building` or `shipped` count → **(Recommended)**
   start the starter map now, after the script below: show
   `python3 "${CLAUDE_SKILL_DIR}/scripts/start_map.py" --dry-run`, and run it without
   `--dry-run` on yes. Reason: the project already has a promise a human agreed,

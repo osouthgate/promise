@@ -48,11 +48,12 @@ For every item, in this order:
 1. (Gated once per session — SKILL.md Phase 0 asks before the first configured
    command runs.) Write the verbatim item to a scratch file with the Write tool,
    then run `python3 "${CLAUDE_SKILL_DIR}/scripts/adapter.py" find --query-file
-   <that file>`; read the top 3–5 results, not only the first. A rank is where to
-   start reading, not a match. The item never appears on a command line — the
+   <that file>`; compare the short hits (up to five). Rank guides the choice.
+   The item never appears on a command line — the
    same rule Phase 0 applies to the user's message.
-2. Read each plausible candidate in full with `adapter.py row <id>` — the story,
-   the scenarios, the verdict, every evidence array. **Read the finding to the
+2. Open the best one or two candidates with `adapter.py row <id>`. Check the story,
+   scenarios, verdict and evidence before deciding. If neither fits, refine the search.
+   **Read the finding to the
    end**; the lede is the oldest claim.
 3. No map → `python3 "${CLAUDE_SKILL_DIR}/scripts/outcome_rows.py" --search-file
    <that file> --dir <docsHome>` ranks every §6 row and §0 rule across the

@@ -28,7 +28,7 @@ SKILL=../../skills/promise
 ## Watch orient see the map
 
 ```
-python3 $SKILL/scripts/orient.py | python3 -c "import json,sys; o=json.load(sys.stdin); print(o['mapUsable'], o['docsHome'], [d['path'] for d in o['existingDocs']])"
+python3 $SKILL/scripts/orient.py --input channel-muting | python3 -c "import json,sys; o=json.load(sys.stdin); print(o['mapUsable'], o['docsHome'], [d['path'] for d in o['existingDocs']])"
 ```
 
 Prints `True docs/designs ['docs/designs/channel-muting.md']`. `mapUsable` is
@@ -53,7 +53,7 @@ python3 $SKILL/scripts/adapter.py checks
 `show` prints the four configured map commands (`find`, `row`, `nextId`,
 `checks[0]`) and runs nothing — `/promise` shows this and
 asks before the first configured command runs in a session. `find` prints the
-rows ranked by how many of the query's words they contain, then by how often
+first five matches as short JSON objects, in BM25 rank order
 (`CAP-1` first, then `CAP-3`). `row CAP-1` prints the row as JSON; `row CAP-9` exits 2
 because `capability_find.py` has no such row, and `row nope` exits 2 before
 anything runs because `nope` fails `rowIdPattern`. `next-id` prints `CAP-4`: a retired number is never given out again.

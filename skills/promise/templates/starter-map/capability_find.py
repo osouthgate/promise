@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The one reader of a starter capability map (map.json beside this file).
 
-    python3 capability_find.py "<query>"      ranked matching rows, as a JSON array
+    python3 capability_find.py "<query>"      up to five ranked row previews, as a JSON array
     python3 capability_find.py --row <id>     one row, as a JSON object
     python3 capability_find.py --next-id --from issue:<n>
                                               the id for a new row of that issue (pr:<n>, linear:<TEAM>-<n>
@@ -375,6 +375,38 @@ def find(rows: List[Dict[str, Any]], query: str,
         ranked.append((tier, -score, position, row, round(score, 3), reason.rstrip("; ")))
     ranked.sort(key=lambda item: item[:3])
     return [dict(row, score=score, why=why) for _n, _s, _p, row, score, why in ranked]
+
+
+def search_page(ranked: List[Dict[str, Any]]) -> str:
+    """One JSON array of previews. Keep the id intact so row expansion works."""
+    lines = []
+    for row in ranked[:5]:
+        hit = {key: row.get(key) for key in ("id", "title", "subfeature", "verdict", "score", "why")}
+        title = str(hit["title"] or row.get("story") or "")
+        why = str(hit["why"] or "")
+        # Share the remaining byte budget between the remaining candidates. Limit
+        # descriptive text first. An unusually long locator must never be clipped.
+        remaining = min(5, len(ranked)) - len(lines)
+        space = 2000 - 4 - sum(len(line) + 2 for line in lines)
+        available = space // remaining - 2
+        for width in (160, 100, 64, 32, 16, 0):
+            hit["title"] = title if len(title) <= width else title[:width] + "…"
+            hit["why"] = why if len(why) <= width else why[:width] + "…"
+            line = json.dumps(hit, separators=(",", ":"))
+            if len(line) <= available:
+                lines.append(line)
+                break
+        else:
+            # A very long feature id is still available through --row.
+            hit["subfeature"] = None
+            line = json.dumps(hit, separators=(",", ":"))
+            if len(line) <= space - 2:
+                lines.append(line)
+            else:
+                print("find: remaining identifiers exceed the search preview budget; narrow the query",
+                      file=sys.stderr)
+                break
+    return "[" + ",\n".join(lines) + "]"
 
 
 def next_id(rows: List[Dict[str, Any]], taken: Optional[Dict[int, str]] = None) -> str:
@@ -2050,7 +2082,7 @@ def main(argv=None) -> int:
         print("capability_find.py: a query, --row <id>, --next-id, --check, --features, --feature <id>, --glossary "
               "or --tree is required", file=sys.stderr)
         return 2
-    print(json.dumps(find(rows, args.query, names), indent=2, ensure_ascii=False))
+    print(search_page(find(rows, args.query, names)))
     return 0
 
 

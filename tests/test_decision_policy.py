@@ -306,7 +306,7 @@ class RenderAndOrient(unittest.TestCase):
             (home / "c.md").write_text(doc("quick"), encoding="utf-8")
             (home / "d.md").write_text(doc("prototype"), encoding="utf-8")
             (home / "e.md").write_text(doc("fast"), encoding="utf-8")
-            data = json.loads(run(ORIENT, "--cwd", tmp).stdout)
+            data = json.loads(run(ORIENT, "--cwd", tmp, "--input", "a.md b.md c.md d.md e.md").stdout)
             self.assertEqual({d["path"]: d["decisionPolicy"] for d in data["existingDocs"]},
                              {"docs/designs/a.md": "auto", "docs/designs/b.md": None, "docs/designs/c.md": None,
                               "docs/designs/d.md": "fast", "docs/designs/e.md": "fast"})

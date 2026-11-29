@@ -469,7 +469,7 @@ class OrientEmptyDirTests(unittest.TestCase):
             "skillDir", "skillVersion", "cwd", "mode", "frameworkPath", "frameworkSource",
             "config", "docsHome", "docsHomeSource", "docsHomeForeignDocs", "plansFolder",
             "commands", "testRunners", "branch", "branchSource", "run",
-            "map", "mapUsable", "sibling", "claudeMd", "adopted", "existingDocs", "warnings",
+            "map", "mapUsable", "sibling", "claudeMd", "adopted", "existingDocs", "existingDocCounts", "warnings",
             "suggestedVerb", "suggestedMode", "signals", "ambiguous", "suggestedSize", "sizeSignals",
             "decisionPolicy", "decisionPolicySource", "legacyPolicyDocs", "promisePin", "machinePlugin", "githubTemplates",
         }
@@ -539,7 +539,7 @@ class OrientMinirepoTests(unittest.TestCase):
         self.assertEqual(data["map"], expected_map)
 
     def test_existing_doc_reported_with_status_and_title(self):
-        data = orientation_of(self.cwd)
+        data = json.loads(run(ORIENT, "--cwd", self.cwd, "--input", "Channel muting").stdout)
         self.assertEqual(len(data["existingDocs"]), 1)
         doc = data["existingDocs"][0]
         self.assertEqual(doc["path"], "docs/designs/one.md")
