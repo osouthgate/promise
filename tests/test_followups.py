@@ -961,11 +961,11 @@ class SearchTests(unittest.TestCase):
             self.assertNotIn("Traceback", result.stderr)
             self.assertTrue(json.loads(result.stdout))
 
-    def test_top_8_cap_and_ordering_is_stable_across_both_docs(self) -> None:
+    def test_top_five_cap_and_ordering_is_stable_across_both_docs(self) -> None:
         result = run(ROWS, "--search", "archived channel digest", "--dir", self.search_dir, "--json")
         self.assertEqual(result.returncode, 0, result.stderr)
         data = json.loads(result.stdout)
-        self.assertLessEqual(len(data), 8)
+        self.assertLessEqual(len(data), 5)
         scores = [entry["score"] for entry in data]
         self.assertEqual(scores, sorted(scores, reverse=True))
 

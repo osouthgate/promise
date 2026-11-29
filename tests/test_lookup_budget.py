@@ -8,6 +8,52 @@ import tempfile
 import unittest
 
 
+class OutcomeSearchBudgetTests(unittest.TestCase):
+    def test_inline_and_file_search_bound_ranked_unicode_results(self):
+        script = Path(__file__).resolve().parents[1] / "skills/promise/scripts/outcome_rows.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            docs = Path(tmp) / "docs"
+            docs.mkdir()
+            query_file = Path(tmp) / "query.txt"
+            query_file.write_text("digest\n", encoding="utf-8")
+            text = 'The daily digest keeps "quoted" previews with 🐈. ' + '🐈"\\' * 1500
+            for number in reversed(range(300)):
+                (docs / f"outcome-{number:03}.md").write_text(
+                    "# Daily digest\n\n## 0. TLDR\n\n## 6. Acceptance\n\n"
+                    "| # | Given | When | Then |\n"
+                    "|---|-------|------|------|\n"
+                    f"| AT-1 | A member | They sign in | {text} |\n",
+                    encoding="utf-8",
+                )
+            expected = [str(docs / f"outcome-{number:03}.md") for number in range(5)]
+            for output_flag in ((), ("--json",)):
+                outputs = []
+                for query_args in (("--search", "digest"), ("--search-file", query_file)):
+                    with self.subTest(query_args=query_args, output_flag=output_flag):
+                        result = subprocess.run(
+                            [sys.executable, script, *query_args, "--dir", docs, *output_flag],
+                            capture_output=True,
+                            check=True,
+                        )
+                        self.assertLess(len(result.stdout), 2000)
+                        output = result.stdout.decode("utf-8")
+                        outputs.append(output)
+                        if output_flag:
+                            hits = json.loads(output)
+                            self.assertEqual([hit["doc"] for hit in hits], expected)
+                            for hit in hits:
+                                self.assertEqual(set(hit), {"doc", "kind", "id", "score", "text"})
+                                self.assertEqual((hit["kind"], hit["id"], hit["score"]), ("row", "AT-1", 1.0))
+                                self.assertIn("🐈", hit["text"])
+                                self.assertTrue(text.startswith(hit["text"]))
+                        else:
+                            lines = output.splitlines()
+                            self.assertEqual(len(lines), 5)
+                            for line, doc in zip(lines, expected):
+                                self.assertTrue(line.startswith(f"{doc} AT-1 1.00 The daily digest"))
+                self.assertEqual(outputs[0], outputs[1])
+
+
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills/promise"
 READER = SKILL / "templates/starter-map/capability_find.py"
