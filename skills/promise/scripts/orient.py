@@ -38,6 +38,7 @@ can decide what to do.
 from __future__ import annotations
 
 import argparse
+import codecs
 import hashlib
 import json
 import os
@@ -2154,20 +2155,30 @@ def _fallback_result(mode_arg: Optional[str], cwd_arg: Optional[str], error: Exc
     }
 
 
-def _json_output(value: Any) -> str:
-    return json.dumps(value, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
-
-
 def startup_json(result: Dict[str, Any], full: bool = False, encoding: str = "utf-8") -> str:
     """Bound the CLI preview without changing the full values used by callers."""
     limit = float("inf") if full else STARTUP_JSON_BYTES
+    ascii_json = codecs.lookup(encoding).name != "utf-8"
+    if ascii_json:
+        # Keep the console's replacement behaviour for display titles. Paths,
+        # configured commands and all other values use exact JSON escapes.
+        docs = [dict(doc) for doc in result["existingDocs"]]
+        for doc in docs:
+            if doc["title"] is not None:
+                doc["title"] = doc["title"].encode(encoding, errors="replace").decode(encoding)
+        result = dict(result, existingDocs=docs)
+
+    def json_output(value: Any) -> str:
+        output = json.dumps(value, separators=(",", ":"), ensure_ascii=ascii_json, allow_nan=False)
+        # Filesystem paths can contain surrogate-escaped bytes even in UTF-8.
+        return output.encode("utf-8", errors="backslashreplace").decode("utf-8")
 
     def byte_size(output: str) -> int:
         return len(output.encode(encoding, errors="replace"))
 
     def output_size(value: Any) -> float:
         try:
-            return byte_size(_json_output(value))
+            return byte_size(json_output(value))
         except (ValueError, RecursionError):
             return float("inf")
 
@@ -2182,7 +2193,7 @@ def startup_json(result: Dict[str, Any], full: bool = False, encoding: str = "ut
     # Reserve space for a CRLF newline as well as the usual LF.
     limit -= byte_size("\r\n")
     try:
-        output = _json_output(result)
+        output = json_output(result)
         if byte_size(output) <= limit:
             return output
     except (ValueError, RecursionError):
@@ -2236,7 +2247,7 @@ def startup_json(result: Dict[str, Any], full: bool = False, encoding: str = "ut
                 omissions.append(name)
 
     if fits():
-        return _json_output(preview)
+        return json_output(preview)
 
     # Remove the most expensive values first, keeping every key and the shape
     # of fixed records. Variable records such as map are omitted as a whole.
@@ -2266,7 +2277,7 @@ def startup_json(result: Dict[str, Any], full: bool = False, encoding: str = "ut
             while len(section[key]) > 1:
                 section[key].pop()
                 if fits():
-                    return _json_output(preview)
+                    return json_output(preview)
             continue
         if name == "existingDocs":
             best = dict(section[key][0])
@@ -2278,13 +2289,13 @@ def startup_json(result: Dict[str, Any], full: bool = False, encoding: str = "ut
                     if omitted_field not in omissions:
                         omissions.append(omitted_field)
                     if fits():
-                        return _json_output(preview)
+                        return json_output(preview)
         section[key] = empty
         if name not in omissions:
             omissions.append(name)
         if fits():
             break
-    return _json_output(preview)
+    return json_output(preview)
 
 
 def main(argv: Optional[List[str]] = None) -> int:

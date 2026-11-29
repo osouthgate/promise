@@ -134,11 +134,13 @@ class OrientInvocation(TempProject):
     def test_stdout_degrades_instead_of_crashing_on_an_ascii_console(self) -> None:
         docs = self.root / "docs" / "designs"
         docs.mkdir(parents=True)
-        (docs / "cafe.md").write_text(outcome_doc("Café"), encoding="utf-8")
-        result = run(ORIENT, "--cwd", self.cwd, "--input", "cafe", env={"PYTHONIOENCODING": "ascii"})
+        (docs / "café.md").write_text(outcome_doc("Café"), encoding="utf-8")
+        result = run(ORIENT, "--cwd", self.cwd, "--input", "café", env={"PYTHONIOENCODING": "ascii"})
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("Traceback", result.stderr)
-        self.assertEqual(json.loads(result.stdout)["existingDocs"][0]["title"], "Caf?")
+        doc = json.loads(result.stdout)["existingDocs"][0]
+        self.assertEqual(doc["title"], "Caf?")
+        self.assertEqual(doc["path"], "docs/designs/café.md")
 
 
 # ---------------------------------------------------------------------------

@@ -469,7 +469,8 @@ class OrientEmptyDirTests(unittest.TestCase):
             "skillDir", "skillVersion", "cwd", "mode", "frameworkPath", "frameworkSource",
             "config", "docsHome", "docsHomeSource", "docsHomeForeignDocs", "plansFolder",
             "commands", "testRunners", "branch", "branchSource", "run",
-            "map", "mapUsable", "sibling", "claudeMd", "adopted", "existingDocs", "existingDocCounts", "warnings",
+            "map", "mapUsable", "sibling", "claudeMd", "adopted", "existingDocs", "existingDocCounts",
+            "existingDocMatches", "warnings", "warningCount",
             "suggestedVerb", "suggestedMode", "signals", "ambiguous", "suggestedSize", "sizeSignals",
             "decisionPolicy", "decisionPolicySource", "legacyPolicyDocs", "promisePin", "machinePlugin", "githubTemplates",
         }
