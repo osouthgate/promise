@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 1.45.0
+
+- Startup shows up to five matching documents and a count for each status.
+  Map and document searches show up to five matches. Open a row to read its full evidence.
+- New capabilities can keep their agreed words in a feature file and cite tests
+  by scenario ID. The reader shows which scenarios need fresh proof. Projects
+  can opt in to owner approval for changes to agreed words.
+
 - A feature tree a person owns. A map can name a folder of Gherkin files in `tree`:
   a sub-folder is a feature, a `.feature` file is a sub-feature, and a `Rule:` is one
   capability, tagged with its row id. Rows name their place in `feature` and
