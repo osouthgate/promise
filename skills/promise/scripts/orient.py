@@ -46,6 +46,8 @@ import re
 import sys
 from typing import Any, Dict, List, Optional, Tuple, Union
 
+from lookup_preview import configure_preview_stdout
+
 RECOGNISED_MODES = (
     "new", "revise", "review", "merge", "arm", "intake", "reconcile", "adopt",
     "backfill", "issue", "pr", "retro", "upgrade", "doctor", "onboard",
@@ -2360,7 +2362,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     except Exception as exc:  # pragma: no cover - absolute last resort
         result = _fallback_result(args.mode, args.cwd, exc)
 
-    print(startup_json(result, args.full, sys.stdout.encoding or "utf-8"))
+    encoding = (sys.stdout.encoding or "utf-8") if args.full else configure_preview_stdout()
+    print(startup_json(result, args.full, encoding))
     return 0
 
 

@@ -155,7 +155,7 @@ if not os.path.isfile(os.path.join(HERE, "lookup_preview.py")):
 if _PREVIEW_DIR not in sys.path:
     sys.path.insert(0, _PREVIEW_DIR)
 
-from lookup_preview import search_page  # noqa: E402
+from lookup_preview import configure_preview_stdout, search_page  # noqa: E402
 
 DEFAULT_MAP = os.path.join(HERE, "map.json")
 DEFAULT_FIXTURE = "find-eval.json"
@@ -2059,6 +2059,7 @@ def main(argv=None) -> int:
         print("capability_find.py: a query, --row <id>, --next-id, --check, --features, --feature <id>, --glossary "
               "or --tree is required", file=sys.stderr)
         return 2
+    configure_preview_stdout()
     print(search_page(find(rows, args.query, names)))
     return 0
 

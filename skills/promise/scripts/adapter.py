@@ -178,8 +178,13 @@ def run_argv(argv: List[str], cwd: str, op: str, timeout: Optional[float] = None
     for the purpose of deciding whether to keep going. A child still
     running after ``timeout`` seconds is stopped and reported as exit 124.
     """
+    output_options = {}
+    child_encoding = os.environ.get("PYTHONIOENCODING", "").partition(":")[0]
+    if op == "find" and child_encoding and lookup_preview.preview_encoding(child_encoding) != child_encoding:
+        output_options = {"env": dict(os.environ, PYTHONIOENCODING="utf-8"), "encoding": "utf-8"}
     try:
-        proc = subprocess.run(argv, shell=False, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+        proc = subprocess.run(argv, shell=False, cwd=cwd, capture_output=True, text=True, timeout=timeout,
+                              **output_options)
     except subprocess.TimeoutExpired:
         return {"op": op, "argv": argv, "exit": 124, "stdout": "", "stderr": f"{argv[0]}: timed out after {timeout:g}s\n"}
     except OSError as exc:
@@ -268,6 +273,8 @@ def run_single_map_command(
         if isinstance(hits, list) and all(isinstance(hit, dict) and isinstance(hit.get("id"), str)
                                           for hit in hits):
             result["stdout"] = lookup_preview.search_page(hits) + "\n"
+            if not as_json:
+                lookup_preview.configure_preview_stdout()
     if (optional_args and extra_args and result["exit"] == 2
             and "unrecognized arguments" in result["stderr"] and extra_args[0] in result["stderr"]):
         # a reader from before 1.25: its counter id, never a refusal mid-arm

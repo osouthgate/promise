@@ -3,6 +3,7 @@
 import ast
 import json
 import os
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -151,8 +152,9 @@ class LookupBudgetTests(unittest.TestCase):
             "lanes": {"data": "tests[]"}, "checks": ["python3 old_reader.py --check"]}}
         (cls.project / "promise.config.json").write_text(json.dumps(config), encoding="utf-8")
 
-    def cli(self, script, *args, expected=0):
-        result = subprocess.run([sys.executable, script, *args], capture_output=True, cwd=self.project)
+    def cli(self, script, *args, expected=0, stdout_encoding=None):
+        env = None if stdout_encoding is None else dict(os.environ, PYTHONIOENCODING=stdout_encoding)
+        result = subprocess.run([sys.executable, script, *args], capture_output=True, cwd=self.project, env=env)
         self.assertEqual(result.returncode, expected, result.stderr)
         return result.stdout
 
@@ -185,6 +187,18 @@ class LookupBudgetTests(unittest.TestCase):
             self.assertEqual([hit["id"] for hit in hits], [f"CAP-{n}" for n in range(1, 6)])
             self.assertEqual(set(hits[0]), {"id", "title", "subfeature", "verdict", "score", "why"})
             self.assertEqual(hits[0]["title"], "Archive task 0")
+
+    def test_bounded_json_stays_utf8_with_utf32_stdout(self):
+        data = self.cli(ORIENT, "--cwd", self.project, "--input", "Archive task 299", stdout_encoding="utf-32")
+        self.assertLessEqual(len(data), 4000)
+        self.assertEqual(json.loads(data.decode("utf-8"))["existingDocs"][0]["title"], "Archive task 299")
+        for script, args in ((READER, ("--map", self.register, "archive a task")),
+                             (ADAPTER, ("find", "archive a task"))):
+            with self.subTest(script=script):
+                data = self.cli(script, *args, stdout_encoding="utf-32")
+                self.assertLessEqual(len(data), 2000)
+                self.assertEqual([hit["id"] for hit in json.loads(data.decode("utf-8"))],
+                                 [f"CAP-{n}" for n in range(1, 6)])
 
     def test_large_matching_title_does_not_flood_startup(self):
         with tempfile.TemporaryDirectory() as tmp:

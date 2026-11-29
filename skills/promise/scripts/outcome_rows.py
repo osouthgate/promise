@@ -46,6 +46,7 @@ if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
 
 import lint_outcome  # noqa: E402  (sibling-script import; see path insert above)
+from lookup_preview import configure_preview_stdout  # noqa: E402
 
 UTF8_BOM = b"\xef\xbb\xbf"
 
@@ -488,7 +489,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             print(f"outcome_rows.py: --dir is not a directory: {args.dir}", file=sys.stderr)
             return 2
         results = score_candidates(query, args.dir)
-        output, omitted = format_search(results, args.json, sys.stdout.encoding or "utf-8")
+        output, omitted = format_search(results, args.json, configure_preview_stdout())
         print(output)
         if omitted:
             print(

@@ -49,3 +49,16 @@ def search_page(ranked: List[Dict[str, Any]]) -> str:
         lines.append(line)
         space -= len(line) + 2
     return "[" + ",\n".join(lines) + "]"
+
+
+def preview_encoding(encoding: str) -> str:
+    """Use UTF-8 if the console encoding expands printable ASCII or LF."""
+    probe = b"\n" + bytes(range(32, 127))
+    return encoding if probe.decode("ascii").encode(encoding) == probe else "utf-8"
+
+
+def configure_preview_stdout() -> str:
+    encoding = preview_encoding(sys.stdout.encoding or "utf-8")
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding=encoding, newline="\n", errors="replace")
+    return encoding
