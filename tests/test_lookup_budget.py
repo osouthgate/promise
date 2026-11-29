@@ -77,6 +77,7 @@ class LookupBudgetTests(unittest.TestCase):
         query = ", ".join(f"Archive task {number}" for number in (*range(6), 299))
         state = json.loads(self.cli(ORIENT, "--cwd", self.project, "--input", query))
         self.assertEqual(state["existingDocCounts"], {"agreed": 300})
+        self.assertGreater(state["existingDocMatches"], 5)
         self.assertEqual(len(state["existingDocs"]), 5)
         self.assertEqual(state["existingDocs"][0]["title"], "Archive task 299")
 
@@ -102,6 +103,41 @@ class LookupBudgetTests(unittest.TestCase):
             state = json.loads(output)
             self.assertEqual(state["existingDocCounts"], {"draft": 1})
             self.assertEqual(state["existingDocs"][0]["path"], "docs/needle.md")
+            self.assertIn("existingDocs.title", state["outputOmissions"])
+
+    def test_startup_budget_covers_large_commands_config_and_warnings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            (project / "docs").mkdir()
+            (project / "docs/needle.md").write_text("# Needle\nStatus: draft\n\n## 0. TLDR\n", encoding="utf-8")
+            (project / "recipe.md").touch()
+            command = "python3 check.py " + "🐈" * 2000
+            config = {
+                "version": 1, "docsHome": "docs", "$comment": "🦉" * 5000,
+                "commands": {"test": command, "lint": "python3 lint.py"}, "run": command,
+                "map": {"recipe": "recipe.md", "find": command, "row": command, "nextId": command},
+            }
+            config.update({f"unknown-{number}-" + "🚩" * 120: True for number in range(100)})
+            (project / "promise.config.json").write_text(json.dumps(config), encoding="utf-8")
+            args = ("--cwd", project, "--input", "review Needle")
+            output = self.cli(ORIENT, *args)
+            self.assertLessEqual(len(output), 4000)
+            state = json.loads(output)
+            full = json.loads(self.cli(ORIENT, *args, "--full"))
+            self.assertEqual(set(state) - {"outputOmissions"}, set(full))
+            self.assertEqual(state["config"]["path"], full["config"]["path"])
+            self.assertEqual(state["existingDocs"][0]["path"], "docs/needle.md")
+            self.assertEqual(state["commands"]["lint"], "python3 lint.py")
+            self.assertIsNone(state["commands"]["test"])
+            self.assertIsNone(state["run"])
+            self.assertIsNone(state["map"])
+            self.assertEqual(full["commands"]["test"], command)
+            self.assertEqual(full["run"], command)
+            self.assertEqual(full["map"]["find"], command)
+            self.assertEqual(full["config"]["raw"], config)
+            self.assertGreater(len(full["warnings"]), len(state["warnings"]))
+            self.assertTrue({"commands.test", "run", "map", "config.raw", "warnings"}
+                            <= set(state["outputOmissions"]))
 
     def test_expansion_and_custom_reader_contracts(self):
         output = self.cli(ADAPTER, "row", "CAP-1")

@@ -1348,6 +1348,7 @@ def foreign_docs_warning(docs_home: str, count: int) -> str:
 OPEN_STATUSES = ("draft", "agreed", "building")
 DOC_STATUSES = (*OPEN_STATUSES, "shipped", "superseded-by")
 MAX_EXISTING_DOC_MATCHES = 5
+STARTUP_JSON_BYTES = 4000
 
 
 def doc_counts_by_status(docs: List[Dict[str, Any]]) -> Dict[str, int]:
@@ -1981,6 +1982,7 @@ def build_orientation(
             for doc in matched_docs[:MAX_EXISTING_DOC_MATCHES]
         ],
         "existingDocCounts": doc_counts_by_status(existing_docs),
+        "existingDocMatches": len(matched_docs),
         "suggestedVerb": suggested_verb,
         "suggestedMode": suggested_mode,
         "signals": signals,
@@ -2133,6 +2135,7 @@ def _fallback_result(mode_arg: Optional[str], cwd_arg: Optional[str], error: Exc
         "adopted": False,
         "existingDocs": [],
         "existingDocCounts": {},
+        "existingDocMatches": 0,
         "suggestedVerb": None,
         "suggestedMode": None,
         "signals": [],
@@ -2147,6 +2150,108 @@ def _fallback_result(mode_arg: Optional[str], cwd_arg: Optional[str], error: Exc
         "githubTemplates": {"pullRequest": None, "issue": None},
         "warnings": [f"orient.py internal error: {error}", "project not adopted — run /promise adopt"],
     }
+
+
+def _json_output(value: Any) -> str:
+    return json.dumps(value, separators=(",", ":"), allow_nan=False)
+
+
+def _output_size(value: Any) -> float:
+    try:
+        # The encoding is ASCII, with JSON escapes for Unicode and controls.
+        return len(_json_output(value))
+    except (ValueError, RecursionError):
+        return float("inf")
+
+
+def startup_json(result: Dict[str, Any], full: bool = False) -> str:
+    """Bound the CLI preview without changing the full values used by callers."""
+    limit = float("inf") if full else STARTUP_JSON_BYTES - 2  # Allow a CRLF newline.
+    try:
+        output = _json_output(result)
+        if len(output) <= limit:
+            return output
+    except (ValueError, RecursionError):
+        pass
+
+    preview = dict(result)
+    omissions: List[str] = []
+    preview["outputOmissions"] = omissions
+
+    def fits() -> bool:
+        size = _output_size(preview)
+        return size != float("inf") and size <= limit
+
+    # Keep the config location and resolved fields ahead of the raw duplicate.
+    if result["config"]["raw"] and (_output_size(result["config"]["raw"]) > 512 or full):
+        preview["config"] = dict(result["config"], raw={})
+        omissions.append("config.raw")
+
+    if not full and not fits():
+        docs = [dict(doc) for doc in result["existingDocs"]]
+        preview["existingDocs"] = docs
+        for doc in docs:
+            title = doc.get("title") or ""
+            if _output_size(title) > 280:
+                # Only display text can be shortened. A path or command must stay exact.
+                end = 0
+                while _output_size(title[:end + 1]) <= 270:
+                    end += 1
+                doc["title"] = title[:end] + "…"
+        if docs != result["existingDocs"]:
+            omissions.append("existingDocs.title")
+
+    if not full and not fits():
+        for name in ("warnings", "signals", "sizeSignals", "testRunners"):
+            kept = []
+            remaining = 600
+            for item in result[name]:
+                cost = _output_size(item) + 1
+                if cost <= remaining:
+                    kept.append(item)
+                    remaining -= cost
+            if kept != result[name]:
+                preview[name] = kept
+                omissions.append(name)
+
+    if fits():
+        return _json_output(preview)
+
+    # Remove the most expensive values first, keeping every key and the shape
+    # of fixed records. Variable records such as map are omitted as a whole.
+    candidates = []
+    for name, value in preview.items():
+        if name == "outputOmissions":
+            continue
+        if name in ("config", "commands", "claudeMd", "githubTemplates"):
+            preview[name] = dict(value)
+            for key, item in value.items():
+                empty = {} if (name, key) == ("config", "raw") else None
+                if item != empty:
+                    candidates.append((_output_size(item), f"{name}.{key}", preview[name], key, empty))
+        else:
+            empty = None
+            if isinstance(value, list):
+                empty = []
+            elif name == "existingDocCounts":
+                empty = {}
+            if value != empty:
+                candidates.append((_output_size(value), name, preview, name, empty))
+    for _, name, section, key, empty in sorted(candidates, key=lambda item: -item[0]):
+        if name == "existingDocs" and len(section[key]) > 1:
+            section[key] = list(section[key])
+            if name not in omissions:
+                omissions.append(name)
+            while len(section[key]) > 1:
+                section[key].pop()
+                if fits():
+                    return _json_output(preview)
+        section[key] = empty
+        if name not in omissions:
+            omissions.append(name)
+        if fits():
+            break
+    return _json_output(preview)
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -2182,6 +2287,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         help="read the user's message from this file ('-' for stdin) instead of --input; "
              "use it whenever the message may contain quotes, so it never passes through a shell",
     )
+    parser.add_argument("--full", action="store_true", help="print full configuration and diagnostics")
     args = parser.parse_args(argv)
 
     if hasattr(sys.stdout, "reconfigure"):
@@ -2210,17 +2316,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     except Exception as exc:  # pragma: no cover - absolute last resort
         result = _fallback_result(args.mode, args.cwd, exc)
 
-    output = json.dumps(result, separators=(",", ":"), ensure_ascii=False)
-    # Trim preview titles, then remove trailing matches as needed. Operational
-    # config and warnings remain intact even when those alone exceed the budget.
-    while result["existingDocs"] and len(output.encode("utf-8", errors="replace")) + 1 > 4000:
-        last = result["existingDocs"][-1]
-        if len(last.get("title") or "") > 120:
-            last["title"] = last["title"][:119] + "…"
-        else:
-            result["existingDocs"].pop()
-        output = json.dumps(result, separators=(",", ":"), ensure_ascii=False)
-    print(output)
+    print(startup_json(result, args.full))
     return 0
 
 
