@@ -1,0 +1,204 @@
+"""Compare recorded scenario evidence with a trusted Git baseline."""
+
+import difflib
+import json
+import os
+from pathlib import Path
+import subprocess
+
+from capability_evidence import behaviour_changed, feature_rules, scenario_hash, unique_pairs, verdict
+
+
+def git_output(root, *args):
+    result = subprocess.run(["git", "--no-replace-objects", *args], cwd=root, text=True,
+                            encoding="utf-8", capture_output=True, timeout=10, check=False)
+    if result.returncode:
+        detail = result.stderr.strip() or "no common commit"
+        raise ValueError(f"trusted git baseline unavailable: {detail}")
+    return result.stdout
+
+
+def committed_evidence(root, commit, feature_paths, ledger_path, *, allow_absent=False):
+    """Read only regular committed blobs. The checkout and index cannot supply the baseline."""
+    top = Path(git_output(root, "rev-parse", "--show-toplevel").rstrip("\n"))
+    paths = [(root / path).relative_to(top).as_posix() for path in [*feature_paths, ledger_path]]
+    blobs = {}
+    for path in paths:
+        mode = git_output(root, "--literal-pathspecs", "ls-tree", "-z", commit, "--", path)
+        if mode.startswith(("100644 blob ", "100755 blob ")):
+            blobs[path] = git_output(root, "show", f"{commit}:{path}")
+        elif mode:
+            raise ValueError(f"trusted evidence path must be a regular file: {path}")
+    if not blobs and allow_absent:
+        return {}, {}
+    if paths[-1] not in blobs or len(blobs) == 1:
+        raise ValueError("trusted git baseline must contain both the feature and evidence ledger")
+    scenarios = {}
+    for path in paths[:-1]:
+        if path not in blobs:
+            continue
+        _, rules = feature_rules(top / path, blobs[path])
+        for rule in rules.values():
+            for key, scenario in rule["scenarios"].items():
+                if key in scenarios:
+                    raise ValueError(f"duplicate baseline scenario ID {key}")
+                scenarios[key] = scenario
+    ledger = json.loads(blobs[paths[-1]], object_pairs_hook=unique_pairs)
+    if not isinstance(ledger, dict) or ledger.get("version") != 1 or not isinstance(ledger.get("scenarios"), dict):
+        raise ValueError("trusted git baseline needs a version 1 evidence ledger")
+    return scenarios, ledger["scenarios"]
+
+
+def baseline_commit(root, ref=None):
+    ref = ref or os.environ.get("PROMISE_BASE_REF") or "origin/main"
+    base = git_output(root, "rev-parse", "--verify", "--end-of-options", ref + "^{commit}").strip()
+    forks = git_output(root, "merge-base", "--all", base, "HEAD").splitlines()
+    if len(forks) != 1:
+        raise ValueError("trusted git baseline unavailable: expected one merge base")
+    return forks[0]
+
+
+def local_baseline(context, ref=None):
+    return committed_evidence(context.root, baseline_commit(context.root, ref),
+                              context.feature_paths, context.ledger_path,
+                              allow_absent=bool(ref or os.environ.get("PROMISE_BASE_REF")))
+
+
+def renewal_record(context, key, ref=None):
+    scenarios, records = local_baseline(context, ref)
+    if key not in records:
+        return {}
+    record, previous = records[key], scenarios.get(key)
+    if not previous or verdict(key, previous, record, historical=True)[0] != "proven":
+        raise ValueError(f"{key}: missing prior proof in the trusted baseline")
+    return record
+
+
+def wording_diff(before, after):
+    def lines(scenario):
+        if not scenario:
+            return []
+        return [f"{step} {words}" for step, words in
+                zip(("Given", "When", "Then", "Altitude"), scenario["fields"])]
+
+    return "\n".join(difflib.unified_diff(
+        lines(before), lines(after), fromfile="before", tofile="after", lineterm="",
+    )) or "(scenario wording unchanged)"
+
+
+def added_confirmations(key, old_record, new_record):
+    prior = old_record.get("confirmations", [])
+    current = new_record.get("confirmations", [])
+    if not isinstance(current, list) or not isinstance(prior, list) or current[:len(prior)] != prior:
+        raise ValueError(f"{key}: wording confirmations must be append-only")
+    return current[len(prior):]
+
+
+def confirmation_changes(old_records, new_records, old_scenarios, new_scenarios):
+    """Enumerate proposed confirmations for a verifier restricted to reading blobs."""
+    return [
+        (key, wording_diff(old_scenarios.get(key), new_scenarios.get(key)))
+        for key in sorted(old_records.keys() | new_records.keys())
+        if added_confirmations(key, old_records.get(key, {}), new_records.get(key, {}))
+    ]
+
+
+def lookup_status(context, key, proof_status, why, baseline):
+    """Describe recorded proof without running tests or trusting a new confirmation."""
+    if proof_status == "missing" or proof_status == "failed":
+        return proof_status, why
+    if baseline is None:
+        return "unverified", "trusted git baseline unavailable"
+    old_scenarios, old_records = baseline
+    old = old_scenarios.get(key)
+    if old is None:
+        return proof_status, why
+    current = context.current[key]
+    old_record = old_records.get(key, {})
+    record = context.evidence["scenarios"][key]
+    if added_confirmations(key, old_record, record):
+        return "stale", "scenario wording changed; proof owed until the wording confirmation is approved"
+    if scenario_hash(old["fields"]) != scenario_hash(current["fields"]):
+        old_proof = old_record.get("proof") or {}
+        if (proof_status != "proven" or verdict(key, old, old_record, historical=True)[0] != "proven"
+                or not behaviour_changed(old_proof["witnesses"], record["proof"]["witnesses"])):
+            return "stale", "scenario wording changed; proof owed"
+    return proof_status, why
+
+
+def trusted_confirmations(context, key, baseline):
+    if baseline is None:
+        return []
+    _, records = baseline
+    current_hash = scenario_hash(context.current[key]["fields"])
+    return [entry for entry in records.get(key, {}).get("confirmations", []) if entry["to"] == current_hash]
+
+
+def check_evidence(context, ref=None, *, review=None, report=print):
+    """Replay current proof and require trusted review for each proposed confirmation."""
+    def require_review(key):
+        if review is None or not review():
+            raise ValueError(f"{key}: wording confirmation needs an authorised GitHub Approve review "
+                             "by osouthgate on this exact PR head")
+
+    _check_watches(context, ref, require_review, report)
+
+
+def replay_watches(context, ref=None, *, report=print):
+    """Replay evidence in an unprivileged job. This operation confers no agreement."""
+    def report_pending(key):
+        report(f"{key}: replay only. Wording confirmation still needs a separate GitHub review check.")
+
+    _check_watches(context, ref, report_pending, report)
+
+
+def _check_watches(context, ref, confirm, report):
+    old_scenarios, old_records = local_baseline(context, ref)
+    current, records = context.current, context.evidence["scenarios"]
+    if old_records.keys() - records.keys():
+        raise ValueError("evidence.json must retain every scenario ID in the trusted baseline")
+    proposed = dict(confirmation_changes(old_records, records, old_scenarios, current))
+    for key, difference in proposed.items():
+        report(f"{key}: wording confirmation changes the agreement\n{difference}")
+    words_changed = {
+        key for key in old_scenarios.keys() & current.keys()
+        if scenario_hash(old_scenarios[key]["fields"]) != scenario_hash(current[key]["fields"])
+    }
+    for key in sorted(words_changed - proposed.keys()):
+        report(f"{key}: scenario wording changed\n{wording_diff(old_scenarios[key], current[key])}")
+    for key, record in records.items():
+        old_record = old_records.get(key, {})
+        if old_record.get("retired") and record.get("retired") != old_record["retired"]:
+            raise ValueError(f"{key}: the trusted baseline has retired this scenario ID")
+        if key not in current:
+            if key in proposed:
+                raise ValueError(f"{key}: wording confirmation needs an active scenario")
+            continue
+        proof_status, reason = verdict(key, current[key], record)
+        if proof_status != "proven":
+            raise ValueError(f"{key}: {proof_status}: {reason}")
+        proof = record["proof"]
+        if key not in old_records:
+            if key in proposed:
+                raise ValueError(f"{key}: first proof cannot confirm wording from an absent baseline")
+        else:
+            old = old_scenarios.get(key)
+            if not old or verdict(key, old, old_record, historical=True)[0] != "proven":
+                raise ValueError(f"{key}: missing prior proof in the trusted baseline")
+            old_proof = old_record["proof"]
+            if key in proposed:
+                additions = added_confirmations(key, old_record, record)
+                if len(additions) != 1:
+                    raise ValueError(f"{key}: expected one confirmation of the old and new wording")
+                confirmation, = additions
+                if (confirmation["from"] != old_proof["wordsHash"] or confirmation["to"] != proof["wordsHash"]
+                        or old_proof["witnesses"] != proof["witnesses"] or old_proof["altitude"] != proof["altitude"]):
+                    raise ValueError(f"{key}: wording confirmation must match the trusted old and current wording, "
+                                     "watches and altitude")
+                confirm(key)
+            elif old_proof["wordsHash"] != proof["wordsHash"]:
+                if not behaviour_changed(old_proof["witnesses"], proof["witnesses"]):
+                    raise ValueError(f"{key}: changed scenario needs a new watched mutation that fails a changed "
+                                     "behavioural assertion, or approved wording-only confirmation")
+        if context.run_watches(key) != proof["witnesses"]:
+            raise ValueError(f"{key}: a mutation or watched assertion changed since the recorded proof")
