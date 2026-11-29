@@ -1996,6 +1996,7 @@ def build_orientation(
         "machinePlugin": machine,
         "githubTemplates": github_templates(cwd),
         "warnings": warnings,
+        "warningCount": len(warnings),
     }
 
 
@@ -2149,27 +2150,40 @@ def _fallback_result(mode_arg: Optional[str], cwd_arg: Optional[str], error: Exc
         "machinePlugin": None,
         "githubTemplates": {"pullRequest": None, "issue": None},
         "warnings": [f"orient.py internal error: {error}", "project not adopted — run /promise adopt"],
+        "warningCount": 2,
     }
 
 
 def _json_output(value: Any) -> str:
-    return json.dumps(value, separators=(",", ":"), allow_nan=False)
+    return json.dumps(value, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
 
 
-def _output_size(value: Any) -> float:
-    try:
-        # The encoding is ASCII, with JSON escapes for Unicode and controls.
-        return len(_json_output(value))
-    except (ValueError, RecursionError):
-        return float("inf")
-
-
-def startup_json(result: Dict[str, Any], full: bool = False) -> str:
+def startup_json(result: Dict[str, Any], full: bool = False, encoding: str = "utf-8") -> str:
     """Bound the CLI preview without changing the full values used by callers."""
-    limit = float("inf") if full else STARTUP_JSON_BYTES - 2  # Allow a CRLF newline.
+    limit = float("inf") if full else STARTUP_JSON_BYTES
+
+    def byte_size(output: str) -> int:
+        return len(output.encode(encoding, errors="replace"))
+
+    def output_size(value: Any) -> float:
+        try:
+            return byte_size(_json_output(value))
+        except (ValueError, RecursionError):
+            return float("inf")
+
+    def shorten(text: str, max_bytes: int) -> str:
+        if output_size(text) <= max_bytes:
+            return text
+        end = 0
+        while output_size(text[:end + 1] + "…") <= max_bytes:
+            end += 1
+        return text[:end] + "…"
+
+    # Reserve space for a CRLF newline as well as the usual LF.
+    limit -= byte_size("\r\n")
     try:
         output = _json_output(result)
-        if len(output) <= limit:
+        if byte_size(output) <= limit:
             return output
     except (ValueError, RecursionError):
         pass
@@ -2179,11 +2193,17 @@ def startup_json(result: Dict[str, Any], full: bool = False) -> str:
     preview["outputOmissions"] = omissions
 
     def fits() -> bool:
-        size = _output_size(preview)
+        size = output_size(preview)
         return size != float("inf") and size <= limit
 
+    if not full and result["warnings"]:
+        line = result["warnings"][0].partition("\n")[0].partition("\r")[0]
+        preview["warnings"] = [shorten(line, 300)]
+        if preview["warnings"] != result["warnings"]:
+            omissions.append("warnings")
+
     # Keep the config location and resolved fields ahead of the raw duplicate.
-    if result["config"]["raw"] and (_output_size(result["config"]["raw"]) > 512 or full):
+    if not fits() and result["config"]["raw"] and (output_size(result["config"]["raw"]) > 512 or full):
         preview["config"] = dict(result["config"], raw={})
         omissions.append("config.raw")
 
@@ -2192,21 +2212,22 @@ def startup_json(result: Dict[str, Any], full: bool = False) -> str:
         preview["existingDocs"] = docs
         for doc in docs:
             title = doc.get("title") or ""
-            if _output_size(title) > 280:
+            if title:
                 # Only display text can be shortened. A path or command must stay exact.
-                end = 0
-                while _output_size(title[:end + 1]) <= 270:
-                    end += 1
-                doc["title"] = title[:end] + "…"
-        if docs != result["existingDocs"]:
-            omissions.append("existingDocs.title")
+                doc["title"] = shorten(title, 280)
+            for name in ("status", "lastDecision"):
+                if output_size(doc[name]) > 120:
+                    doc[name] = None
+        for name in ("title", "status", "lastDecision"):
+            if any(doc[name] != original[name] for doc, original in zip(docs, result["existingDocs"])):
+                omissions.append(f"existingDocs.{name}")
 
     if not full and not fits():
-        for name in ("warnings", "signals", "sizeSignals", "testRunners"):
+        for name in ("signals", "sizeSignals", "testRunners"):
             kept = []
             remaining = 600
             for item in result[name]:
-                cost = _output_size(item) + 1
+                cost = output_size(item) + 1
                 if cost <= remaining:
                     kept.append(item)
                     remaining -= cost
@@ -2221,31 +2242,43 @@ def startup_json(result: Dict[str, Any], full: bool = False) -> str:
     # of fixed records. Variable records such as map are omitted as a whole.
     candidates = []
     for name, value in preview.items():
-        if name == "outputOmissions":
+        if name in ("outputOmissions", "warningCount", "existingDocMatches", "existingDocCounts"):
             continue
         if name in ("config", "commands", "claudeMd", "githubTemplates"):
             preview[name] = dict(value)
             for key, item in value.items():
                 empty = {} if (name, key) == ("config", "raw") else None
                 if item != empty:
-                    candidates.append((_output_size(item), f"{name}.{key}", preview[name], key, empty))
+                    candidates.append((output_size(item), f"{name}.{key}", preview[name], key, empty))
         else:
             empty = None
             if isinstance(value, list):
                 empty = []
-            elif name == "existingDocCounts":
-                empty = {}
             if value != empty:
-                candidates.append((_output_size(value), name, preview, name, empty))
+                if name == "existingDocs" and len(value) > 1:
+                    candidates.append((output_size(value[1:]), name, preview, name, value[:1]))
+                priority = {"existingDocs": -2, "warnings": -1}.get(name, output_size(value))
+                candidates.append((priority, name, preview, name, empty))
     for _, name, section, key, empty in sorted(candidates, key=lambda item: -item[0]):
-        if name == "existingDocs" and len(section[key]) > 1:
+        if name == "existingDocs" and empty:
             section[key] = list(section[key])
-            if name not in omissions:
-                omissions.append(name)
+            omissions.append(name)
             while len(section[key]) > 1:
                 section[key].pop()
                 if fits():
                     return _json_output(preview)
+            continue
+        if name == "existingDocs":
+            best = dict(section[key][0])
+            section[key] = [best]
+            for field in ("title", "lastDecision", "status", "decisionPolicy"):
+                if best[field] is not None:
+                    best[field] = None
+                    omitted_field = f"existingDocs.{field}"
+                    if omitted_field not in omissions:
+                        omissions.append(omitted_field)
+                    if fits():
+                        return _json_output(preview)
         section[key] = empty
         if name not in omissions:
             omissions.append(name)
@@ -2316,7 +2349,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     except Exception as exc:  # pragma: no cover - absolute last resort
         result = _fallback_result(args.mode, args.cwd, exc)
 
-    print(startup_json(result, args.full))
+    print(startup_json(result, args.full, sys.stdout.encoding or "utf-8"))
     return 0
 
 

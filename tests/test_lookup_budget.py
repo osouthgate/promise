@@ -185,6 +185,37 @@ class LookupBudgetTests(unittest.TestCase):
             self.assertTrue({"commands.test", "run", "map", "config.raw", "warnings"}
                             <= set(state["outputOmissions"]))
 
+    def test_startup_keeps_top_match_and_first_warning_under_pressure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            docs_home = "/".join(word * 88 for word in ("do", "cu", "me", "nt", "ed"))
+            docs = project / docs_home
+            docs.mkdir(parents=True)
+            title = "Archive team task history safely"
+            for number in range(1, 6):
+                heading = " ".join(title.split()[:number])
+                status = "invalid" * 600 if heading == title else "draft"
+                name = f"{number}-" + "long-filename-" * 14 + ".md"
+                (docs / name).write_text(f"# {heading}\nStatus: {status}\n\n## 0. TLDR\n", encoding="utf-8")
+            config = {"version": 1, "docsHome": docs_home,
+                      "commands": {"test": "python3 tests.py " + "🚩" * 400}}
+            config.update({f"unknown-{number:03}-" + "🚩" * 100: True for number in range(100)})
+            (project / "promise.config.json").write_text(json.dumps(config), encoding="utf-8")
+            args = ("--cwd", project, "--input", f"review {title}")
+            data = self.cli(ORIENT, *args)
+            preview = json.loads(data)
+            full = json.loads(self.cli(ORIENT, *args, "--full"))
+            self.assertLessEqual(len(data), 4000)
+            self.assertEqual(preview["existingDocMatches"], 5)
+            self.assertEqual(preview["existingDocs"][0]["path"], full["existingDocs"][0]["path"])
+            self.assertEqual(preview["existingDocs"][0]["title"], title)
+            self.assertEqual(preview["existingDocCounts"], {"draft": 4, "unknown": 1})
+            self.assertEqual(preview["warningCount"], len(full["warnings"]))
+            self.assertEqual(len(preview["warnings"]), 1)
+            self.assertTrue(preview["warnings"][0].endswith("…"))
+            self.assertTrue(full["warnings"][0].startswith(preview["warnings"][0][:-1]))
+            self.assertIn("existingDocs", preview["outputOmissions"])
+
     def test_expansion_and_custom_reader_contracts(self):
         output = self.cli(ADAPTER, "row", "CAP-1")
         self.assertGreater(len(output), 4000)
