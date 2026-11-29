@@ -6,7 +6,9 @@ import os
 from pathlib import Path
 import subprocess
 
-from capability_evidence import behaviour_changed, feature_rules, scenario_hash, unique_pairs, verdict
+from capability_evidence import (
+    behaviour_changed, feature_rules, scenario_hash, unique_pairs, validate_confirmation, verdict,
+)
 
 
 def git_output(root, *args):
@@ -103,6 +105,28 @@ def confirmation_changes(old_records, new_records, old_scenarios, new_scenarios)
     ]
 
 
+def validate_proposal(key, previous, current, old_record, record):
+    """Bind a proposed confirmation to the two committed wordings and recorded watches."""
+    if not current:
+        raise ValueError(f"{key}: wording confirmation needs an active scenario")
+    if not old_record:
+        raise ValueError(f"{key}: first proof cannot confirm wording from an absent baseline")
+    if not previous or verdict(key, previous, old_record, historical=True)[0] != "proven":
+        raise ValueError(f"{key}: missing prior proof in the trusted baseline")
+    if verdict(key, current, record, historical=True)[0] != "proven":
+        raise ValueError(f"{key}: wording confirmation needs a current watched proof record")
+    additions = added_confirmations(key, old_record, record)
+    if len(additions) != 1:
+        raise ValueError(f"{key}: expected one confirmation of the old and new wording")
+    confirmation, = additions
+    validate_confirmation(confirmation)
+    old_proof, proof = old_record["proof"], record["proof"]
+    if (confirmation["from"] != old_proof["wordsHash"] or confirmation["to"] != proof["wordsHash"]
+            or old_proof["witnesses"] != proof["witnesses"] or old_proof["altitude"] != proof["altitude"]):
+        raise ValueError(f"{key}: wording confirmation must match the trusted old and current wording, "
+                         "watches and altitude")
+
+
 def lookup_status(context, key, proof_status, why, baseline):
     """Describe recorded proof without running tests or trusting a new confirmation."""
     if proof_status == "missing" or proof_status == "failed":
@@ -160,6 +184,9 @@ def _check_watches(context, ref, confirm, report):
     proposed = dict(confirmation_changes(old_records, records, old_scenarios, current))
     for key, difference in proposed.items():
         report(f"{key}: wording confirmation changes the agreement\n{difference}")
+    for key in proposed:
+        validate_proposal(key, old_scenarios.get(key), current.get(key), old_records.get(key, {}), records[key])
+        confirm(key)
     words_changed = {
         key for key in old_scenarios.keys() & current.keys()
         if scenario_hash(old_scenarios[key]["fields"]) != scenario_hash(current[key]["fields"])
@@ -171,34 +198,19 @@ def _check_watches(context, ref, confirm, report):
         if old_record.get("retired") and record.get("retired") != old_record["retired"]:
             raise ValueError(f"{key}: the trusted baseline has retired this scenario ID")
         if key not in current:
-            if key in proposed:
-                raise ValueError(f"{key}: wording confirmation needs an active scenario")
             continue
         proof_status, reason = verdict(key, current[key], record)
         if proof_status != "proven":
             raise ValueError(f"{key}: {proof_status}: {reason}")
         proof = record["proof"]
-        if key not in old_records:
-            if key in proposed:
-                raise ValueError(f"{key}: first proof cannot confirm wording from an absent baseline")
-        else:
+        if key in old_records and key not in proposed:
             old = old_scenarios.get(key)
             if not old or verdict(key, old, old_record, historical=True)[0] != "proven":
                 raise ValueError(f"{key}: missing prior proof in the trusted baseline")
             old_proof = old_record["proof"]
-            if key in proposed:
-                additions = added_confirmations(key, old_record, record)
-                if len(additions) != 1:
-                    raise ValueError(f"{key}: expected one confirmation of the old and new wording")
-                confirmation, = additions
-                if (confirmation["from"] != old_proof["wordsHash"] or confirmation["to"] != proof["wordsHash"]
-                        or old_proof["witnesses"] != proof["witnesses"] or old_proof["altitude"] != proof["altitude"]):
-                    raise ValueError(f"{key}: wording confirmation must match the trusted old and current wording, "
-                                     "watches and altitude")
-                confirm(key)
-            elif old_proof["wordsHash"] != proof["wordsHash"]:
-                if not behaviour_changed(old_proof["witnesses"], proof["witnesses"]):
-                    raise ValueError(f"{key}: changed scenario needs a new watched mutation that fails a changed "
-                                     "behavioural assertion, or approved wording-only confirmation")
+            if (old_proof["wordsHash"] != proof["wordsHash"]
+                    and not behaviour_changed(old_proof["witnesses"], proof["witnesses"])):
+                raise ValueError(f"{key}: changed scenario needs a new watched mutation that fails a changed "
+                                 "behavioural assertion, or approved wording-only confirmation")
         if context.run_watches(key) != proof["witnesses"]:
             raise ValueError(f"{key}: a mutation or watched assertion changed since the recorded proof")

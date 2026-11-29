@@ -36,6 +36,7 @@ class AssignmentPilotTest(unittest.TestCase):
         self.commit("Before the pilot", "--allow-empty")
         self.git("add", ".")
         self.commit("Trusted pilot baseline")
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
 
     def commit(self, message, *args):
         self.git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.test",
@@ -95,7 +96,7 @@ class AssignmentPilotTest(unittest.TestCase):
         page = self.result("--page", hit["page"])
         self.assertIn("Promise verdict: draft", page)
         self.assertIn("his inbox", page)
-        self.assertIn("stale (scenario wording changed)", page)
+        self.assertIn("scenario wording changed; proof owed", page)
         self.assertNotIn("his list", page)
 
     def test_draft_evidence_can_pass_live_check_without_agreeing_the_promise(self):
@@ -131,7 +132,7 @@ class AssignmentPilotTest(unittest.TestCase):
                 self.assertEqual(current[key]["proof"][field], prior[key]["proof"][field])
         self.assertIn("Promise verdict: proven", self.result("--check"))
 
-    def test_dated_wording_confirmation_is_append_only_and_rechecks_existing_witnesses(self):
+    def test_dated_wording_proposal_rechecks_existing_witnesses_but_needs_review(self):
         self.edit(FEATURE, THEN, THEN.replace("his list", "his own list"))
         prior = self.evidence.read_bytes()
         refused = self.pilot("--renew", A)
@@ -144,11 +145,21 @@ class AssignmentPilotTest(unittest.TestCase):
         current_proof = json.loads(confirmed)["scenarios"][A]["proof"]
         self.assertEqual(prior_proof["witnesses"], current_proof["witnesses"])
         scenario = self.scenarios()[A]
-        self.assertEqual(scenario["verdict"], "proven")
-        self.assertEqual(scenario["wordingConfirmations"][0]["date"], "2026-11-29")
-        self.assertEqual(scenario["wordingConfirmations"][0]["from"], prior_proof["wordsHash"])
-        self.assertEqual(scenario["wordingConfirmations"][0]["to"], current_proof["wordsHash"])
-        self.assertIn("Promise verdict: proven", self.result("--check"))
+        self.assertEqual(scenario["verdict"], "stale")
+        self.assertEqual(scenario["wordingConfirmations"], [])
+        candidate, = json.loads(confirmed)["scenarios"][A]["confirmations"]
+        self.assertEqual(candidate["date"], "2026-11-29")
+        self.assertEqual(candidate["from"], prior_proof["wordsHash"])
+        self.assertEqual(candidate["to"], current_proof["wordsHash"])
+        check = self.pilot("--check")
+        self.assertEqual(check.returncode, 1)
+        self.assertIn("authorised GitHub Approve review", check.stderr)
+        self.assertIn(f"-Then {THEN}", check.stdout)
+        self.assertIn(f"+Then {THEN.replace('his list', 'his own list')}", check.stdout)
+        self.assertIn("still needs a separate GitHub review check", self.result("--replay-watches"))
+        self.git("add", ".")
+        self.commit("Propose a wording confirmation")
+        self.assertIn("authorised GitHub Approve review", self.pilot("--check").stderr)
         duplicate = self.pilot("--confirm-wording", A, "--owner", "Another owner", "--date", "2026-11-30")
         self.assertIn("already exists", duplicate.stderr)
         self.assertEqual(self.evidence.read_bytes(), confirmed)
@@ -234,12 +245,18 @@ class AssignmentPilotTest(unittest.TestCase):
         proof = evidence["scenarios"][A]["proof"]
         old_hash = proof["wordsHash"]
         proof["wordsHash"] = self.scenarios()[A]["wordsHash"]
+        self.git("add", self.evidence.name)
         self.evidence.write_text(json.dumps(evidence), encoding="utf-8")
+        self.assertIn("proof owed", self.scenarios()[A]["why"])
+        page = self.result("--page", "tasks.assignment")
+        self.assertIn("proof owed", page)
         self.assertIn("needs a new watched mutation", self.pilot("--check").stderr)
         self.assertIn("trusted git baseline unavailable", self.pilot("--check", "--base", "missing-ref").stderr)
         base = self.git("rev-parse", "HEAD")
         self.git("add", ".")
         self.commit("Edited words and matching hash")
+        self.assertIn("needs a new watched mutation", self.pilot("--check").stderr)
+        self.assertIn("proof owed", self.scenarios()[A]["why"])
         self.assertIn("needs a new watched mutation", self.pilot("--check", "--base", base).stderr)
         checked = self.through(CHECK, "--cwd", str(self.root), "--base", base, "--no-map", "--map-checks")
         self.assertEqual(checked.returncode, 1, checked.stdout + checked.stderr)
@@ -256,9 +273,16 @@ class AssignmentPilotTest(unittest.TestCase):
         original = self.evidence.read_bytes()
         self.git("rm", self.evidence.name)
         self.commit("Remove only the ledger")
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
         self.evidence.write_bytes(original)
         for args in (("--check",), ("--check", "--base", "HEAD")):
             self.assertIn("trusted git baseline must contain both", self.pilot(*args).stderr)
+
+    def test_check_fails_closed_without_a_remote_baseline(self):
+        self.git("update-ref", "-d", "refs/remotes/origin/main")
+        check = self.pilot("--check")
+        self.assertEqual(check.returncode, 1)
+        self.assertIn("trusted git baseline unavailable", check.stderr)
 
     def test_skip_and_unexecuted_assertions_cannot_renew_or_check(self):
         path = "assignment_tests.py"
