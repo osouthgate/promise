@@ -47,8 +47,8 @@ promise/                                  ← the repo root: the plugin and its 
   hooks/
     hooks.json                            ← the plugin's PreToolUse hooks: on Edit, MultiEdit and Write; on GitHub writes and gh; and the mod's module
     decisions-pane.js                     ← a Claude Code mod: the decision pane (decisions.py sheet --json in, apply - out), the tool decision_pane and /promise-decide
-    precommit.py                          ← the §0 check and the lint before a commit, for agents with no PreToolUse hook
-    guard_section0.py                     ← blocks a model edit to §0 of an agreed doc (diff_outcome.compare); fails open
+    precommit.py                          ← staged agreement checks and outcome lint for any editor
+    guard_section0.py                     ← blocks edits to agreed §0 and opted-in feature files
     guard_github_text.py                  ← blocks an issue or pull request body whose promise block fails the lint, and asks before a new one with no block; fails open
   LICENSE            README.md            CHANGELOG.md
   evals/                                  ← behaviour evals for `claude plugin eval` (README.md, run.sh, _fixture/, one folder per case); their shape is checked by tests/test_evals.py
@@ -97,6 +97,7 @@ promise/                                  ← the repo root: the plugin and its 
       outcome_rows.py                     ← extract §0 rules+tags and §6 rows (with altitude) as JSON; the bridge's input (§10)
       adopt.py                            ← write the config and the CLAUDE.md section, idempotently (§13)
       framework_section.py                ← print named `## ` sections of the resolved framework; modes read sections, not the file
+      feature_agreement.py                ← compare opted-in feature words at edit, commit and CI
       adapter.py                          ← run one configured command; the caller's text is one argv element, never a shell string (§14)
       render_view.py                      ← render a read-only outcome document as local HTML or structured JSON
       render_map.py                       ← render all capabilities and optional service reports as a local HTML page
@@ -125,6 +126,7 @@ promise/                                  ← the repo root: the plugin and its 
     test_scripts.py  test_shape.py  test_lint_hardening.py  test_acceptance_columns.py
     test_status_authority.py  test_followups.py  test_intake_phrases.py  test_prototype_door.py  test_kill_record.py
     test_lookup_budget.py
+    test_feature_agreement.py  test_assignment_pilot.py
     test_adapter_render.py  test_orient_render.py  test_bridge_validate.py  test_examples.py
     test_adopt_hardening.py  test_packaging.py  test_start_map.py  test_thin_draft.py
     test_service_report.py  test_simulation_replay.py  test_render_view.py  test_render_map.py  test_doctor.py

@@ -1,5 +1,5 @@
 name: promise
-description: Lint outcome docs, fail when §0 of an agreed doc changed without going back to draft, and fail a shipped doc with a line no red run, kill or proven row covers.
+description: Lint outcome docs, guard agreed outcome docs and opted-in features, and check shipped outcome evidence.
 author: Oliver Southgate
 branding:
   icon: check-square
@@ -11,11 +11,11 @@ inputs:
     required: false
     default: ""
   base-ref:
-    description: The git ref to compare §0 against. Default on a pull request is its base branch; elsewhere the §0 check is skipped.
+    description: The git ref to compare §0 and agreed features against. Default on a pull request is its base branch; elsewhere the agreement checks are skipped.
     required: false
     default: ""
   lint:
-    description: Set to "false" to skip the shape lint. The §0 check and the red-gate check still run.
+    description: Set to "false" to skip the shape lint. The agreement checks and the red-gate check still run.
     required: false
     default: "true"
   map-checks:
@@ -65,15 +65,19 @@ runs:
           args+=(--no-lint)
         fi
         base="$BASE_REF"
-        if [ -z "$base" ] && [ -n "${GITHUB_BASE_REF:-}" ] && { [ -z "$DOCS_HOME" ] || [ -d "$DOCS_HOME" ]; }; then
-          # --depth=1 only on a clone that is already shallow: on a full one it would cut the
-          # history the map check needs to find the merge base
+        if [ -z "$base" ] && [ -n "${GITHUB_BASE_REF:-}" ]; then
           depth=()
           if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then depth=(--depth=1); fi
           git fetch --no-tags --quiet ${depth[@]+"${depth[@]}"} origin "+refs/heads/$GITHUB_BASE_REF:refs/remotes/origin/$GITHUB_BASE_REF"
           base="origin/$GITHUB_BASE_REF"
         fi
         if [ -n "$base" ]; then
+          # Only feature changes can need commit history to verify an
+          # explicit draft followed by re-agreement.
+          if [ "$(git rev-parse --is-shallow-repository)" = "true" ] &&
+             ! git diff --quiet --no-renames "$base" -- '*.feature'; then
+            git fetch --no-tags --quiet --unshallow origin "$(git rev-parse HEAD)" "$(git rev-parse "$base^{commit}")"
+          fi
           args+=(--base "$base")
         fi
         python3 "$SCRIPTS/check.py" "${args[@]}"

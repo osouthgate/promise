@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "scenarios": {
+    "CAP-1.a": {
+      "proof": {
+        "scenarioId": "CAP-1.a",
+        "wordsHash": "6b864697409ba13a",
+        "altitude": "perception",
+        "test": "assignment_tests.AssignmentTest.test_ben_sees_a_task_assigned_by_ana",
+        "watchedOn": "2026-11-29",
+        "mutationsKilled": 2,
+        "artifacts": {
+          "assignment.py": "89df2b3f06fbf5a8",
+          "assignment_tests.py": "1da0c9de288bd71c"
+        },
+        "witnesses": [
+          {
+            "mutation": "c8299fc0913d8cdf",
+            "assertion": "efd011efb49a779d",
+            "failure": "Ben's task list must show the task and who assigned it"
+          },
+          {
+            "mutation": "53dea06b23a34b36",
+            "assertion": "efd011efb49a779d",
+            "failure": "Ben's task list must show the task and who assigned it"
+          }
+        ]
+      }
+    },
+    "CAP-1.b": {
+      "proof": {
+        "scenarioId": "CAP-1.b",
+        "wordsHash": "e24b931899654d56",
+        "altitude": "response",
+        "test": "assignment_tests.AssignmentTest.test_ana_is_told_why_an_outsider_cannot_be_assigned",
+        "watchedOn": "2026-11-29",
+        "mutationsKilled": 2,
+        "artifacts": {
+          "assignment.py": "89df2b3f06fbf5a8",
+          "assignment_tests.py": "1da0c9de288bd71c"
+        },
+        "witnesses": [
+          {
+            "mutation": "976bf00b1136f0bc",
+            "assertion": "84d35aa535a7c4db",
+            "failure": "Ana must see the reason"
+          },
+          {
+            "mutation": "151049a548f52395",
+            "assertion": "ba84143e489ef12d",
+            "failure": "The task must stay unassigned"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": {
+    "recipe": "README.md",
+    "find": "python3 pilot.py --scope tasks.assignment",
+    "row": "python3 pilot.py --row",
+    "code": "python3 pilot.py --code",
+    "rowIdPattern": "^CAP-[0-9]+$",
+    "lanes": {"perception": "tests[]", "response": "tests[]"},
+    "checks": ["python3 pilot.py --check"]
+  }
+}

@@ -182,8 +182,9 @@ class LintAndSection0(Project):
         self.assertEqual(lint["argv"][0], sys.executable)
         self.assertEqual(lint["output"][0]["findings"], [])
         self.assertEqual(data["steps"][1]["output"][0]["stats"]["errors"], 0)
-        self.assertEqual([s["step"] for s in data["steps"]], ["lint", "§0", "gate", "checks", "surfaces", "map"])
-        self.assertIsNone(data["steps"][5]["argv"])
+        self.assertEqual([s["step"] for s in data["steps"]],
+                         ["lint", "§0", "feature agreement", "gate", "checks", "surfaces", "map"])
+        self.assertIsNone(data["steps"][-1]["argv"])
 
     def test_github_actions_folds_each_steps_output_into_a_group(self) -> None:
         text = CONFORMING.read_text(encoding="utf-8").replace("Status: draft", "Status: someday", 1)

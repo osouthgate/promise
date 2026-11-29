@@ -19,6 +19,8 @@ shell string:
 2. **§0** -- ``diff_outcome.py --dir <docsHome> --base <REF>``: §0 of a
    ratified doc changed only in its tags and count, or went back to draft.
    Skipped without ``--base``, or when the docs folder does not exist.
+   With a base, a separate feature agreement step protects opted-in Gherkin
+   across the repository, including when there is no outcome-doc folder.
 3. **gate** -- ``bridge_validate.py <doc>`` for each outcome doc at
    ``shipped`` with a §6 line that no red run and no ``Kill:`` line covers
    (a line went red when the doc has a real ``Red gate:`` line and the line
@@ -351,6 +353,11 @@ def section0_step(args: argparse.Namespace, cwd: str, docs_home: Optional[str]) 
     return ran("§0", f"{docs_home} against {args.base}", run)
 
 
+def feature_agreement_step(args: argparse.Namespace, cwd: str) -> Dict[str, Any]:
+    run = run_script("feature_agreement.py", ["--base", args.base], cwd, args.json)
+    return ran("feature agreement", f"opted-in features against {args.base}", run)
+
+
 def gate_skipped_docs(cwd: str, docs_home: str) -> List[str]:
     """The outcome docs under ``docs_home`` at ``shipped`` with a §6 line no
     red run and no ``Kill:`` line covers, project-relative: the docs whose
@@ -578,12 +585,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(
         prog="check.py",
         description="Run what the promise GitHub Action checks, locally: lint the outcome docs, "
-                    "check §0 against a base ref, check each shipped line no red run or kill covers, run the "
+                    "check §0 and feature agreements against a base ref, check each shipped line no red run or kill covers, run the "
                     "map's own checks, and join the map to a test run and the code's entry points.",
     )
     parser.add_argument("--cwd", default=None, help="project root (default: current directory)")
     parser.add_argument("--docs-home", default=None, help="the outcome-doc folder (default: the config's docsHome, else detection)")
-    parser.add_argument("--base", default=None, help="git ref to check §0 against (without it the §0 check is skipped)")
+    parser.add_argument("--base", default=None, help="git ref to check §0 and feature agreements against")
     parser.add_argument("--junit", action="append", default=[],
                         help="a JUnit XML file or folder for the map step, relative to the project root "
                              "(repeatable; default: map.junit)")
@@ -641,6 +648,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         for make in (
             lambda: lint_step(args, cwd, docs_home),
             lambda: section0_step(args, cwd, docs_home),
+            *((lambda: feature_agreement_step(args, cwd),) if args.base else ()),
             lambda: gate_step(args, cwd, docs_home, config_path, map_value, map_usable, warnings),
             lambda: checks_step(args, cwd, map_value, map_usable, warnings),
             run_surfaces,
