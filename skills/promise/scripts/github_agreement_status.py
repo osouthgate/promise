@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import os
 import subprocess
 import sys
@@ -58,5 +59,16 @@ def refresh(root: Path, repo: str, branch: str):
     return int(failed)
 
 
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.parse_args(argv)
+    required = ("GITHUB_REPOSITORY", "PROMISE_BASE_BRANCH", "GITHUB_API_URL",
+                "PROMISE_REVIEW_TOKEN", "GITHUB_SERVER_URL", "GITHUB_RUN_ID")
+    missing = [name for name in required if not os.environ.get(name)]
+    if missing:
+        parser.error(f"run this script in the trusted GitHub Actions job. Missing {', '.join(missing)}")
+    return refresh(Path.cwd(), os.environ["GITHUB_REPOSITORY"], os.environ["PROMISE_BASE_BRANCH"])
+
+
 if __name__ == "__main__":
-    sys.exit(refresh(Path.cwd(), os.environ["GITHUB_REPOSITORY"], os.environ["PROMISE_BASE_BRANCH"]))
+    sys.exit(main())
