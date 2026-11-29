@@ -164,6 +164,21 @@ def test_spec(key):
     return f"assignment_tests.AssignmentTest.{name}", mutations
 
 
+def expression_signature(value):
+    # Keep the ledger's compact AST representation independent of ast.dump defaults.
+    # Omit empty collections, absent optional fields and the default read context.
+    if isinstance(value, ast.AST):
+        fields = [
+            f"{name}={expression_signature(field)}" for name, field in ast.iter_fields(value)
+            if field != [] and not isinstance(field, ast.Load)
+            and not (field is None and getattr(type(value), name, ...) is None)
+        ]
+        return f"{type(value).__name__}({', '.join(fields)})"
+    if isinstance(value, list):
+        return f"[{', '.join(expression_signature(item) for item in value)}]"
+    return repr(value)
+
+
 def test_assertions(key, name):
     parsed = ast.parse((ROOT / TESTS).read_text(encoding="utf-8"))
     for cls in parsed.body:
@@ -192,7 +207,7 @@ def test_assertions(key, name):
                     continue
                 if message.value in assertions:
                     raise ValueError(f"{key}: assertion messages must be unique in the cited test")
-                behaviour = [node.func.attr, *[ast.dump(argument) for argument in node.args[:count]]]
+                behaviour = [node.func.attr, *(expression_signature(argument) for argument in node.args[:count])]
                 assertions[message.value] = {
                     "fingerprint": digest(json.dumps(behaviour).encode("utf-8")),
                     "line": node.lineno,

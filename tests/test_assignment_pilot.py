@@ -93,6 +93,19 @@ class AssignmentPilotTest(unittest.TestCase):
             self.assertEqual(after[key]["wordsHash"], before[key]["wordsHash"])
             self.assertEqual(after[key]["verdict"], "proven")
 
+    def test_watched_renewal_reproduces_the_checked_in_fingerprints(self):
+        # The checked-in ledger is a shared fixture for every Python version.
+        prior = json.loads(self.evidence.read_bytes())["scenarios"]
+        for key in (A, B):
+            with self.subTest(scenario=key):
+                renewed = self.result("--renew", key)
+                self.assertIn("2 watched mutation(s) failed as expected, restored test passed", renewed)
+        current = json.loads(self.evidence.read_bytes())["scenarios"]
+        for key in (A, B):
+            for field in ("wordsHash", "witnesses"):
+                self.assertEqual(current[key]["proof"][field], prior[key]["proof"][field])
+        self.assertIn("Promise verdict: proven", self.result("--check"))
+
     def test_dated_wording_confirmation_is_append_only_and_rechecks_existing_witnesses(self):
         self.edit(FEATURE, THEN, THEN.replace("his list", "his own list"))
         prior = self.evidence.read_bytes()
@@ -146,6 +159,18 @@ class AssignmentPilotTest(unittest.TestCase):
         self.evidence.write_text(json.dumps(evidence), encoding="utf-8")
         self.assertIn("missing prior proof", self.pilot("--renew", A).stderr)
         self.assertEqual(self.scenarios()[A]["verdict"], "missing")
+
+    def test_new_mutation_and_relabelled_assertion_cannot_rebless_changed_words(self):
+        self.edit(FEATURE, THEN, "Ben gets a new task notification")
+        message = "Ben's task list must show the task and who assigned it"
+        self.edit("assignment_tests.py", message, "Ben must see who assigned the task")
+        self.edit("assignment_tests.py", 'render_task_list("Ben")', "render_task_list( 'Ben' )")
+        self.edit("pilot.py", message, "Ben must see who assigned the task")
+        self.edit("pilot.py", "', 'title',", "', 'actor',")
+        prior = self.evidence.read_bytes()
+        refused = self.pilot("--renew", A)
+        self.assertIn("needs a new watched mutation that fails a changed behavioural assertion", refused.stderr)
+        self.assertEqual(self.evidence.read_bytes(), prior)
 
     def test_unsupported_steps_are_refused_and_commented_then_is_not_a_step(self):
         self.edit(FEATURE, "Then " + THEN, "Then " + THEN + "\n      And the list pings Ben")
