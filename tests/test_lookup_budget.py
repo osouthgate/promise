@@ -69,9 +69,16 @@ class LookupBudgetTests(unittest.TestCase):
             self.assertEqual(state["existingDocCounts"]["agreed"], 300)
             self.assertLessEqual(len(state["existingDocs"]), 5)
             if args:
-                self.assertIn("Archive task 299", [doc["title"] for doc in state["existingDocs"]])
+                self.assertEqual(state["existingDocs"][0]["title"], "Archive task 299")
             else:
                 self.assertEqual(state["existingDocs"], [])
+
+    def test_startup_ranks_matches_before_taking_five(self):
+        query = ", ".join(f"Archive task {number}" for number in (*range(6), 299))
+        state = json.loads(self.cli(ORIENT, "--cwd", self.project, "--input", query))
+        self.assertEqual(state["existingDocCounts"], {"agreed": 300})
+        self.assertEqual(len(state["existingDocs"]), 5)
+        self.assertEqual(state["existingDocs"][0]["title"], "Archive task 299")
 
     def test_starter_and_copied_reader_show_ranked_previews(self):
         outputs = [self.cli(READER, "--map", self.register, "archive a task"),

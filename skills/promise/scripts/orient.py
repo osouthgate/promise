@@ -1460,6 +1460,20 @@ def _matching_docs(text_lower: str, existing_docs: List[Dict[str, Any]]) -> List
     return matches
 
 
+def _ranked_doc_matches(text: str, existing_docs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    text_lower = text.strip().lower()
+    words = text_lower.split(None, 1)
+    subject = words[1] if len(words) == 2 and _first_word(text) in (*VERBS, *RECOGNISED_MODES) else text_lower
+
+    def rank(doc: Dict[str, Any]) -> Tuple[bool, int, str]:
+        title = (doc.get("title") or "").lower()
+        basename = _doc_basename_stem(doc).lower()
+        length = max(len(name) for name in (title, basename) if name in text_lower)
+        return title not in (text_lower, subject), -length, doc["path"]
+
+    return sorted(_matching_docs(text_lower, existing_docs), key=rank)
+
+
 def _doc_label(doc: Dict[str, Any]) -> str:
     """Prefer a readable title in a routing hint; fall back to the filename."""
     title = doc.get("title") or ""
@@ -1935,7 +1949,7 @@ def build_orientation(
             suggested_verb, suggested_mode, signals, ambiguous = None, None, [], False
             warnings.append(f"mode suggestion failed: {exc}")
 
-    matched_docs = _matching_docs(input_arg.lower(), existing_docs) if input_arg else []
+    matched_docs = _ranked_doc_matches(input_arg, existing_docs) if input_arg else []
     return {
         "skillDir": skill_dir,
         "skillVersion": version,
