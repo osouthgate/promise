@@ -168,7 +168,8 @@ def split_command(command: Any) -> Tuple[Optional[List[str]], Optional[str]]:
     return argv, None
 
 
-def run_argv(argv: List[str], cwd: str, op: str, timeout: Optional[float] = None) -> Dict[str, Any]:
+def run_argv(argv: List[str], cwd: str, op: str, timeout: Optional[float] = None,
+             env: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
     """Run one child process and report the outcome; never raises.
 
     A missing or unrunnable executable (``OSError`` — most commonly
@@ -178,10 +179,11 @@ def run_argv(argv: List[str], cwd: str, op: str, timeout: Optional[float] = None
     for the purpose of deciding whether to keep going. A child still
     running after ``timeout`` seconds is stopped and reported as exit 124.
     """
-    output_options = {}
-    child_encoding = os.environ.get("PYTHONIOENCODING", "").partition(":")[0]
+    child_env = os.environ if env is None else env
+    output_options = {"env": env}
+    child_encoding = child_env.get("PYTHONIOENCODING", "").partition(":")[0]
     if op == "find" and child_encoding and lookup_preview.preview_encoding(child_encoding) != child_encoding:
-        output_options = {"env": dict(os.environ, PYTHONIOENCODING="utf-8"), "encoding": "utf-8"}
+        output_options = {"env": dict(child_env, PYTHONIOENCODING="utf-8"), "encoding": "utf-8"}
     try:
         proc = subprocess.run(argv, shell=False, cwd=cwd, capture_output=True, text=True, timeout=timeout,
                               **output_options)
@@ -206,7 +208,8 @@ def emit_single(result: Dict[str, Any], as_json: bool) -> None:
         sys.stderr.write(result["stderr"])
 
 
-def run_sequence(steps: List[Tuple[str, Any]], cwd: str, as_json: bool) -> Tuple[List[Dict[str, Any]], int]:
+def run_sequence(steps: List[Tuple[str, Any]], cwd: str, as_json: bool,
+                 env: Optional[Dict[str, str]] = None) -> Tuple[List[Dict[str, Any]], int]:
     """Run ``(op_label, command_string)`` pairs in order; stop at the first failure.
 
     A command that fails to split — not a string, empty, or bad shell-word
@@ -231,7 +234,7 @@ def run_sequence(steps: List[Tuple[str, Any]], cwd: str, as_json: bool) -> Tuple
                 "stderr": f"{op_label}: {reason}\n" if reason else "",
             }
         else:
-            result = run_argv(argv, cwd, op_label)
+            result = run_argv(argv, cwd, op_label, env=env)
         results.append(result)
         if not as_json:
             sys.stdout.write(result["stdout"])

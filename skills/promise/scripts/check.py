@@ -42,7 +42,8 @@ shell string:
    commit the starter reader also finds a row or ``leftOut`` entry the merge
    lost. Skipped with ``--no-map`` (unless ``--map-checks``, as the Action
    passes: these checks need no test run), with no usable map, or when ``map.checks`` is absent or
-   empty; a ``map.checks`` that is not a list fails. A config that sets
+   empty; a ``map.checks`` that is not a list fails. When passed, ``--base``
+   is available to those commands as ``PROMISE_BASE_REF``. A config that sets
    ``"map": false`` (no map, on purpose) skips this step and the map step
    with that reason.
 5. **surfaces** -- the command that prints the code's entry points, one
@@ -110,9 +111,9 @@ of entry points.
 
 Exit 0 when every step passed or was skipped; 1 when any failed; 2 on a
 usage error -- an unknown flag, a ``--cwd`` that is not a directory, or a
-``--config`` that cannot be read or is not a JSON object. Stdlib only; no
-network (the §0 check reads the base ref from the local git repository, so
-fetch it first).
+``--config`` that cannot be read or is not a JSON object. Stdlib only. The
+default run reads Git refs locally. An explicit ``--github-review`` can query
+GitHub when an agreement needs review.
 """
 
 from __future__ import annotations
@@ -202,10 +203,12 @@ def config_junit(map_value: Optional[dict]) -> List[str]:
             if isinstance(e, str) and e and not orient._path_escapes(e) and not orient._path_unsafe(e)]
 
 
-def run_script(script: str, args: List[str], cwd: str, as_json: bool) -> Dict[str, Any]:
+def run_script(script: str, args: List[str], cwd: str, as_json: bool,
+               extra_env: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
     """Run one sibling script from the project root; never raises."""
     argv = [sys.executable, os.path.join(_SCRIPTS_DIR, script), *args] + (["--json"] if as_json else [])
     env = dict(os.environ, PYTHONIOENCODING="utf-8")
+    env.update(extra_env or {})
     try:
         proc = subprocess.run(
             argv, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env
@@ -354,7 +357,12 @@ def section0_step(args: argparse.Namespace, cwd: str, docs_home: Optional[str]) 
 
 
 def feature_agreement_step(args: argparse.Namespace, cwd: str) -> Dict[str, Any]:
-    run = run_script("feature_agreement.py", ["--base", args.base], cwd, args.json)
+    flags = ["--base", args.base]
+    env = None
+    if args.github_review:
+        flags.append("--github-review")
+        env = {"PROMISE_REVIEW_TOKEN": args.review_token}
+    run = run_script("feature_agreement.py", flags, cwd, args.json, env)
     return ran("feature agreement", f"opted-in features against {args.base}", run)
 
 
@@ -437,7 +445,10 @@ def checks_step(args: argparse.Namespace, cwd: str, map_value: Optional[dict], m
     commands = [(f"map.checks[{i}]", c) for i, c in enumerate(checks) if c not in (None, "")]
     if not commands:
         return step("checks", SKIPPED, "map.checks is empty")
-    results, code = adapter.run_sequence(commands, cwd, as_json=True)
+    env = dict(os.environ)
+    if args.base:
+        env["PROMISE_BASE_REF"] = args.base
+    results, code = adapter.run_sequence(commands, cwd, as_json=True, env=env)
     run = {
         "argv": [r["argv"] for r in results],
         "exit": code,
@@ -591,6 +602,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--cwd", default=None, help="project root (default: current directory)")
     parser.add_argument("--docs-home", default=None, help="the outcome-doc folder (default: the config's docsHome, else detection)")
     parser.add_argument("--base", default=None, help="git ref to check §0 and feature agreements against")
+    parser.add_argument("--github-review", action="store_true",
+                        help="require trusted external review for agreement acceptance on a GitHub PR")
     parser.add_argument("--junit", action="append", default=[],
                         help="a JUnit XML file or folder for the map step, relative to the project root "
                              "(repeatable; default: map.junit)")
@@ -610,6 +623,9 @@ def main(argv: Optional[List[str]] = None) -> int:
                         help="with --no-map, still run the checks step: the map's own checks need no test run")
     parser.add_argument("--json", action="store_true", help="print one JSON object instead")
     args = parser.parse_args(argv)
+    args.review_token = os.environ.pop("PROMISE_REVIEW_TOKEN", "")
+    if args.github_review and not args.base:
+        parser.error("--github-review needs --base")
 
     cwd = os.path.abspath(args.cwd) if args.cwd else os.path.abspath(os.getcwd())
     if not os.path.isdir(cwd):

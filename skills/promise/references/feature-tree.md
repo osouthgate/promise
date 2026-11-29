@@ -38,9 +38,9 @@ Feature: Assignment
 - A `Rule:` is one capability. Its row tag (`@CAP-i12a`) links it to the map row. Its
   scenarios are the row's scenarios, in order, word for word. A `Rule:` with no row tag is
   a capability not on the map yet.
-- A verdict tag (`@proven`, `@under-proven`, `@not-built`) is optional. When present it
-  must be the map's verdict, so a change of verdict changes the tag too. Leave it off
-  unless a reader needs it. The map holds the proof.
+- Legacy map readers allow an optional verdict tag (`@proven`, `@under-proven`,
+  `@not-built`). It must match the map's verdict. The opted-in pilot derives its
+  verdict from the rule status and watched evidence.
 - A scenario is always under a `Rule:`.
 - The feature README holds the sub-feature list between `<!-- promise:subfeatures -->`
   and `<!-- /promise:subfeatures -->`. `capability_find.py --render` writes it, and adds
@@ -89,6 +89,79 @@ are skipped. Keywords are English and capitalised; `# language:` is not read.
 `Background:` is refused, because its steps would not be on the row: write each
 scenario's steps in full. A `# not a user job: <reason>` line in a file takes that
 sub-feature off the "no row" list.
+
+## Agreeing a Rule
+
+Put `# Status: draft` on an indented line immediately below a tagged `Rule:`
+heading, before its first scenario. The rule needs one stable `@CAP-…` tag.
+After agreement, its marker reads `# Status: agreed`. The guard follows the rule
+tag and protects its wording, scenarios, scenario tags, altitude and step data.
+It also protects shared feature wording on which agreed rules depend. Adding
+a draft rule leaves the neighbouring agreements in place.
+
+A feature without status markers keeps its existing behaviour. A legacy
+standalone status marker before `Feature:` applies to the file when it has
+no rule markers. When any rule has a marker, the file marker supplies the default
+for siblings that have no marker. To migrate without changing the agreement,
+give each managed rule its own marker with the same status and remove the file
+marker in the same commit.
+
+Commit amended or new wording as draft. Then make a marker-only agreement
+commit once the wording is ready for the reviewer. Keep both commits until CI
+has checked them. The edit and staged hooks compare wording locally. For a
+divergent branch, the local base check compares against the merge base. On
+GitHub, the Action also checks the result of GitHub's test merge when that is
+the checkout.
+
+On GitHub, a person authorised by the base branch submits an **Approve** review
+on the final PR head. Include a line reading `Promise agreement` in the review
+body. The verifier reads GitHub's review API and checks the reviewer, review
+state and exact commit. A push requires a fresh approval at the new head.
+The CI template runs again on review submission, editing and dismissal.
+For a workflow that only triggers on the PR lifecycle, rerun the Action
+job after a review changes.
+
+The repository owner maintains `.promise-reviewers` on the protected base
+branch, with one numeric GitHub user ID per line. A trailing `#` comment is
+allowed. That policy must already be on the base branch when the PR runs.
+Choose an authorised reviewer distinct from the PR author, with credentials
+independent of the agent writing the PR. Pin the Action to a trusted commit
+and give it `contents: read` and `pull-requests: read`. Enforce it from a
+workflow your repository controls independently of the PR.
+
+### Installing the optional head status
+
+The repository's [base-side status workflow](../../../.github/workflows/feature-agreement.yml)
+checks open PRs to `main` from a main checkout and posts
+`promise/feature-agreement` directly to each live head SHA. Its
+[review signal](../../../.github/workflows/feature-agreement-review-signal.yml)
+only wakes it up. The verifier uses current GitHub API data even if the wake-up
+event has no PR metadata. Both jobs are off until the repository owner sets
+the Actions variable `PROMISE_AGREEMENT_STATUS` to `true`. For another
+repository, install both workflows and the trusted verifier on its protected
+default branch and set the target branch in the status workflow.
+
+To use the status as an independent merge gate, require
+`promise/feature-agreement` from a dedicated GitHub App with write access to
+commit statuses. Run the verifier through that externally managed publisher
+and restrict its credential to trusted code. The sample uses `GITHUB_TOKEN`
+to try the workflow. This token shares the GitHub Actions identity with
+other workflows in the repository.
+
+Keep native review protection for feature words, reviewer policy and workflow
+files. Require approval from the authorised code owner and dismiss stale
+approvals. Review-triggered status refresh runs asynchronously and a PR can
+alter the wake-up workflow. Native review protection handles a dismissal
+while the status refresh is queued. A maintainer can rerun the latest
+base-side status workflow if the signal was unavailable.
+
+On other hosts, run `check.py --base <ref>` to verify the words and draft
+sequence and use your protected review process to verify the person and final
+revision. An offline check cannot authenticate a human agreement.
+
+[GitHub review API](https://docs.github.com/en/rest/pulls/reviews) ·
+[GitHub base-side workflow security](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target) ·
+[GitHub protected branch reviews](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
 
 ## The reading surface
 

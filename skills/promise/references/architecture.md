@@ -98,6 +98,7 @@ promise/                                  ← the repo root: the plugin and its 
       adopt.py                            ← write the config and the CLAUDE.md section, idempotently (§13)
       framework_section.py                ← print named `## ` sections of the resolved framework; modes read sections, not the file
       feature_agreement.py                ← compare opted-in feature words at edit, commit and CI
+      github_agreement_status.py          ← trusted default-branch refresh of feature agreement on PR heads
       adapter.py                          ← run one configured command; the caller's text is one argv element, never a shell string (§14)
       render_view.py                      ← render a read-only outcome document as local HTML or structured JSON
       render_map.py                       ← render all capabilities and optional service reports as a local HTML page

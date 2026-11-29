@@ -1,9 +1,9 @@
-# Status: agreed
 Feature: Assignment
   Giving a task to one person, so they know it is theirs.
 
   @CAP-1
   Rule: Assign a task to a teammate
+    # Status: draft
 
     @CAP-1.a
     Scenario: The new assignee is told

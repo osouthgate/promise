@@ -757,10 +757,10 @@ class ActionShell(Project):
     def action(self, docs_home: str = "docs/designs", base: str = "", lint: str = "true",
                extra_env: Optional[Dict[str, str]] = None) -> subprocess.CompletedProcess:
         text = ACTION.read_text(encoding="utf-8")
-        body = text.split("      run: |\n", 1)[1]
+        body = text.split("    - name: promise checks\n", 1)[1].split("      run: |\n", 1)[1]
         script = "\n".join(line[8:] for line in body.splitlines())
         env = dict(os.environ, DOCS_HOME=docs_home, BASE_REF=base, RUN_LINT=lint, SCRIPTS=str(SCRIPTS_DIR))
-        for key in ("GITHUB_BASE_REF", "GITHUB_ACTIONS", "GITHUB_EVENT_PATH", "RUN_TINY_CHECK"):
+        for key in ("GITHUB_BASE_REF", "GITHUB_ACTIONS", "GITHUB_EVENT_NAME", "GITHUB_EVENT_PATH", "RUN_TINY_CHECK"):
             env.pop(key, None)
         env.update(extra_env or {})
         return subprocess.run(["bash", "-c", script], cwd=str(self.root), capture_output=True,

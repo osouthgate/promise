@@ -1,0 +1,16 @@
+name: feature agreement review signal
+
+on:
+  pull_request_review:
+    types: [submitted, edited, dismissed]
+
+permissions: {}
+
+jobs:
+  signal:
+    if: vars.PROMISE_AGREEMENT_STATUS == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Wake the base-side verifier
+        run: ':'

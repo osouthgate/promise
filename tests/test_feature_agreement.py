@@ -7,10 +7,15 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "skills/promise/scripts"
+sys.path.insert(0, str(SCRIPTS))
+import feature_agreement
+import github_agreement_status
+
 FEATURE = """# Status: agreed
 Feature: Ticket lookup and assignment
 
@@ -27,6 +32,20 @@ Feature: Ticket lookup and assignment
     Scenario: Assign a ticket to a teammate
       When the owner assigns the ticket
       Then the teammate is recorded
+"""
+RULE_FEATURE = FEATURE.removeprefix("# Status: agreed\n").replace(
+    "Rule: Only an owner can assign a ticket\n",
+    "Rule: Only an owner can assign a ticket\n    # Status: agreed\n",
+)
+DRAFT_RULE = """
+  @CAP-2
+  Rule: Copy a ticket link
+    # Status: draft
+
+    @CAP-2.a
+    Scenario: Copy the link
+      When the owner copies the link
+      Then the link is on the clipboard
 """
 
 
@@ -68,10 +87,11 @@ class FeatureAgreement(unittest.TestCase):
         return self.run_command(sys.executable, SCRIPTS / "check.py", "--base", base, "--no-map")
 
     def action(self, project):
-        body = (ROOT / "action.yml").read_text(encoding="utf-8").split("      run: |\n", 1)[1]
+        action = (ROOT / "action.yml").read_text(encoding="utf-8")
+        body = action.split("    - name: promise checks\n", 1)[1].split("      run: |\n", 1)[1]
         script = project / "action-check.bash"
         script.write_text("\n".join(line[8:] for line in body.splitlines()), encoding="utf-8")
-        env = dict(os.environ, DOCS_HOME="docs/missing", BASE_REF="", GITHUB_BASE_REF="main",
+        env = dict(os.environ, DOCS_HOME="docs/missing", BASE_REF="", GITHUB_BASE_REF="main", GITHUB_EVENT_NAME="",
                    RUN_LINT="false", RUN_MAP_CHECKS="false", RUN_TINY_CHECK="false", SCRIPTS=str(SCRIPTS))
         return subprocess.run(["bash", script], cwd=project, env=env, capture_output=True, text=True)
 
@@ -234,6 +254,130 @@ class FeatureAgreement(unittest.TestCase):
         changed = self.check("main")
         self.assertEqual(changed.returncode, 1, changed.stdout + changed.stderr)
         self.assertIn("FEATURE_CHANGED", changed.stdout)
+
+    def test_migrate_legacy_and_add_a_draft_without_reopening_its_neighbour(self):
+        self.git("checkout", "-b", "work")
+        self.install_hook()
+        self.commit_feature(RULE_FEATURE + DRAFT_RULE, "move agreement to its rule and add a draft")
+        checked = self.check("main")
+        self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
+        self.assertNotIn("FEATURE_REOPENED", checked.stdout)
+        result = self.claude("Edit", file_path=self.path, old_string="Only an owner", new_string="Any user")
+        self.assertEqual(result.returncode, 2, result.stderr)
+        edit = self.claude("Edit", file_path=self.path, old_string="Copy the link", new_string="Copy the ticket link")
+        self.assertEqual(edit.returncode, 0, edit.stderr)
+
+    def test_divergent_topic_does_not_revert_base_branch_wording(self):
+        self.git("branch", "work")
+        updated = RULE_FEATURE.replace("Only an owner", "Only the original owner")
+        self.commit_feature(updated.replace("# Status: agreed", "# Status: draft"), "reopen on main")
+        self.commit_feature(updated, "re-agree on main")
+        self.git("checkout", "work")
+        self.commit_feature(FEATURE + "# Unrelated comment\n", "comment on the old branch")
+        checked = self.check("main")
+        self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
+        self.assertNotIn("FEATURE_CHANGED", checked.stdout)
+
+    def test_updating_topic_with_base_as_second_parent_preserves_review_history(self):
+        self.git("checkout", "-b", "work")
+        amended = RULE_FEATURE.replace("Only an owner", "Only the original owner")
+        self.commit_feature(amended.replace("# Status: agreed", "# Status: draft"), "open the rule")
+        self.commit_feature(amended, "agree to the reviewed words")
+        self.git("checkout", "main")
+        self.git("commit", "--allow-empty", "-m", "advance base")
+        self.git("checkout", "work")
+        self.git("merge", "--no-ff", "main", "-m", "update branch")
+        checked = self.check("main")
+        self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
+        self.assertIn("FEATURE_REAGREED", checked.stdout)
+
+    def test_exact_head_review_from_base_policy_required_for_new_rule(self):
+        policy = self.project / ".promise-reviewers"
+        policy.write_text("314 # Product owner\n", encoding="utf-8")
+        self.git("add", ".promise-reviewers")
+        self.git("commit", "-m", "authorise the product owner on base")
+        self.git("checkout", "-b", "work")
+        self.commit_feature(RULE_FEATURE + DRAFT_RULE, "propose a new rule")
+        self.commit_feature(RULE_FEATURE + DRAFT_RULE.replace("draft", "agreed"), "accept its words")
+        head = self.git("rev-parse", "HEAD").stdout.strip()
+        base = self.git("rev-parse", "main").stdout.strip()
+        pr = {"base": {"sha": base}, "head": {"sha": head}, "user": {"id": 9}, "number": 1}
+        review = {"state": "APPROVED", "commit_id": head, "body": "Promise agreement",
+                  "user": {"type": "User", "id": 314}}
+        for reviews, allowed in (
+            ([], False),
+            ([dict(review, commit_id=base)], False),
+            ([dict(review, user={"type": "User", "id": 9})], False),
+            ([dict(review, user={"type": "User", "id": 271})], False),
+            ([dict(review, user={"type": "Bot", "id": 314})], False),
+            ([dict(review, body="Looks good")], False),
+            ([review, dict(review, state="DISMISSED")], False),
+            ([review], True),
+        ):
+            with self.subTest(reviews=reviews):
+                with patch.object(feature_agreement, "github_get", side_effect=[pr, reviews]) as api:
+                    results = feature_agreement.git_results(self.project, base, ("example/repo", pr), head_only=True)
+                self.assertEqual(api.call_count, 2)
+                self.assertEqual(not any(result["stats"]["errors"] for result in results), allowed)
+                messages = "\n".join(finding["message"] for result in results for finding in result["findings"])
+                self.assertIn("Copy a ticket link", messages)
+                self.assertIn("+++ after", messages)
+
+    def test_pr_policy_edit_does_not_authorise_same_pr(self):
+        self.git("checkout", "-b", "work")
+        (self.project / ".promise-reviewers").write_text("314\n", encoding="utf-8")
+        self.git("add", ".promise-reviewers")
+        self.commit_feature(RULE_FEATURE + DRAFT_RULE, "propose policy and draft rule")
+        self.commit_feature(RULE_FEATURE + DRAFT_RULE.replace("draft", "agreed"), "agree")
+        head = self.git("rev-parse", "HEAD").stdout.strip()
+        base = self.git("rev-parse", "main").stdout.strip()
+        pr = {"base": {"sha": base}, "head": {"sha": head}, "user": {"id": 9}, "number": 1}
+        with patch.object(feature_agreement, "github_get") as api:
+            results = feature_agreement.git_results(self.project, base, ("example/repo", pr), head_only=True)
+        api.assert_not_called()
+        self.assertEqual(results[0]["findings"][0]["rule"], "FEATURE_REVIEW_REQUIRED")
+
+    def test_trusted_status_refreshes_after_approval_and_dismissal_on_same_head(self):
+        (self.project / ".promise-reviewers").write_text("314\n", encoding="utf-8")
+        self.git("add", ".promise-reviewers")
+        self.git("commit", "-m", "authorise reviewer on base")
+        self.git("checkout", "-b", "work")
+        self.commit_feature(RULE_FEATURE + DRAFT_RULE, "propose")
+        self.commit_feature(RULE_FEATURE + DRAFT_RULE.replace("draft", "agreed"), "advance agreement")
+        head = self.git("rev-parse", "HEAD").stdout.strip()
+        base = self.git("rev-parse", "main").stdout.strip()
+        self.git("update-ref", "refs/pull/1/head", head)
+        self.git("remote", "add", "origin", str(self.project))
+        self.git("checkout", "main")
+        repo = "example/repo"
+        pr = {"state": "open", "base": {"sha": base, "repo": {"full_name": repo}},
+              "head": {"sha": head}, "user": {"id": 9}, "number": 1}
+        approval = {"state": "APPROVED", "commit_id": head, "body": "Promise agreement",
+                    "user": {"type": "User", "id": 314}}
+
+        def verify(reviews):
+            def get(path):
+                if "/pulls?" in path:
+                    return [pr]
+                return reviews if "/reviews?" in path else pr
+
+            with patch.object(feature_agreement, "github_get", side_effect=get), \
+                 patch.object(feature_agreement, "github_request") as status, \
+                 patch.dict(os.environ, GITHUB_SERVER_URL="https://github.com", GITHUB_RUN_ID="42"), \
+                 patch("builtins.print"):
+                result = github_agreement_status.refresh(self.project, repo, "main")
+            return result, [(call.args[0], call.args[1]["state"], call.args[1]["context"])
+                            for call in status.call_args_list]
+
+        for reviews, expected in (([], "failure"), ([approval], "success"),
+                                  ([dict(approval, state="DISMISSED")], "failure")):
+            with self.subTest(expected=expected):
+                result, statuses = verify(reviews)
+                endpoint = f"/repos/{repo}/statuses/{head}"
+                self.assertEqual(result, int(expected != "success"))
+                self.assertEqual(statuses, [(endpoint, "pending", github_agreement_status.CONTEXT),
+                                            (endpoint, expected, github_agreement_status.CONTEXT)])
+                self.assertEqual(self.git("rev-parse", "HEAD").stdout.strip(), base)
 
 
 if __name__ == "__main__":

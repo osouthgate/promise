@@ -9,10 +9,6 @@
         "test": "assignment_tests.AssignmentTest.test_ben_sees_a_task_assigned_by_ana",
         "watchedOn": "2026-11-29",
         "mutationsKilled": 2,
-        "artifacts": {
-          "assignment.py": "89df2b3f06fbf5a8",
-          "assignment_tests.py": "1da0c9de288bd71c"
-        },
         "witnesses": [
           {
             "mutation": "c8299fc0913d8cdf",
@@ -35,10 +31,6 @@
         "test": "assignment_tests.AssignmentTest.test_ana_is_told_why_an_outsider_cannot_be_assigned",
         "watchedOn": "2026-11-29",
         "mutationsKilled": 2,
-        "artifacts": {
-          "assignment.py": "89df2b3f06fbf5a8",
-          "assignment_tests.py": "1da0c9de288bd71c"
-        },
         "witnesses": [
           {
             "mutation": "976bf00b1136f0bc",

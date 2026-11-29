@@ -22,6 +22,13 @@ jobs:
           python-version: "3.12"
       - name: Run the promise test suite
         run: python3 -m unittest discover -s tests -v
+      - name: Replay the checked-in assignment evidence
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          args=(--cwd examples/feature-tree/pilot --no-map --map-checks)
+          if [ -n "$BASE_SHA" ]; then args+=(--base "$BASE_SHA"); fi
+          python3 skills/promise/scripts/check.py "${args[@]}"
 
   mod:
     # hooks/decisions-pane.js: the manifest and module as Claude Code reads them, and the
@@ -42,3 +49,9 @@ jobs:
         run: claude plugin validate --strict .claude-plugin/plugin.json
       - name: Run the mod's tests
         run: claude plugin test
+      - name: Install the Vitest witness runner
+        run: npm install --prefix "$RUNNER_TEMP/promise-vitest" --no-audit --no-fund vitest@4.1.9
+      - name: Exercise the native Vitest reporter
+        run: |
+          PROMISE_TEST_VITEST="$RUNNER_TEMP/promise-vitest/node_modules/.bin/vitest" \
+            python3 -m unittest discover -s tests -p test_assignment_pilot.py -k native_vitest -v
