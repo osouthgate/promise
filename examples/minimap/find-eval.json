@@ -1,5 +1,5 @@
 {
-  "$comment": "Real work-item titles (pull requests and issues) linked to the one row each is about, in the engineer's words, not the map's. Never put a row's asks here: that tests the map against its own memory. `python3 capability_find.py --eval` scores find against it.",
+  "$comment": "Real work-item titles (pull requests and issues) linked to the one row each is about, in the engineer's words, not the map's. Never put a row's asks here: that tests the map against its own memory. `python3 ../../skills/promise/templates/starter-map/capability_find.py --map map.json --eval` scores find against it.",
   "cases": [
     {
       "text": "fix(notify): muted channel still sends a push",

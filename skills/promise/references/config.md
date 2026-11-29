@@ -75,10 +75,11 @@ all three `commands` keys (an undetected one as `null`, so the pinning is visibl
 Present only when the project keeps a machine-checked register of promises — its
 own, or one started from the skill's starter. The starter is
 `templates/starter-map/` (an empty `map.json`, its stdlib reader
-`capability_find.py`, and a `recipe.md`); `scripts/start_map.py` copies it into the
-project (`docs/capabilities` unless `--dest` says otherwise) and writes this object
-for it. It refuses a config that already has a `map` object, writes nothing on
-`--dry-run` or a refusal, and after it the three files are the project's own.
+`capability_find.py`, and a `recipe.md`); `scripts/start_map.py` installs it and
+the reader's `lookup_preview.py` helper into the project (`docs/capabilities`
+unless `--dest` says otherwise) and writes this object for it. It refuses a
+config that already has a `map` object, writes nothing on
+`--dry-run` or a refusal, and after it the installed files are the project's own.
 `arm` offers it when the first doc is agreed; `adopt` offers it when an agreed doc
 already exists (`outcome-framework.md` § Lifecycle, F9). `examples/minimap/` at the
 plugin root runs the same reader over three example rows, so `arm`, `adapter.py`

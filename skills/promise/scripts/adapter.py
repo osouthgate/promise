@@ -119,9 +119,7 @@ if _SCRIPTS_DIR not in sys.path:
 
 import orient  # noqa: E402  (sibling-script import; see path insert above)
 
-_STARTER_DIR = os.path.join(os.path.dirname(_SCRIPTS_DIR), "templates", "starter-map")
-sys.path.insert(0, _STARTER_DIR)
-from capability_find import search_page  # noqa: E402 (same preview as a newly installed reader)
+import lookup_preview  # noqa: E402
 
 VERIFY_COMMAND_ORDER = ("typeCheck", "test", "lint")
 
@@ -269,12 +267,12 @@ def run_single_map_command(
             hits = None  # Projects can provide a plain-text reader.
         if isinstance(hits, list) and all(isinstance(hit, dict) and isinstance(hit.get("id"), str)
                                           for hit in hits):
-            result["stdout"] = search_page(hits) + "\n"
+            result["stdout"] = lookup_preview.search_page(hits) + "\n"
     if (optional_args and extra_args and result["exit"] == 2
             and "unrecognized arguments" in result["stderr"] and extra_args[0] in result["stderr"]):
         # a reader from before 1.25: its counter id, never a refusal mid-arm
         note = (f"adapter.py: map.{key} takes no {extra_args[0]}, so {op_label} gives its own id; "
-                "copy templates/starter-map/capability_find.py over the reader to take ids from the item\n")
+                "update the reader and its lookup_preview.py helper from the skill to take ids from the item\n")
         result = run_argv(base, cwd, op_label)
         result["stderr"] = note + result["stderr"]
     emit_single(result, as_json)

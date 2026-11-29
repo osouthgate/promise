@@ -3,13 +3,13 @@
 This is the file `map.recipe` points at. The promise modes read it for the
 mechanics of this project's map and never restate them: which files a row
 touches, what lockstep means here, what a citation looks like, and which lane a
-`Then` lands in. The map is `map.json`; its only reader is `capability_find.py`.
+`Then` lands in. The map is `map.json`; its reader is the [starter reader](../../skills/promise/templates/starter-map/capability_find.py).
 
 ## What a row is
 
 One row is one user story plus one to five Given/When/Then scenarios, four
-evidence arrays, and a verdict. Ids are `CAP-<n>`, append-only; `python3
-capability_find.py --next-id` prints the next one. A scenario that came from an
+evidence arrays, and a verdict. Ids are `CAP-<n>`, append-only. The reader's
+`--next-id` flag prints the next one. A scenario that came from an
 outcome doc keeps the doc's `AT-n` id in its `at` field as an alias, so the doc's
 §0 tags and the map agree without either copying the other.
 
@@ -40,14 +40,14 @@ commit:
 
 1. The outcome doc's §6 row exists and its `Then` is final — the map copies the
    `Then` text verbatim, so `bridge_validate.py` can find it again later.
-2. `python3 capability_find.py --next-id --from issue:<n>` for the id (`CAP-i<n>a`, then
+2. `python3 ../../skills/promise/templates/starter-map/capability_find.py --map map.json --next-id --from issue:<n>` for the id (`CAP-i<n>a`, then
    `CAP-i<n>b`), from the issue the work comes from; no other branch can take it. This
    example's rows are older, in the `CAP-<n>` counter form. Never reuse a deleted id.
 3. Append the row to `map.json` with every scenario, all four evidence arrays
    (empty when nothing is cited yet) and `"verdict": "not-built"`.
 4. Write the id into the doc's `Row` column for every §6 line the row covers, and
    add the snapshot line under the table.
-5. `python3 capability_find.py --check`, then `bridge_validate.py` on the doc.
+5. `python3 ../../skills/promise/templates/starter-map/capability_find.py --map map.json --check`, then `bridge_validate.py` on the doc.
 
 Nothing lands out of order, and step 5 reads both directions: a row whose `doc`
 names a file with no §6 line citing it fails `--check`, and a `Row` cell citing an
@@ -83,7 +83,7 @@ in the map and the verdict does not move (CAP-3 shows this).
 Run, in order, before calling anything done:
 
 ```
-python3 capability_find.py --check
+python3 ../../skills/promise/templates/starter-map/capability_find.py --map map.json --check
 python3 ../../skills/promise/scripts/bridge_validate.py docs/designs/channel-muting.md
 ```
 
@@ -91,7 +91,7 @@ python3 ../../skills/promise/scripts/bridge_validate.py docs/designs/channel-mut
 
 Code landed and a test now proves a scenario:
 
-1. Find the row (`python3 capability_find.py "<words from the story>"`) and the
+1. Find the row (`python3 ../../skills/promise/templates/starter-map/capability_find.py --map map.json "<words from the story>"`) and the
    scenario the test asserts on.
 2. Cite the test in the array the scenario's `altitude` picks — never in the
    array the test was convenient to write for.
@@ -99,4 +99,4 @@ Code landed and a test now proves a scenario:
    at its own altitude and each citation has been watched to fail under a
    mutation of the production behaviour. One scenario short, or one citation at
    a lower altitude, is `under-proven`.
-4. `python3 capability_find.py --check`.
+4. `python3 ../../skills/promise/templates/starter-map/capability_find.py --map map.json --check`.

@@ -16,6 +16,8 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -31,7 +33,7 @@ START_MAP = SCRIPTS_DIR / "start_map.py"
 ADOPT = SCRIPTS_DIR / "adopt.py"
 ORIENT = SCRIPTS_DIR / "orient.py"
 TEMPLATE_DIR = SKILL_DIR / "templates" / "starter-map"
-MINIMAP_READER = PROMISE_DIR / "examples" / "minimap" / "capability_find.py"
+MINIMAP = PROMISE_DIR / "examples" / "minimap"
 
 
 def run(script: Path, *args: str, cwd: Optional[Path] = None) -> subprocess.CompletedProcess:
@@ -134,7 +136,8 @@ class StartMapTests(unittest.TestCase):
         result = json.loads(proc.stdout)
         self.assertEqual(
             result["filesWritten"],
-            ["docs/capabilities/map.json", "docs/capabilities/capability_find.py", "docs/capabilities/recipe.md"],
+            ["docs/capabilities/map.json", "docs/capabilities/capability_find.py", "docs/capabilities/recipe.md",
+             "docs/capabilities/lookup_preview.py"],
         )
 
         config = self.config()
@@ -152,6 +155,22 @@ class StartMapTests(unittest.TestCase):
         recipe = (self.project / "docs" / "capabilities" / "recipe.md").read_text(encoding="utf-8")
         self.assertNotIn("{dir}", recipe)
         self.assertIn("python3 docs/capabilities/capability_find.py --check", recipe)
+
+    def test_installed_reader_searches_with_no_plugin_import_path(self) -> None:
+        self.adopt()
+        proc = run(START_MAP, "--cwd", str(self.project))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        installed = self.project / "docs" / "capabilities"
+        self.assertEqual((installed / "lookup_preview.py").read_bytes(),
+                         (SCRIPTS_DIR / "lookup_preview.py").read_bytes())
+        map_path = installed / "map.json"
+        map_path.write_text(json.dumps({"version": 1, "rows": [
+            {"id": "CAP-1", "title": "Mute a channel"},
+        ]}), encoding="utf-8")
+        proc = subprocess.run([sys.executable, "-I", str(installed / "capability_find.py"), "mute"],
+                              cwd=self.project, capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual([hit["id"] for hit in json.loads(proc.stdout)], ["CAP-1"])
 
     def test_doc_citations_resolve_from_the_project_root(self) -> None:
         """A row's doc is its project-relative path, although the map sits
@@ -514,13 +533,37 @@ class StarterReaderFieldTests(unittest.TestCase):
 
 
 class StarterTemplateTests(unittest.TestCase):
-    def test_minimap_runs_the_reader_the_starter_ships(self) -> None:
-        self.assertEqual(
-            MINIMAP_READER.read_bytes(),
-            (TEMPLATE_DIR / "capability_find.py").read_bytes(),
-            "examples/minimap/capability_find.py must be a byte-for-byte copy of "
-            "templates/starter-map/capability_find.py; change the template, then copy it",
-        )
+    def test_minimap_commands_use_the_starter_reader_and_the_example_map(self) -> None:
+        config = json.loads((MINIMAP / "promise.config.json").read_text(encoding="utf-8"))["map"]
+        commands = [config[key] for key in ("find", "row", "nextId", "learn", "refsSync", "code")]
+        for command in commands + config["checks"]:
+            with self.subTest(command=command):
+                argv = shlex.split(command)
+                self.assertEqual((MINIMAP / argv[1]).resolve(), TEMPLATE_DIR / "capability_find.py")
+                map_arg = argv.index("--map") + 1
+                self.assertEqual((MINIMAP / argv[map_arg]).resolve(), MINIMAP / "map.json")
+
+    def test_adapter_formats_search_without_a_template_directory(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            scripts = project / "scripts"
+            shutil.copytree(SCRIPTS_DIR, scripts)
+            config = json.loads((MINIMAP / "promise.config.json").read_text(encoding="utf-8"))
+            config["map"]["find"] = shlex.join([sys.executable, "external_reader.py"])
+            (project / "promise.config.json").write_text(json.dumps(config), encoding="utf-8")
+            reader = project / "external_reader.py"
+            reader.write_text(
+                f"print({json.dumps([{'id': 'CAP-1', 'story': 'Mute a channel', 'scenarios': []}])!r})\n",
+                encoding="utf-8",
+            )
+            proc = subprocess.run(
+                [sys.executable, "-I", str(scripts / "adapter.py"), "find", "mute"],
+                cwd=project, capture_output=True, text=True,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            hits = json.loads(proc.stdout)
+            self.assertEqual([hit["id"] for hit in hits], ["CAP-1"])
+            self.assertNotIn("scenarios", hits[0])
 
     def test_template_placeholders_are_the_ones_start_map_fills(self) -> None:
         self.assertIn("{docRoot}", (TEMPLATE_DIR / "map.json").read_text(encoding="utf-8"))

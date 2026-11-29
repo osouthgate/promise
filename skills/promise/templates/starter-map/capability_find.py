@@ -29,7 +29,7 @@ and `map.checks` in its promise config. The promise skill ships this file as
 `templates/starter-map/capability_find.py`, and `scripts/start_map.py` copies
 it into a project; after that it is the project's own file. The skill only
 calls it, with the query or the row id appended as exactly one argv
-element. Python 3 stdlib only. `examples/minimap/` runs the same file.
+element. Python 3 stdlib only. `examples/minimap/` delegates to this reader.
 
 A query is ranked with BM25 over each row's text: its optional `title`, the
 story, its feature's name, aliases, surfaces and scenario cells. Stopwords never
@@ -148,6 +148,15 @@ import sys
 from typing import Any, Dict, List, Optional, Tuple
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+# The installed reader carries its own helper. The template uses the skill's.
+_PREVIEW_DIR = HERE
+if not os.path.isfile(os.path.join(HERE, "lookup_preview.py")):
+    _PREVIEW_DIR = os.path.join(os.path.dirname(os.path.dirname(HERE)), "scripts")
+if _PREVIEW_DIR not in sys.path:
+    sys.path.insert(0, _PREVIEW_DIR)
+
+from lookup_preview import search_page  # noqa: E402
+
 DEFAULT_MAP = os.path.join(HERE, "map.json")
 DEFAULT_FIXTURE = "find-eval.json"
 
@@ -375,38 +384,6 @@ def find(rows: List[Dict[str, Any]], query: str,
         ranked.append((tier, -score, position, row, round(score, 3), reason.rstrip("; ")))
     ranked.sort(key=lambda item: item[:3])
     return [dict(row, score=score, why=why) for _n, _s, _p, row, score, why in ranked]
-
-
-def search_page(ranked: List[Dict[str, Any]]) -> str:
-    """One JSON array of previews. Keep the id intact so row expansion works."""
-    lines = []
-    for row in ranked[:5]:
-        hit = {key: row.get(key) for key in ("id", "title", "subfeature", "verdict", "score", "why")}
-        title = str(hit["title"] or row.get("story") or "")
-        why = str(hit["why"] or "")
-        # Share the remaining byte budget between the remaining candidates. Limit
-        # descriptive text first. An unusually long locator must never be clipped.
-        remaining = min(5, len(ranked)) - len(lines)
-        space = 2000 - 4 - sum(len(line) + 2 for line in lines)
-        available = space // remaining - 2
-        for width in (160, 100, 64, 32, 16, 0):
-            hit["title"] = title if len(title) <= width else title[:width] + "…"
-            hit["why"] = why if len(why) <= width else why[:width] + "…"
-            line = json.dumps(hit, separators=(",", ":"))
-            if len(line) <= available:
-                lines.append(line)
-                break
-        else:
-            # A very long feature id is still available through --row.
-            hit["subfeature"] = None
-            line = json.dumps(hit, separators=(",", ":"))
-            if len(line) <= space - 2:
-                lines.append(line)
-            else:
-                print("find: remaining identifiers exceed the search preview budget; narrow the query",
-                      file=sys.stderr)
-                break
-    return "[" + ",\n".join(lines) + "]"
 
 
 def next_id(rows: List[Dict[str, Any]], taken: Optional[Dict[int, str]] = None) -> str:

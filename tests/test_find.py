@@ -16,9 +16,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[1]
-READER = REPO / "skills" / "promise" / "templates" / "starter-map" / "capability_find.py"
-MINIMAP = REPO / "examples" / "minimap"
+from minimap_fixture import MINIMAP, READER, REPO, install_reader, write_config
+
 # The example map as it stood with three rows: a fixture for find, learn and refs, whose
 # ranks and misses these tests pin; the example itself may change shape.
 THREE_ROWS = Path(__file__).resolve().parent / "fixtures" / "find" / "three-rows"
@@ -26,6 +25,12 @@ THREE_ROWS = Path(__file__).resolve().parent / "fixtures" / "find" / "three-rows
 
 def run(*args: str, cwd: Path = REPO) -> subprocess.CompletedProcess:
     return subprocess.run([sys.executable, str(READER), *args], capture_output=True, text=True, cwd=str(cwd))
+
+
+def copy_minimap_config(project: Path) -> None:
+    (project / "recipe.md").write_bytes((MINIMAP / "recipe.md").read_bytes())
+    install_reader(project)
+    write_config(project)
 
 
 def old_find(rows, query):
@@ -160,8 +165,7 @@ class Eval(unittest.TestCase):
             self.assertEqual((result["cases"], result["leftOutAsAsks"]), (1, 1))
 
     def test_the_minimap_passes_its_own_check(self) -> None:
-        proc = subprocess.run([sys.executable, "capability_find.py", "--check"], capture_output=True, text=True,
-                              cwd=str(MINIMAP))
+        proc = run("--map", "map.json", "--check", cwd=MINIMAP)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertNotIn("warning", proc.stderr)
 
@@ -301,8 +305,7 @@ class Learn(unittest.TestCase):
         adapter = REPO / "skills" / "promise" / "scripts" / "adapter.py"
         project = self.dir / "project"
         project.mkdir()
-        for name in ("capability_find.py", "recipe.md", "promise.config.json"):
-            (project / name).write_bytes((MINIMAP / name).read_bytes())
+        copy_minimap_config(project)
         rows = json.loads((THREE_ROWS / "map.json").read_text(encoding="utf-8"))["rows"]
         for r in rows:
             r["doc"] = None
@@ -432,8 +435,7 @@ class Refs(unittest.TestCase):
         adapter = REPO / "skills" / "promise" / "scripts" / "adapter.py"
         project = self.dir / "project"
         project.mkdir()
-        for name in ("capability_find.py", "recipe.md", "promise.config.json"):
-            (project / name).write_bytes((MINIMAP / name).read_bytes())
+        copy_minimap_config(project)
         (project / "map.json").write_bytes(self.map.read_bytes())
         f = self.dir / "pulls.json"
         f.write_text(json.dumps([self.PULL]), encoding="utf-8")
@@ -500,8 +502,7 @@ class Code(unittest.TestCase):
 
     def test_adapter_code_checks_the_row_id(self) -> None:
         adapter = REPO / "skills" / "promise" / "scripts" / "adapter.py"
-        for name in ("capability_find.py", "recipe.md", "promise.config.json"):
-            (self.root / name).write_bytes((MINIMAP / name).read_bytes())
+        copy_minimap_config(self.root)
         proc = subprocess.run([sys.executable, str(adapter), "--cwd", str(self.root), "--json", "code", "CAP-1"],
                               capture_output=True, text=True)
         self.assertEqual(proc.returncode, 0, proc.stderr)

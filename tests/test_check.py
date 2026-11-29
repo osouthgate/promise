@@ -26,6 +26,8 @@ import unittest
 from pathlib import Path
 from typing import Any, Dict, Optional
 
+from minimap_fixture import copy_minimap, install_reader
+
 TESTS_DIR = Path(__file__).resolve().parent
 REPO = TESTS_DIR.parent
 SCRIPTS_DIR = REPO / "skills" / "promise" / "scripts"
@@ -456,18 +458,15 @@ class SupersedesStillThere(Project):
                 shutil.copy(CONFORMING, self.docs / "conforming.md")
 
 
-STARTER_READER = REPO / "skills" / "promise" / "templates" / "starter-map" / "capability_find.py"
-
-
 class ChecksStep(Project):
     """map.checks -- the project's own checks of its map, such as the
     starter reader's --check -- run through adapter.py as part of the gate."""
 
     def setUp(self) -> None:
         super().setUp()
-        reader = self.root / "docs" / "capabilities" / "capability_find.py"
-        reader.parent.mkdir(parents=True)
-        shutil.copy(STARTER_READER, reader)
+        reader_dir = self.root / "docs" / "capabilities"
+        reader_dir.mkdir(parents=True)
+        install_reader(reader_dir)
         self.python = shlex.quote(sys.executable)
 
     def configure(self, checks: Any) -> None:
@@ -524,18 +523,9 @@ class GateStep(Project):
     typed shipped with no Red gate line over rows that are not built, used
     to pass the lint and check.py."""
 
-    MINIMAP = REPO / "examples" / "minimap"
-
     def setUp(self) -> None:
         super().setUp()
-        shutil.copytree(self.MINIMAP, self.root, dirs_exist_ok=True)
-        config_path = self.root / "promise.config.json"
-        config = json.loads(config_path.read_text(encoding="utf-8"))
-        exe = shlex.quote(sys.executable)
-        for key in ("find", "row", "nextId"):
-            config["map"][key] = config["map"][key].replace("python3 ", exe + " ", 1)
-        config["map"]["checks"] = [c.replace("python3 ", exe + " ", 1) for c in config["map"]["checks"]]
-        config_path.write_text(json.dumps(config), encoding="utf-8")
+        copy_minimap(self.root)
         self.doc = self.docs / "channel-muting.md"
         text = self.doc.read_text(encoding="utf-8")
         self.doc.write_text(text.replace("Status: agreed\n", "Status: " + "shipped\n", 1), encoding="utf-8")
@@ -791,11 +781,7 @@ class ActionShell(Project):
         self.assertIn("promise check: map: skipped (--no-map)", result.stdout)
 
     def test_the_action_fails_a_shipped_doc_that_skipped_the_red_gate(self) -> None:
-        shutil.copytree(GateStep.MINIMAP, self.root, dirs_exist_ok=True)
-        config_path = self.root / "promise.config.json"
-        config = json.loads(config_path.read_text(encoding="utf-8"))
-        config["map"]["row"] = config["map"]["row"].replace("python3 ", shlex.quote(sys.executable) + " ", 1)
-        config_path.write_text(json.dumps(config), encoding="utf-8")
+        copy_minimap(self.root)
         doc = self.docs / "channel-muting.md"
         doc.write_text(doc.read_text(encoding="utf-8").replace("Status: agreed\n", "Status: " + "shipped\n", 1),
                        encoding="utf-8")
