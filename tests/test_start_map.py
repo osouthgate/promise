@@ -565,6 +565,29 @@ class StarterTemplateTests(unittest.TestCase):
             self.assertEqual([hit["id"] for hit in hits], ["CAP-1"])
             self.assertNotIn("scenarios", hits[0])
 
+    def test_search_keeps_useful_text_when_subfeature_ids_are_too_long(self) -> None:
+        rows = [
+            {
+                "id": f"CAP-{index}",
+                "title": "Mute a channel " + "🔔" * 80,
+                "subfeature": "broadcast." + "x" * 450,
+            }
+            for index in range(1, 6)
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            map_path = Path(tmp) / "map.json"
+            map_path.write_text(json.dumps({"version": 1, "rows": rows}), encoding="utf-8")
+            proc = run(TEMPLATE_DIR / "capability_find.py", "--map", str(map_path), "mute")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertLessEqual(len(proc.stdout.replace("\n", "\r\n").encode("utf-8")), 2000)
+        hits = json.loads(proc.stdout)
+        self.assertEqual([hit["id"] for hit in hits], [row["id"] for row in rows])
+        self.assertTrue(any(hit["subfeature"] is None for hit in hits))
+        for hit, row in zip(hits, rows):
+            self.assertIn(hit["subfeature"], (None, row["subfeature"]))
+            self.assertTrue(hit["title"].startswith("Mute a channel"), hit)
+            self.assertIn("mute", hit["why"])
+
     def test_template_placeholders_are_the_ones_start_map_fills(self) -> None:
         self.assertIn("{docRoot}", (TEMPLATE_DIR / "map.json").read_text(encoding="utf-8"))
         self.assertIn("{dir}", (TEMPLATE_DIR / "recipe.md").read_text(encoding="utf-8"))

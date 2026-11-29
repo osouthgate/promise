@@ -4,36 +4,48 @@ from __future__ import annotations
 
 import json
 import sys
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
+
+
+MAX_HITS = 5
+MAX_BYTES = 2000
+
+
+def _fit_preview(hit: Dict[str, Any], available: int, *, minimum_width: int = 0) -> Optional[str]:
+    title, why = hit["title"], hit["why"]
+    for width in (160, 100, 64, 32, 24, 20, 16, 0):
+        if width < minimum_width:
+            break
+        preview = dict(hit,
+                       title=title if len(title) <= width else title[:width] + "…",
+                       why=why if len(why) <= width else why[:width] + "…")
+        # JSON escapes non-ASCII text so counting characters also counts UTF-8 bytes.
+        line = json.dumps(preview, ensure_ascii=True, separators=(",", ":"))
+        if len(line) <= available:
+            return line
+    return None
 
 
 def search_page(ranked: List[Dict[str, Any]]) -> str:
     """One JSON array of previews. Keep the id intact so row expansion works."""
+    candidates = ranked[:MAX_HITS]
     lines = []
-    for row in ranked[:5]:
+    # Reserve the CLI's trailing newline and allow each newline to become CRLF.
+    space = MAX_BYTES - len(candidates) - 1
+    for index, row in enumerate(candidates):
         hit = {key: row.get(key) for key in ("id", "title", "subfeature", "verdict", "score", "why")}
-        title = str(hit["title"] or row.get("story") or "")
-        why = str(hit["why"] or "")
-        # Share the remaining byte budget between the remaining candidates. Limit
-        # descriptive text first. An unusually long locator must never be clipped.
-        remaining = min(5, len(ranked)) - len(lines)
-        space = 2000 - 4 - sum(len(line) + 2 for line in lines)
-        available = space // remaining - 2
-        for width in (160, 100, 64, 32, 16, 0):
-            hit["title"] = title if len(title) <= width else title[:width] + "…"
-            hit["why"] = why if len(why) <= width else why[:width] + "…"
-            line = json.dumps(hit, separators=(",", ":"))
-            if len(line) <= available:
-                lines.append(line)
-                break
-        else:
-            # A very long feature id is still available through --row.
+        hit["title"] = str(hit["title"] or row.get("story") or "")
+        hit["why"] = str(hit["why"] or "")
+        available = space // (len(candidates) - index) - 2
+        line = _fit_preview(hit, available, minimum_width=16)
+        if line is None:
+            # Omit long subfeature IDs whole. The row still carries that locator.
             hit["subfeature"] = None
-            line = json.dumps(hit, separators=(",", ":"))
-            if len(line) <= space - 2:
-                lines.append(line)
-            else:
-                print("find: remaining identifiers exceed the search preview budget; narrow the query",
-                      file=sys.stderr)
-                break
+            line = _fit_preview(hit, available) or _fit_preview(hit, space - 2)
+        if line is None:
+            print("find: remaining identifiers exceed the search preview budget; narrow the query",
+                  file=sys.stderr)
+            break
+        lines.append(line)
+        space -= len(line) + 2
     return "[" + ",\n".join(lines) + "]"
