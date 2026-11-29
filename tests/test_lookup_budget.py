@@ -1,6 +1,8 @@
 """Exercise the agent's default lookup path with a product-sized register."""
 
+import ast
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -9,6 +11,53 @@ import unittest
 
 
 class OutcomeSearchBudgetTests(unittest.TestCase):
+    def search(self, docs, *args, encoding="utf-8"):
+        script = ROOT / "skills/promise/scripts/outcome_rows.py"
+        return subprocess.run(
+            [sys.executable, script, "--search", "digest", "--dir", docs, *args],
+            capture_output=True,
+            check=True,
+            env={**os.environ, "PYTHONIOENCODING": encoding},
+        )
+
+    def test_document_paths_round_trip_when_stdout_cannot_encode_them(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            docs = Path(tmp)
+            paths = [(docs / "café.md", "ascii")]
+            if os.name == "posix" and "\udcff" in os.fsdecode(b"\xff"):
+                paths.append((docs / os.fsdecode(b"bad-\xff.md"), "utf-8"))
+            for path, encoding in paths:
+                with self.subTest(path=repr(path), encoding=encoding):
+                    path.write_text("## 0. TLDR\n\n**Rules:**\n- Daily digest. → AT-1\n", encoding="utf-8")
+                    data = self.search(docs, "--json", encoding=encoding)
+                    self.assertEqual(json.loads(data.stdout)[0]["doc"], str(path))
+                    human = self.search(docs, encoding=encoding).stdout.decode(encoding)
+                    quoted_path = human.split(" rule 1 ", 1)[0]
+                    self.assertEqual(ast.literal_eval(quoted_path), str(path))
+                    path.unlink()
+
+    def test_search_measures_stdout_encoding(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            docs = Path(tmp)
+            for index in range(5):
+                (docs / f"{index}.md").write_text(
+                    "## 0. TLDR\n\n**Rules:**\n- Daily digest " + "a" * 1200 + ". → AT-1\n",
+                    encoding="utf-8",
+                )
+            data = self.search(docs, "--json", encoding="utf-16")
+            self.assertLess(len(data.stdout), 2000)
+            self.assertEqual(len(json.loads(data.stdout)), 5)
+
+    @unittest.skipUnless(os.name == "posix", "requires paths longer than Windows MAX_PATH")
+    def test_reports_a_match_with_a_locator_longer_than_the_budget(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            docs = Path(tmp).joinpath(*(["d" * 200] * 10))
+            docs.mkdir(parents=True)
+            (docs / "digest.md").write_text("## 0. TLDR\n\n**Rules:**\n- Daily digest. → AT-1\n", encoding="utf-8")
+            data = self.search(docs, "--json")
+            self.assertEqual(json.loads(data.stdout), [])
+            self.assertIn(b"omitted 1 ranked search match", data.stderr)
+
     def test_inline_and_file_search_bound_ranked_unicode_results(self):
         script = Path(__file__).resolve().parents[1] / "skills/promise/scripts/outcome_rows.py"
         with tempfile.TemporaryDirectory() as tmp:

@@ -24,7 +24,9 @@ the same depth lint_outcome.py walks in directory mode. A ``--dir`` that
 does not exist or is not a directory is a refusal (exit 2), never a
 silent "no matches".
 Both search forms show at most five ranked matches in under 2,000 bytes,
-shortening the match text when needed.
+shortening the match text when needed. Human output uses a quoted, escaped
+path for filenames with nonprintable characters or characters the console
+encoding cannot represent.
 
 Exit 0 on success; 2 on a usage error, an unreadable doc (missing, or not
 UTF-8), or a doc whose ``**Scenarios:**`` line cannot be rewritten.
@@ -312,35 +314,46 @@ def read_search_file(path: str) -> Tuple[Optional[str], Optional[str]]:
     return text.rstrip("\r\n"), None
 
 
-def format_search_human(results: List[Dict[str, Any]]) -> str:
+def format_search_human(results: List[Dict[str, Any]], encoding: str) -> str:
     if not results:
         return "no matches"
     out = []
     for r in results:
         label = r["id"] if r["kind"] == "row" else f"rule {r['id']}"
-        out.append(f"{r['doc']} {label} {r['score']:.2f} {r['text'][:HUMAN_PREVIEW_LIMIT]}")
+        path = r["doc"]
+        try:
+            path.encode(encoding)
+        except UnicodeEncodeError:
+            path = ascii(path)
+        if not path.isprintable():
+            path = ascii(path)
+        out.append(f"{path} {label} {r['score']:.2f} {r['text'][:HUMAN_PREVIEW_LIMIT]}")
     return "\n".join(out)
 
 
-def format_search(results: List[Dict[str, Any]], as_json: bool) -> str:
-    """Fit ranked previews within the output budget, including the newline."""
+def format_search(
+    results: List[Dict[str, Any]], as_json: bool, encoding: str
+) -> Tuple[str, int]:
+    """Return bounded output and the number of matches too large to identify."""
     def render(text_limit: int) -> str:
         previews = [{**result, "text": result["text"][:text_limit]} for result in results]
         if as_json:
-            return json.dumps(previews, ensure_ascii=False, separators=(",", ":"))
-        return format_search_human(previews)
+            return json.dumps(previews, ensure_ascii=True, separators=(",", ":"))
+        return format_search_human(previews, encoding)
 
     def fits(output: str) -> bool:
-        return len(output.encode("utf-8", errors="replace")) + 1 < SEARCH_OUTPUT_BUDGET
+        wire_text = (output + "\n").replace("\n", os.linesep)
+        return len(wire_text.encode(encoding, errors="replace")) < SEARCH_OUTPUT_BUDGET
 
     text_limit = max((len(result["text"]) for result in results), default=0)
     text_limit = min(text_limit, SEARCH_OUTPUT_BUDGET if as_json else HUMAN_PREVIEW_LIMIT)
     output = render(text_limit)
     if fits(output):
-        return output
+        return output, 0
 
     # Preserve exact paths and IDs for follow-up reads. Drop the lowest ranks
     # only if their identifying fields do not fit even with empty previews.
+    ranked_count = len(results)
     output = render(0)
     while not fits(output):
         results = results[:-1]
@@ -357,7 +370,7 @@ def format_search(results: List[Dict[str, Any]], as_json: bool) -> str:
             low = middle + 1
         else:
             high = middle - 1
-    return output
+    return output, ranked_count - len(results)
 
 
 def format_human(data: Dict[str, Any]) -> str:
@@ -475,7 +488,14 @@ def main(argv: Optional[List[str]] = None) -> int:
             print(f"outcome_rows.py: --dir is not a directory: {args.dir}", file=sys.stderr)
             return 2
         results = score_candidates(query, args.dir)
-        print(format_search(results, args.json))
+        output, omitted = format_search(results, args.json, sys.stdout.encoding or "utf-8")
+        print(output)
+        if omitted:
+            print(
+                f"outcome_rows.py: omitted {omitted} ranked search match(es) because "
+                "identifying fields would exceed the output budget",
+                file=sys.stderr,
+            )
         return 0
 
     if args.path is None:
