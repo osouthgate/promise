@@ -298,6 +298,57 @@ class AssignmentPilotTest(unittest.TestCase):
         self.assertEqual(check.returncode, 1)
         self.assertIn("trusted git baseline unavailable", check.stderr)
 
+    def test_first_opt_in_of_existing_feature_uses_the_trusted_manifest(self):
+        path = self.root / "map.json"
+        current = path.read_text(encoding="utf-8")
+        legacy = json.loads(current)
+        del legacy["scenarioEvidence"]
+        ledger = self.evidence.read_bytes()
+        path.write_text(json.dumps(legacy), encoding="utf-8")
+        self.git("rm", self.evidence.name)
+        self.git("add", "map.json")
+        self.commit("Feature tree exists before opting into scenario evidence")
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        path.write_text(current, encoding="utf-8")
+        self.evidence.write_bytes(ledger)
+        self.assertIn("Evidence check: active scenario watches passed", self.result("--check"))
+
+    def test_draft_in_same_feature_can_owe_proof_while_agreed_rule_replays(self):
+        self.edit(FEATURE, "and Ana is told why", """and Ana is told why
+
+  @CAP-3
+  Rule: Assign a due date
+    # Status: draft
+
+    @CAP-3.a
+    Scenario: An upcoming due date
+      # Altitude: perception
+      Given Ben owns a task
+      When he adds a due date
+      Then Ben sees the date""")
+        row = json.loads(self.result("--row", "CAP-3"))
+        self.assertEqual(row["verdict"], "draft")
+        self.assertIn("proof owed", row["scenarios"][0]["why"])
+        self.assertIn("proof owed", self.result("--page", "tasks.assignment"))
+        self.assertIn("Promise verdict: proven", self.result("--check"))
+        ledger = json.loads(self.evidence.read_bytes())
+        ledger["scenarios"]["CAP-3.a"] = {"spec": {"watches": []}}
+        self.evidence.write_text(json.dumps(ledger), encoding="utf-8")
+        self.assertIn("Promise verdict: proven", self.result("--check"))
+        self.edit(FEATURE, "# Status: draft", "# Status: agreed")
+        self.assertIn("CAP-3.a: missing", self.pilot("--check").stderr)
+
+    def test_rejects_unknown_altitude_and_mismatched_unittest_module(self):
+        learner = "features/01-tasks/02-task-page.feature"
+        self.edit(learner, "Altitude: perception", "Altitude: imagined")
+        self.assertIn("altitude 'imagined' is not one of", self.pilot("--check").stderr)
+        self.edit(learner, "Altitude: imagined", "Altitude: perception")
+        self.edit("evidence.json", '"test": "task_pages.page_tests.TaskPageTest',
+                  '"test": "assignment_tests.TaskPageTest')
+        failure = "dotted unittest module assignment_tests does not resolve to task_pages/page_tests.py"
+        self.assertIn(failure, self.pilot("--row", "CAP-2").stderr)
+        self.assertIn(failure, self.pilot("--check").stderr)
+
     def test_skip_and_unexecuted_assertions_cannot_renew_or_check(self):
         path = "assignment_tests.py"
         statement = '        self.board.assign("Write a note", actor="Ana", assignee="Ben")'
@@ -354,12 +405,25 @@ class AssignmentTest""")
         legacy = {
             "id": "CAP-ENG-412b", "title": "Assign a task with a template",
             "story": "Reuse an old task assignment template", "verdict": "not-built", "doc": None,
+            "feature": "tasks", "subfeature": "tasks.assignment",
             "scenarios": [{"given": "A saved template", "when": "Ana assigns a task",
                            "then": "The task uses the template", "altitude": "response"}],
             "tests": [], "e2eTests": [], "evalTests": [], "siblingTests": [],
         }
         map_data.update(docRoot="../..", rows=[legacy])
         (folder / "map.json").write_text(json.dumps(map_data), encoding="utf-8")
+        self.edit(FEATURE, "and Ana is told why", """and Ana is told why
+
+  @CAP-ENG-412b @not-built
+  Rule: Assign a task with a template
+
+    Scenario: Reuse a template
+      Given A saved template
+      When Ana assigns a task
+      Then The task uses the template""")
+        self.git("add", ".")
+        self.commit("Legacy Rule sharing a feature file with scenario evidence")
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
 
         def local(*args, ok=True):
             proc = subprocess.run([sys.executable, "-I", "-B", str(folder / "capability_find.py"), *args],
@@ -369,6 +433,9 @@ class AssignmentTest""")
             return proc
 
         self.assertIn("Evidence check: active scenario watches passed", local("--check").stdout)
+        mixed_page = local("--page", "tasks.assignment").stdout
+        self.assertIn("Assign a task with a template (CAP-ENG-412b)", mixed_page)
+        self.assertIn("Assign a task to a teammate (CAP-1)", mixed_page)
         for path in ("assignment_tests.py", "task_pages/page_tests.py"):
             target = self.root / path
             target.write_text('raise RuntimeError("lookup launched a test")\n', encoding="utf-8")
@@ -383,6 +450,15 @@ class AssignmentTest""")
         self.assertIn("task_pages.page_tests.TaskPageTest.test_description_below_title",
                       local("--page", hit["subfeature"]).stdout)
         self.assertIn("cited test is missing", local("--check", ok=False).stderr)
+
+        forged = dict(legacy, id="CAP-1", title="A replacement assignment row")
+        map_data["rows"].append(forged)
+        (folder / "map.json").write_text(json.dumps(map_data), encoding="utf-8")
+        evidence = json.loads(self.evidence.read_bytes())
+        del evidence["scenarios"][A]
+        del evidence["scenarios"][B]
+        self.evidence.write_text(json.dumps(evidence), encoding="utf-8")
+        self.assertIn("trusted scenario-evidence Rule cannot be replaced", local("--row", "CAP-1", ok=False).stderr)
 
     def test_missing_and_duplicate_tags_are_rejected_and_retirement_is_explicit(self):
         path = self.root / FEATURE

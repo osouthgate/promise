@@ -3,7 +3,7 @@
 import ast
 from datetime import date
 import hashlib
-from importlib import util
+from importlib import import_module, machinery, util
 import json
 from pathlib import Path
 import re
@@ -13,6 +13,9 @@ import sys
 import tempfile
 from types import MethodType
 import unittest
+
+if __name__ != "__main__":
+    from capability_find import ALTITUDES, parse_feature_file
 
 RULE_ID = re.compile(r"CAP-[A-Za-z0-9-]+")
 SCENARIO_ID = re.compile(r"CAP-[A-Za-z0-9-]+\.[a-z]+")
@@ -31,7 +34,7 @@ def scenario_hash(fields):
     return digest(json.dumps(normalized(fields), ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
 
 
-def feature_rules(path, source=None):
+def feature_rules(path, source=None, *, legacy_ids=()):
     rules = {}
     rule = None
     status = None
@@ -46,11 +49,30 @@ def feature_rules(path, source=None):
             return
         if cells.keys() != set(headings):
             raise ValueError(f"{current} needs one Given, When, Then and Altitude")
-        rules[rule]["scenarios"][current]["fields"] = tuple(cells[key] for key in headings)
+        fields = tuple(cells[key] for key in headings)
+        if normalized(fields)[3] not in ALTITUDES:
+            raise ValueError(f"{current}: altitude {fields[3]!r} is not one of {ALTITUDES}")
+        rules[rule]["scenarios"][current]["fields"] = fields
 
     if source is None:
         source = path.read_text(encoding="utf-8")
-    for line_number, line in enumerate(source.splitlines(), 1):
+    lines = source.splitlines()
+    if legacy_ids:
+        parsed = parse_feature_file(source)["rules"]
+        starts = []
+        for entry in parsed:
+            start = entry["line"] - 1
+            for index in range(start - 1, -1, -1):
+                line = lines[index].strip()
+                if line.startswith("@"):
+                    start = index
+                elif line and not line.startswith("#"):
+                    break
+            starts.append(start)
+        for entry, start, end in zip(parsed, starts, starts[1:] + [len(lines)]):
+            if any(tag[1:] in legacy_ids for tag in entry["tags"]):
+                lines[start:end] = [""] * (end - start)
+    for line_number, line in enumerate(lines, 1):
         line = line.strip()
         if not line:
             continue
@@ -104,7 +126,7 @@ def feature_rules(path, source=None):
     finish()
     if pending is not None:
         raise ValueError(f"scenario tag {pending} has no scenario")
-    if not rules:
+    if not rules and not legacy_ids:
         raise ValueError("the feature needs a nonempty Rule title")
     for key, record in rules.items():
         record.setdefault("status", status)
@@ -194,6 +216,22 @@ def expected_witnesses(key, mutations, assertions):
     return witnesses
 
 
+def module_origin(name, root):
+    search = [str(root), *sys.path]
+    parts = name.split(".")
+    for index in range(len(parts)):
+        module = ".".join(parts[:index + 1])
+        spec = (machinery.BuiltinImporter.find_spec(module) or machinery.FrozenImporter.find_spec(module)
+                or machinery.PathFinder.find_spec(module, search))
+        if spec is None:
+            return None
+        if index == len(parts) - 1:
+            return Path(spec.origin).resolve() if spec.has_location else None
+        search = spec.submodule_search_locations
+        if search is None:
+            return None
+
+
 def execute_test(name, path, sites, report):
     """Run the selected test with its watched calls instrumented in this process."""
     path = path.resolve()
@@ -236,8 +274,15 @@ def execute_test(name, path, sites, report):
             super().addFailure(test, err)
             result_failures.append(err[1])
 
-    sys.path[:0] = [str(Path.cwd()), str(path.parent)]
+    sys.path.insert(0, str(Path.cwd()))
     module_name, case, method_name = name.rsplit(".", 2)
+    if module_origin(module_name, Path.cwd()) != path:
+        raise ValueError(f"dotted unittest module {module_name} does not resolve to {path}")
+    if "." in module_name:
+        import_module(module_name.rsplit(".", 1)[0])
+    resolved = util.find_spec(module_name)
+    if resolved is None or not resolved.has_location or Path(resolved.origin).resolve() != path:
+        raise ValueError(f"dotted unittest module {module_name} does not resolve to {path}")
     case_name = f"{case}.{method_name}"
     module = util.module_from_spec(util.spec_from_file_location(module_name, path))
     module._promise_witness_mark = mark
@@ -339,9 +384,12 @@ def python_spec(root, key, record):
     test_file = project_file(root, spec.get("testFile"), required=False)
     test = spec.get("test")
     watches = spec.get("watches")
-    if (code.suffix != ".py" or test_file.suffix != ".py" or not isinstance(test, str)
+    if (code == test_file or code.suffix != ".py" or test_file.suffix != ".py" or not isinstance(test, str)
             or len(test.split(".")) < 3 or not all(part.isidentifier() for part in test.split("."))):
-        raise ValueError(f"{key}: expected Python source, test file and dotted unittest id")
+        raise ValueError(f"{key}: expected distinct Python source and test files and a dotted unittest id")
+    module = test.rsplit(".", 2)[0]
+    if (root / test_file).is_file() and module_origin(module, root) != root / test_file:
+        raise ValueError(f"{key}: dotted unittest module {module} does not resolve to {test_file}")
     if (not isinstance(watches, list) or not watches or any(
             not isinstance(watch, list) or len(watch) != 3
             or not all(isinstance(part, str) for part in watch) or not watch[0] or not watch[2].strip()
@@ -360,8 +408,9 @@ def python_spec(root, key, record):
 
 
 class Evidence:
-    def __init__(self, root, config, tree, tree_path):
+    def __init__(self, root, config, tree, tree_path, *, manifest=None, legacy_rows=()):
         self.root = root.resolve()
+        self.manifest = manifest
         self.config = config
         if not isinstance(config, dict):
             raise ValueError("scenarioEvidence must be an object")
@@ -375,6 +424,8 @@ class Evidence:
         self.feature_paths = []
         self.rules = {}
         self.current = {}
+        self.legacy_ids = {row["id"] for row in legacy_rows
+                           if isinstance(row, dict) and isinstance(row.get("id"), str)}
         for scope in scopes:
             if scope not in entries:
                 raise ValueError(f"unknown scenarioEvidence sub-feature {scope}")
@@ -382,7 +433,10 @@ class Evidence:
             path = (Path(tree_path) / entry["file"]).relative_to(self.root)
             path = project_file(self.root, path.as_posix())
             self.feature_paths.append(path)
-            _, rules = feature_rules(self.root / path)
+            legacy_ids = {row["id"] for row in legacy_rows
+                          if isinstance(row, dict) and isinstance(row.get("id"), str)
+                          and row.get("subfeature") == scope}
+            _, rules = feature_rules(self.root / path, legacy_ids=legacy_ids)
             for key, rule in rules.items():
                 if key in self.rules:
                     raise ValueError(f"duplicate Rule ID {key}")
@@ -392,14 +446,13 @@ class Evidence:
                     if sid in self.current:
                         raise ValueError(f"duplicate scenario ID {sid}")
                     scenario["path"] = path.as_posix()
+                    scenario["status"] = rule["status"]
                     self.current[sid] = scenario
         self.evidence = json.loads(self.ledger_path.read_text(encoding="utf-8"), object_pairs_hook=unique_pairs)
         if (not isinstance(self.evidence, dict) or self.evidence.get("version") != 1
                 or not isinstance(self.evidence.get("scenarios"), dict)):
             raise ValueError("evidence.json needs version 1 and a scenarios object")
         self.records = self.evidence["scenarios"]
-        if self.current.keys() - self.records.keys():
-            raise ValueError("unknown scenario ID: " + ", ".join(sorted(self.current.keys() - self.records.keys())))
         self.specs = {}
         for key, record in self.records.items():
             if not SCENARIO_ID.fullmatch(key) or not isinstance(record, dict):
@@ -415,8 +468,10 @@ class Evidence:
                     raise ValueError(f"retired scenario ID {key} cannot be reused")
             elif key not in self.current:
                 raise ValueError(f"missing scenario ID {key}; record its retirement explicitly")
-            else:
+            elif isinstance(record.get("spec"), dict) and (record.get("proof") or record["spec"].get("watches")):
                 self.specs[key] = python_spec(self.root, key, record)
+            elif record.get("proof"):
+                raise ValueError(f"{key}: missing Python witness spec")
 
     def artifacts(self):
         paths = set(self.feature_paths)
@@ -469,19 +524,26 @@ class Evidence:
             baseline = local_baseline(self, ref)
         except ValueError:
             baseline = None
+        if baseline is not None:
+            old_scenarios, old_records = baseline
+            if self.legacy_ids & {sid.rsplit(".", 1)[0] for sid in old_scenarios.keys() | old_records.keys()}:
+                raise ValueError("a trusted scenario-evidence Rule cannot be replaced by a legacy row")
         for key, rule in self.rules.items():
             scenarios = []
             for sid, scenario in rule["scenarios"].items():
-                record = self.records[sid]
+                record = self.records.get(sid, {})
                 proof_status, why = verdict(sid, scenario, record)
+                if proof_status == "missing":
+                    why = f"proof owed; {why}"
                 proof_status, why = lookup_status(self, sid, proof_status, why, baseline)
                 given, when, then, altitude = scenario["fields"]
-                code, test_file, test, _, _ = self.specs[sid]
+                code, test_file, test, _, _ = self.specs.get(sid, (None, None, None, None, None))
                 hash_now = scenario_hash(scenario["fields"])
                 scenarios.append({
                     "id": sid, "title": scenario["title"], "given": given, "when": when, "then": then,
                     "altitude": altitude, "wordsHash": hash_now, "at": f"{rule['doc']}:{scenario['line']}",
-                    "test": test, "testFile": test_file.as_posix(), "code": code.as_posix(),
+                    "test": test, "testFile": str(test_file) if test_file else None,
+                    "code": str(code) if code else None,
                     "verdict": proof_status, "why": why, "watchedOn": (record.get("proof") or {}).get("watchedOn"),
                     "witnesses": (record.get("proof") or {}).get("witnesses", []),
                     "wordingConfirmations": [c for c in trusted_confirmations(self, sid, baseline)
@@ -492,8 +554,8 @@ class Evidence:
             yield {
                 "id": key, **{field: rule[field] for field in ("title", "status", "doc", "feature", "subfeature")},
                 "page": rule["subfeature"], "scenarios": scenarios,
-                "code": list(dict.fromkeys(s["code"] for s in scenarios)),
-                "tests": list(dict.fromkeys(s["testFile"] for s in scenarios)),
+                "code": list(dict.fromkeys(s["code"] for s in scenarios if s["code"])),
+                "tests": list(dict.fromkeys(s["testFile"] for s in scenarios if s["testFile"])),
                 "verdict": verdict_now, "evidenceMode": "recorded",
             }
 
@@ -502,6 +564,8 @@ class Evidence:
 
         if key not in self.current:
             raise ValueError(f"no active scenario {key}")
+        if key not in self.specs:
+            raise ValueError(f"{key}: proof owed; add the Python witness spec to the evidence ledger")
         record = self.records[key]
         fields = self.current[key]["fields"]
         hash_now = scenario_hash(fields)
@@ -554,4 +618,3 @@ if __name__ == "__main__":
     _, name, path, report, sites = sys.argv
     execute_test(name, Path(path), {(line, column): marker for line, column, marker in json.loads(sites)},
                  Path(report))
-

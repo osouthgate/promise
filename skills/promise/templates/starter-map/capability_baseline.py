@@ -9,6 +9,7 @@ import subprocess
 from capability_evidence import (
     behaviour_changed, feature_rules, scenario_hash, unique_pairs, validate_confirmation, verdict,
 )
+from capability_find import _tree_id
 
 
 def git_output(root, *args):
@@ -20,17 +21,20 @@ def git_output(root, *args):
     return result.stdout
 
 
-def committed_evidence(root, commit, feature_paths, ledger_path, *, allow_absent=False):
+def committed_blob(root, commit, path):
+    mode = git_output(root, "--literal-pathspecs", "ls-tree", "-z", commit, "--", path)
+    if mode.startswith(("100644 blob ", "100755 blob ")):
+        return git_output(root, "show", f"{commit}:{path}")
+    if mode:
+        raise ValueError(f"trusted evidence path must be a regular file: {path}")
+    return None
+
+
+def committed_evidence(root, commit, feature_paths, ledger_path, *, allow_absent=False, legacy_ids=()):
     """Read only regular committed blobs. The checkout and index cannot supply the baseline."""
     top = Path(git_output(root, "rev-parse", "--show-toplevel").rstrip("\n"))
     paths = [(root / path).relative_to(top).as_posix() for path in [*feature_paths, ledger_path]]
-    blobs = {}
-    for path in paths:
-        mode = git_output(root, "--literal-pathspecs", "ls-tree", "-z", commit, "--", path)
-        if mode.startswith(("100644 blob ", "100755 blob ")):
-            blobs[path] = git_output(root, "show", f"{commit}:{path}")
-        elif mode:
-            raise ValueError(f"trusted evidence path must be a regular file: {path}")
+    blobs = {path: source for path in paths if (source := committed_blob(top, commit, path)) is not None}
     if not blobs and allow_absent:
         return {}, {}
     if paths[-1] not in blobs or len(blobs) == 1:
@@ -39,16 +43,21 @@ def committed_evidence(root, commit, feature_paths, ledger_path, *, allow_absent
     for path in paths[:-1]:
         if path not in blobs:
             continue
-        _, rules = feature_rules(top / path, blobs[path])
+        _, rules = feature_rules(top / path, blobs[path], legacy_ids=legacy_ids)
         for rule in rules.values():
             for key, scenario in rule["scenarios"].items():
                 if key in scenarios:
                     raise ValueError(f"duplicate baseline scenario ID {key}")
+                scenario["status"] = rule["status"]
                 scenarios[key] = scenario
     ledger = json.loads(blobs[paths[-1]], object_pairs_hook=unique_pairs)
     if not isinstance(ledger, dict) or ledger.get("version") != 1 or not isinstance(ledger.get("scenarios"), dict):
         raise ValueError("trusted git baseline needs a version 1 evidence ledger")
-    return scenarios, ledger["scenarios"]
+    records = ledger["scenarios"]
+    for key, scenario in scenarios.items():
+        if scenario["status"] == "agreed" and not records.get(key, {}).get("proof"):
+            raise ValueError(f"{key}: missing prior proof in the trusted baseline")
+    return scenarios, records
 
 
 def baseline_commit(root, ref=None):
@@ -61,16 +70,51 @@ def baseline_commit(root, ref=None):
 
 
 def local_baseline(context, ref=None):
-    return committed_evidence(context.root, baseline_commit(context.root, ref),
+    commit = baseline_commit(context.root, ref)
+    if context.manifest is not None:
+        top = Path(git_output(context.root, "rev-parse", "--show-toplevel").rstrip("\n"))
+        manifest = context.manifest.relative_to(top).as_posix()
+        source = committed_blob(top, commit, manifest)
+        if source is not None:
+            data = json.loads(source, object_pairs_hook=unique_pairs)
+            if not isinstance(data, dict):
+                raise ValueError("trusted capability map must be an object")
+            if "scenarioEvidence" not in data:
+                return {}, {}
+            trusted = data["scenarioEvidence"]
+            root = (top / manifest).parent
+            # Normalise names without consulting the working tree.
+            doc_root = Path(os.path.abspath(root / data.get("docRoot", ".")))
+            tree = Path(os.path.abspath(doc_root / data["tree"])).relative_to(top)
+            ledger = Path(os.path.abspath(doc_root / trusted["ledger"])).relative_to(top)
+            wanted = set(trusted["subfeatures"])
+            files = {}
+            listed = git_output(top, "--literal-pathspecs", "ls-tree", "-rz", "--name-only", commit, "--", str(tree))
+            for name in filter(None, listed.split("\0")):
+                path = Path(name)
+                parts = path.relative_to(tree).parts
+                if len(parts) == 2 and path.suffix == ".feature":
+                    sid = f"{_tree_id(parts[0])}.{_tree_id(path.stem)}"
+                    if sid in wanted:
+                        if sid in files:
+                            raise ValueError(f"duplicate trusted sub-feature {sid}")
+                        files[sid] = path
+            if files.keys() != wanted or not files:
+                raise ValueError("trusted git baseline must contain both the feature and evidence ledger")
+            legacy_ids = {row["id"] for row in data.get("rows", [])
+                          if isinstance(row, dict) and isinstance(row.get("id"), str)}
+            return committed_evidence(top, commit, files.values(), ledger, legacy_ids=legacy_ids)
+    return committed_evidence(context.root, commit,
                               context.feature_paths, context.ledger_path,
                               allow_absent=bool(ref or os.environ.get("PROMISE_BASE_REF")))
 
 
 def renewal_record(context, key, ref=None):
     scenarios, records = local_baseline(context, ref)
-    if key not in records:
+    previous = scenarios.get(key)
+    if key not in records or (previous and previous["status"] == "draft" and not records[key].get("proof")):
         return {}
-    record, previous = records[key], scenarios.get(key)
+    record = records[key]
     if not previous or verdict(key, previous, record, historical=True)[0] != "proven":
         raise ValueError(f"{key}: missing prior proof in the trusted baseline")
     return record
@@ -83,9 +127,10 @@ def wording_diff(before, after):
         return [f"{step} {words}" for step, words in
                 zip(("Given", "When", "Then", "Altitude"), scenario["fields"])]
 
+    before_lines, after_lines = lines(before), lines(after)
     return "\n".join(difflib.unified_diff(
-        lines(before), lines(after), fromfile="before", tofile="after", lineterm="",
-    )) or "(scenario wording unchanged)"
+        before_lines, after_lines, fromfile="before", tofile="after", lineterm="",
+    )) or "\n".join(["--- before", *before_lines, "+++ after", *after_lines])
 
 
 def added_confirmations(key, old_record, new_record):
@@ -117,7 +162,7 @@ def validate_proposal(key, previous, current, old_record, record):
         raise ValueError(f"{key}: wording confirmation needs a current watched proof record")
     additions = added_confirmations(key, old_record, record)
     if len(additions) != 1:
-        raise ValueError(f"{key}: expected one confirmation of the old and new wording")
+        raise ValueError(f"{key}: expected one confirmation for both wording versions")
     confirmation, = additions
     validate_confirmation(confirmation)
     old_proof, proof = old_record["proof"], record["proof"]
@@ -139,6 +184,8 @@ def lookup_status(context, key, proof_status, why, baseline):
         return proof_status, why
     current = context.current[key]
     old_record = old_records.get(key, {})
+    if old["status"] == "draft" and not old_record.get("proof"):
+        return proof_status, why
     record = context.evidence["scenarios"][key]
     if added_confirmations(key, old_record, record):
         return "stale", "scenario wording changed; proof owed until the wording confirmation is approved"
@@ -181,6 +228,10 @@ def _check_watches(context, ref, confirm, report):
     current, records = context.current, context.evidence["scenarios"]
     if old_records.keys() - records.keys():
         raise ValueError("evidence.json must retain every scenario ID in the trusted baseline")
+    if old_scenarios.keys() - current.keys() - {
+        key for key, record in records.items() if record.get("retired")
+    }:
+        raise ValueError("missing scenario ID from the trusted baseline; record its retirement explicitly")
     proposed = dict(confirmation_changes(old_records, records, old_scenarios, current))
     for key, difference in proposed.items():
         report(f"{key}: wording confirmation changes the agreement\n{difference}")
@@ -193,18 +244,23 @@ def _check_watches(context, ref, confirm, report):
     }
     for key in sorted(words_changed - proposed.keys()):
         report(f"{key}: scenario wording changed\n{wording_diff(old_scenarios[key], current[key])}")
-    for key, record in records.items():
+    for key in sorted(records.keys() | current.keys()):
+        record = records.get(key, {})
         old_record = old_records.get(key, {})
         if old_record.get("retired") and record.get("retired") != old_record["retired"]:
             raise ValueError(f"{key}: the trusted baseline has retired this scenario ID")
         if key not in current:
             continue
+        old = old_scenarios.get(key)
+        if (current[key]["status"] == "draft" and not record.get("proof")
+                and not old_record.get("proof") and (not old or old["status"] == "draft")):
+            continue
         proof_status, reason = verdict(key, current[key], record)
         if proof_status != "proven":
             raise ValueError(f"{key}: {proof_status}: {reason}")
         proof = record["proof"]
-        if key in old_records and key not in proposed:
-            old = old_scenarios.get(key)
+        if (key in old_records and key not in proposed
+                and (old_record.get("proof") or not old or old["status"] != "draft")):
             if not old or verdict(key, old, old_record, historical=True)[0] != "proven":
                 raise ValueError(f"{key}: missing prior proof in the trusted baseline")
             old_proof = old_record["proof"]

@@ -235,8 +235,8 @@ Code landed and a test now proves a scenario:
 
 To opt a sub-feature in, set `tree` on the map and add
 `"scenarioEvidence": {"ledger": "evidence.json", "subfeatures": ["tasks.assignment"]}`.
-Paths start at `docRoot`. Keep legacy rows in `rows` and pick separate sub-features
-for the Rules whose words live only in the feature files.
+Paths start at `docRoot`. Keep legacy rows in `rows`. A sub-feature can contain
+both a legacy Rule linked to a row and a Rule whose words live only in its feature file.
 
 Tag each Rule with its capability ID and each Scenario with a stable suffix,
 such as `@CAP-1.a`. Record `# Status: draft` or `# Status: agreed` and give each
@@ -246,6 +246,8 @@ scenario one Given, When, Then and `# Altitude: …`. Use a version 1 ledger wit
 the exact source text to replace once, its replacement, and the assertion
 message it must fail. Use `@covers("CAP-1.a")` on the cited test. List extra
 project-relative dependencies in the optional `files` array on the spec.
+A new draft scenario may owe proof while its neighbouring Rules pass replay.
+Supply a current watched proof before marking the Rule agreed.
 
 Find the capability as usual, then open `--row <id>` or `--page <sub-feature>`
 for its full scenario and test links. Use `--renew <scenario-id>` to record

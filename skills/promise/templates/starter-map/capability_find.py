@@ -154,6 +154,8 @@ if not os.path.isfile(os.path.join(HERE, "lookup_preview.py")):
     _PREVIEW_DIR = os.path.join(os.path.dirname(os.path.dirname(HERE)), "scripts")
 if _PREVIEW_DIR not in sys.path:
     sys.path.insert(0, _PREVIEW_DIR)
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
 
 from lookup_preview import configure_preview_stdout, search_page  # noqa: E402
 
@@ -1851,8 +1853,10 @@ def recorded_rule_page(row):
     for scenario in row["scenarios"]:
         lines.append(f"- @{scenario['id']} · {scenario['altitude']} · Evidence: {scenario['verdict']} ({scenario['why']})")
         lines.extend(f"  {step.title()} {scenario[step]}" for step in ("given", "when", "then"))
-        lines.append(f"  Feature: {scenario['at']} · Test: {scenario['testFile']} · Code: {scenario['code']}")
-        lines.append(f"  Run from project root: python3 -m unittest {scenario['test']}")
+        lines.append(f"  Feature: {scenario['at']}")
+        if scenario["test"]:
+            lines.append(f"  Test: {scenario['testFile']} · Code: {scenario['code']}")
+            lines.append(f"  Run from project root: python3 -m unittest {scenario['test']}")
         if scenario["watchedOn"]:
             lines.append(f"  Watched proof recorded on {scenario['watchedOn']}")
         for witness in scenario["witnesses"]:
@@ -1947,19 +1951,22 @@ def main(argv=None) -> int:
         from capability_evidence import Evidence
         from pathlib import Path
 
-        def read_evidence():
-            fresh = load_map(args.map)
-            fresh_tree_path = tree_dir_of(fresh, args.map)
+        def read_evidence(fresh=None, fresh_tree_path=None, fresh_tree=None):
+            if fresh is None:
+                fresh = load_map(args.map)
+                fresh_tree_path = tree_dir_of(fresh, args.map)
+                fresh_tree = load_tree(fresh_tree_path) if fresh_tree_path else None
             doc_root = fresh.get("docRoot", ".")
             if not isinstance(doc_root, str) or os.path.isabs(doc_root):
                 raise ValueError("scenario evidence needs a relative docRoot")
-            return Evidence(Path(args.map).resolve().parent / doc_root, fresh["scenarioEvidence"],
-                            load_tree(fresh_tree_path) if fresh_tree_path else None, fresh_tree_path)
+            if not isinstance(fresh.get("rows", []), list):
+                raise ValueError("rows must be a list when using scenarioEvidence")
+            manifest = Path(args.map).resolve()
+            return Evidence(manifest.parent / doc_root, fresh["scenarioEvidence"], fresh_tree, fresh_tree_path,
+                            manifest=manifest, legacy_rows=fresh.get("rows", []))
 
         try:
-            evidence = read_evidence()
-            if not isinstance(legacy_rows, list):
-                raise ValueError("rows must be a list when using scenarioEvidence")
+            evidence = read_evidence(data, tree_path, tree)
             if evidence.rules.keys() & {row.get("id") for row in legacy_rows if isinstance(row, dict)}:
                 raise ValueError("a capability ID cannot be both a legacy row and a scenario-evidence Rule")
             if args.renew or args.confirm_wording:
