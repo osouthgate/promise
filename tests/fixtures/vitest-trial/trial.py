@@ -1,29 +1,21 @@
 #!/usr/bin/env python3
-"""Find a Rule and watch its tagged Vitest assertion fail in an isolated copy."""
+"""Run a CI Vitest witness against a temporary project snapshot."""
 
 import argparse
 from bisect import bisect_right
-from datetime import date
-import fcntl
 import json
 import os
 from pathlib import Path
 import re
-import shlex
 import shutil
 import subprocess
 import sys
 import tempfile
 from uuid import uuid4
 
-from pilot import digest, feature_rules, scenario_hash, unique_pairs
-
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'skills/promise/templates/starter-map'))
-from capability_find import code_files, find, search_page
+from capability_evidence import digest, feature_rules, scenario_hash, unique_pairs
 
-
-EVIDENCE = 'trial-evidence.json'
-STEPS = ('given', 'when', 'then', 'altitude')
 TOKEN = re.compile(r'''"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|//[^\n]*|/\*[\s\S]*?\*/|[\w$]+|[^\s]''')
 ASSERTION = re.compile(r'^\s*(?:await\s+)?expect\(')
 COMPARISONS = {'toBe', 'toEqual', 'toStrictEqual', 'toBeDefined', 'toBeUndefined', 'toBeNull',
@@ -148,26 +140,18 @@ def files(root, patterns):
                    if path.is_file() and path.resolve().is_relative_to(root)})
 
 
-def discover(root, config):
-    scenarios, seen_rules = {}, set()
+def scenario_words(root, config, key):
+    matches = []
     for path in files(root, config['ruleGlobs']):
         _, rules = feature_rules(path)
-        relative = path.relative_to(root)
-        for rule_id, rule in rules.items():
-            if rule_id in seen_rules:
-                raise ValueError(f'duplicate Rule ID {rule_id}')
-            seen_rules.add(rule_id)
-            for key, scenario in rule['scenarios'].items():
-                steps = dict(zip(STEPS, scenario['fields']))
-                scenarios[key] = {
-                    'id': key, 'ruleId': rule_id, 'title': rule['title'], 'scenario': scenario['title'],
-                    'at': f'{relative}:{scenario["line"]}', 'ruleAt': f'{relative}:{rule["line"]}',
-                    'subfeature': relative.parent.name + '.' + relative.stem,
-                    'status': rule['status'], **steps,
-                    'wordsHash': scenario_hash(scenario['fields']),
-                    'titleHash': scenario_hash((rule['title'], scenario['title'])),
-                }
-    return scenarios
+        for rule in rules.values():
+            if key in rule['scenarios']:
+                scenario = rule['scenarios'][key]
+                matches.append((scenario_hash(scenario['fields']),
+                                scenario_hash((rule['title'], scenario['title']))))
+    if len(matches) != 1:
+        raise ValueError(f'{key}: expected one tagged scenario, found {len(matches)}')
+    return matches[0]
 
 
 def locate_test(root, patterns, key):
@@ -260,12 +244,14 @@ def run(root, config, test, key, report, comparisons, *, red=False):
     if not red:
         if failures or tests[0]['failureMessages']:
             raise ValueError(f'{key}: a green test suppressed a comparison failure')
+        if not events:
+            raise ValueError(f'{key}: no evidence: Vitest recorded no passing comparison')
         return tests[0]['fullName'], {item['line'] for item in events}
 
     messages = tests[0]['failureMessages']
     if (len(failures) != 1 or len(messages) != 1
             or messages[0].partition('\n')[0] != f'Error: {token}:{failures[0]["line"]}'):
-        raise ValueError(f'{key}: tagged test did not fail a behavioural expect assertion')
+        raise ValueError(f'{key}: no evidence: tagged test did not fail a behavioural expect assertion')
     line_number = failures[0]['line']
     return {
         'testName': tests[0]['fullName'], 'assertionAt': f'{test}:{line_number}',
@@ -312,13 +298,10 @@ def snapshot(root, work):
                               target_is_directory=(work / target).is_dir())
 
 
-def scenario_changed(scenario, record):
-    return any(record.get(field) != scenario[field] for field in ('wordsHash', 'titleHash'))
-
-
-def watch(root, config, scenario, test, code_path, before_text, after_text):
-    key = scenario['id']
-    if code_path in files_as_names(root, config['testGlobs'] + config['ruleGlobs']):
+def watch(root, config, key, code_path, before_text, after_text):
+    words, titles = scenario_words(root, config, key)
+    test, _ = locate_test(root, config['testGlobs'], key)
+    if root / code_path in files(root, config['testGlobs'] + config['ruleGlobs']):
         raise ValueError('the mutation must target implementation code, outside the rule and test globs')
     code = within(root, code_path)
     if code.suffix not in {'.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.mts', '.cts'}:
@@ -360,192 +343,34 @@ def watch(root, config, scenario, test, code_path, before_text, after_text):
             raise ValueError(f'{key}: the green, red and restored runs executed different tests')
         red_line = int(witness['assertionAt'].rsplit(':', 1)[1])
         if red_line not in green & restored:
-            raise ValueError(f'{key}: the failing comparison did not pass in both green runs')
+            raise ValueError(f'{key}: no evidence: the failing comparison did not pass in both green runs')
     if (artifacts != fingerprint(root, *paths)
-            or scenario_changed(discover(root, config)[key], scenario)):
+            or scenario_words(root, config, key) != (words, titles)):
         raise ValueError(f'{key}: proof inputs changed while testing')
     code_line = original.count(b'\n', 0, original.index(before)) + 1
-    return {'wordsHash': scenario['wordsHash'], 'titleHash': scenario['titleHash'],
+    return {'wordsHash': words, 'titleHash': titles,
             'test': test, 'testHash': test_hash, 'code': code_path, 'codeAt': f'{code_path}:{code_line}',
             'before': before_text, 'after': after_text,
             'comparisonIndex': list(comparisons).index(red_line),
             'runs': ['green', 'red', 'restored green'],
-            'mutation': mutation, 'watchedOn': date.today().isoformat(), **witness}
-
-
-def files_as_names(root, patterns):
-    return {path.relative_to(root).as_posix() for path in files(root, patterns)}
-
-
-def current_locations(root, scenario, record, test=None):
-    if scenario_changed(scenario, record):
-        return None
-    if test is not None and test != record.get('test'):
-        return None
-    try:
-        _, test_hash, matches = test_inputs(root, record['test'], scenario['id'])
-        if not 0 <= record['comparisonIndex'] < len(matches) or test_hash != record['testHash']:
-            return None
-        line = list(matches)[record['comparisonIndex']]
-        comparison = matches[line][1]
-        before = record['before'].encode()
-        code = within(root, record['code']).read_bytes()
-        if comparison['assertion'] != record['assertion'] or not before or code.count(before) != 1:
-            return None
-        code_line = code.count(b'\n', 0, code.index(before)) + 1
-        return {'assertionAt': f'{record["test"]}:{line}', 'codeAt': f'{record["code"]}:{code_line}'}
-    except (OSError, ValueError, TypeError, KeyError, IndexError):
-        return None
-
-
-def verdict(root, scenario, record):
-    if record is None:
-        return 'missing'
-    return 'recorded' if current_locations(root, scenario, record) else 'stale'
-
-
-def baseline(root, scenario, ref):
-    def git(*args):
-        return subprocess.run(['git', *args], cwd=root, capture_output=True, check=False)
-
-    commit = git('rev-parse', '--verify', '--end-of-options', (ref or 'HEAD') + '^{commit}')
-    if commit.returncode:
-        if ref:
-            raise ValueError(f'cannot resolve baseline {ref}')
-        return None, None, False
-    commit_id = commit.stdout.decode().strip()
-    prefix = git('rev-parse', '--show-prefix').stdout.decode().rstrip('\n')
-    evidence = git('show', f'{commit_id}:{prefix}{EVIDENCE}')
-    key = scenario['id']
-    record = (json.loads(evidence.stdout, object_pairs_hook=unique_pairs).get(key)
-              if evidence.returncode == 0 else None)
-    if record is None and scenario['status'] != 'agreed':
-        return None, None, True
-    # Find the prior Rule by its stable ID even if its feature file moved.
-    rules = git('grep', '--full-name', '-l', '-z', '-E',
-                f'^[[:space:]]*@{re.escape(key)}[[:space:]]*$', commit_id, '--', '*.feature')
-    if rules.returncode not in (0, 1):
-        raise ValueError(f'{key}: could not inspect the reviewed feature baseline')
-    with tempfile.TemporaryDirectory(prefix='promise-trial-base-') as directory:
-        baseline_path = Path(directory) / 'reviewed.feature'
-        for hit in rules.stdout.decode().split('\0'):
-            commit_and_prefix = f'{commit_id}:{prefix}'
-            if not hit.startswith(commit_and_prefix):
-                continue
-            blob = git('show', hit)
-            if blob.returncode:
-                raise ValueError(f'{key}: could not read the reviewed feature')
-            baseline_path.write_bytes(blob.stdout)
-            _, old_rules = feature_rules(baseline_path)
-            old_rule = old_rules.get(scenario['ruleId'], {})
-            old = old_rule.get('scenarios', {}).get(key)
-            if old:
-                return record, {'wordsHash': scenario_hash(old['fields']),
-                                'titleHash': scenario_hash((old_rule['title'], old['title']))}, True
-    if record is not None:
-        raise ValueError(f'{key}: baseline records a proof without the corresponding scenario')
-    return None, None, True
-
-
-def validate_renewal(scenario, candidate, prior, old_words, *fields):
-    if prior and scenario_changed(scenario, old_words or prior):
-        if any(prior[field] == candidate[field] for field in fields):
-            raise ValueError(f'{scenario["id"]}: changed words need a new mutation and assertion')
+            'mutation': mutation, **witness}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', type=Path, required=True)
-    parser.add_argument('--base', help='reviewed Git baseline for proof renewal (defaults to HEAD)')
-    operations = parser.add_subparsers(dest='operation', required=True)
-    operations.add_parser('find').add_argument('query')
-    for operation in ('expand', 'check', 'prove'):
-        command = operations.add_parser(operation)
-        command.add_argument('id')
-        if operation == 'prove':
-            for option in ('code', 'before', 'after'):
-                command.add_argument(f'--{option}', required=True)
+    parser.add_argument('id')
+    for option in ('code', 'before', 'after'):
+        parser.add_argument(f'--{option}', required=True)
     args = parser.parse_args()
-
     try:
-        root = args.config.resolve().parent
-        config = read_json(args.config)
-        scenarios = discover(root, config)
-        evidence = root / EVIDENCE
-        original = evidence.read_bytes() if evidence.exists() else b'{}'
-        records = json.loads(original, object_pairs_hook=unique_pairs)
-        if args.operation == 'find':
-            rows = [dict(scenario, aliases=[scenario['ruleId']], scenarios=[scenario])
-                    for scenario in scenarios.values()]
-            hits = find(rows, args.query)[:5]
-            for hit in hits:
-                key = hit['id']
-                hit['verdict'] = verdict(root, scenarios[key], records.get(key))
-            previews = json.loads(search_page(hits))
-            for preview in previews:
-                preview['status'] = scenarios[preview['id']]['status']
-            print('[' + ',\n'.join(json.dumps(preview, separators=(',', ':')) for preview in previews) + ']')
-            return 0
-
-        key = args.id
-        if key not in scenarios:
-            raise ValueError(f'no active scenario {key}')
-        scenario = scenarios[key]
-        record = records.get(key)
-        test, line = locate_test(root, config['testGlobs'], key)
-        locations = current_locations(root, scenario, record, test) if record is not None else None
-        state = 'missing' if record is None else 'recorded' if locations else 'stale'
-        if args.operation == 'expand':
-            leads = code_files({'id': key, 'tests': [test]}, str(root))['files']
-            print(json.dumps(dict(scenario, test=f'{test}:{line}', verdict=state,
-                                  code=([record['code']] if record else leads),
-                                  command=shlex.join(invocation(config, test, key, 'trial-report.json')),
-                                  currentLocations=locations,
-                                  witness=record), indent=2))
-        elif args.operation == 'check':
-            if state == 'recorded':
-                reviewed, words, has_commit = baseline(root, scenario, args.base)
-                candidate_agreement = (scenario['status'] == 'agreed' and has_commit
-                                       and reviewed is None and words is None)
-                if reviewed is None and scenario['status'] == 'agreed' and not candidate_agreement:
-                    raise ValueError(f'{key}: agreed proof requires a tracked review baseline')
-                validate_renewal(scenario, record, reviewed, words, 'mutation', 'assertion')
-                live = watch(root, config, scenario, test, record['code'], record['before'], record['after'])
-                if any(live[field] != record[field] for field in
-                       ('testName', 'assertion', 'mutation', 'comparisonIndex', 'testHash')):
-                    raise ValueError(f'{key}: the replay differs from the recorded proof')
-                state = 'current (live green/red/restored green)'
-                if candidate_agreement:
-                    state += ' / candidate agreement'
-                elif reviewed is None:
-                    state += ' / unanchored'
-            print(f"{key}: {scenario['status']} / {state}")
-            return int(not state.startswith('current ('))
-        else:
-            reviewed, words, _ = baseline(root, scenario, args.base)
-            if scenario['status'] == 'agreed' and (reviewed is None or scenario_changed(scenario, words)):
-                raise ValueError(f'{key}: prove the rule while it is draft before seeking agreement')
-            mutation = digest(json.dumps([tokens(args.before), tokens(args.after)]).encode())
-            validate_renewal(scenario, {'mutation': mutation}, reviewed or record, words, 'mutation')
-            witness = watch(root, config, scenario, test, args.code, args.before, args.after)
-            validate_renewal(scenario, witness, reviewed or record, words, 'assertion')
-            records[key] = witness
-            with tempfile.TemporaryDirectory(prefix='.promise-trial-', dir=root) as directory:
-                staged = Path(directory) / EVIDENCE
-                staged.write_text(json.dumps(records, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
-                directory_fd = os.open(root, os.O_RDONLY)
-                try:
-                    fcntl.flock(directory_fd, fcntl.LOCK_EX)
-                    if (evidence.read_bytes() if evidence.exists() else b'{}') != original:
-                        raise ValueError('evidence changed while testing')
-                    staged.replace(evidence)
-                finally:
-                    os.close(directory_fd)
-            print(json.dumps(dict(records[key], scenarioId=key), indent=2))
-        return 0
-    except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired) as exc:
-        print(f'trial: {exc}', file=sys.stderr)
+        config = args.config.resolve()
+        evidence = watch(config.parent, read_json(config), args.id, args.code, args.before, args.after)
+    except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired) as error:
+        print(f'trial: {error}', file=sys.stderr)
         return 1
+    print(json.dumps(evidence, indent=2))
+    return 0
 
 
 if __name__ == '__main__':
