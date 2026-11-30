@@ -34,10 +34,11 @@ def committed_evidence(root, commit, feature_paths, ledger_path, *, allow_absent
     """Read only regular committed blobs. The checkout and index cannot supply the baseline."""
     top = Path(git_output(root, "rev-parse", "--show-toplevel").rstrip("\n"))
     paths = [(root / path).relative_to(top).as_posix() for path in [*feature_paths, ledger_path]]
+    ledger_path = paths[-1]
     blobs = {path: source for path in paths if (source := committed_blob(top, commit, path)) is not None}
-    if not blobs and allow_absent:
+    if ledger_path not in blobs and allow_absent:
         return {}, {}
-    if paths[-1] not in blobs or len(blobs) == 1:
+    if ledger_path not in blobs or len(blobs) == 1:
         raise ValueError("trusted git baseline must contain both the feature and evidence ledger")
     scenarios = {}
     for path in paths[:-1]:
@@ -50,7 +51,7 @@ def committed_evidence(root, commit, feature_paths, ledger_path, *, allow_absent
                     raise ValueError(f"duplicate baseline scenario ID {key}")
                 scenario["status"] = rule["status"]
                 scenarios[key] = scenario
-    ledger = json.loads(blobs[paths[-1]], object_pairs_hook=unique_pairs)
+    ledger = json.loads(blobs[ledger_path], object_pairs_hook=unique_pairs)
     if not isinstance(ledger, dict) or ledger.get("version") != 1 or not isinstance(ledger.get("scenarios"), dict):
         raise ValueError("trusted git baseline needs a version 1 evidence ledger")
     records = ledger["scenarios"]
@@ -104,6 +105,7 @@ def local_baseline(context, ref=None):
             legacy_ids = {row["id"] for row in data.get("rows", [])
                           if isinstance(row, dict) and isinstance(row.get("id"), str)}
             return committed_evidence(top, commit, files.values(), ledger, legacy_ids=legacy_ids)
+    # With no committed manifest, only an explicit baseline may start a new ledger.
     return committed_evidence(context.root, commit,
                               context.feature_paths, context.ledger_path,
                               allow_absent=bool(ref or os.environ.get("PROMISE_BASE_REF")))

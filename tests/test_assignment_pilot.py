@@ -313,6 +313,34 @@ class AssignmentPilotTest(unittest.TestCase):
         self.evidence.write_bytes(ledger)
         self.assertIn("Evidence check: active scenario watches passed", self.result("--check"))
 
+    def test_first_map_for_existing_feature_needs_an_explicit_base_with_no_ledger(self):
+        path = self.root / "map.json"
+        manifest, ledger = path.read_bytes(), self.evidence.read_bytes()
+        self.git("checkout", "--orphan", "unmapped-features")
+        self.git("rm", "-f", "map.json", self.evidence.name)
+        self.commit("Existing features before the first map")
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        path.write_bytes(manifest)
+        self.evidence.write_bytes(ledger)
+        implicit = self.pilot("--check")
+        self.assertEqual(implicit.returncode, 1)
+        self.assertIn("trusted git baseline must contain both", implicit.stderr)
+        self.assertIn("Evidence check: active scenario watches passed", self.result("--check", "--base", "HEAD"))
+
+    def test_missing_baseline_manifest_does_not_bypass_existing_ledger(self):
+        path = self.root / "map.json"
+        manifest = path.read_bytes()
+        self.git("rm", "map.json")
+        self.commit("Evidence pre-dates this manifest")
+        path.write_bytes(manifest)
+        self.edit(FEATURE, "# Status: agreed", "# Status: draft")
+        ledger = json.loads(self.evidence.read_bytes())
+        ledger["scenarios"][A].pop("proof")
+        self.evidence.write_text(json.dumps(ledger), encoding="utf-8")
+        checked = self.pilot("--check", "--base", "HEAD")
+        self.assertEqual(checked.returncode, 1)
+        self.assertIn(f"{A}: missing: no watched proof recorded", checked.stderr)
+
     def test_draft_in_same_feature_can_owe_proof_while_agreed_rule_replays(self):
         self.edit(FEATURE, "and Ana is told why", """and Ana is told why
 
