@@ -113,3 +113,57 @@ class Doctor(unittest.TestCase):
                     setup = self.inspect(*args)["features"][0]["configuration"]
                     self.assertEqual(setup["status"], "unknown")
                     self.assertIn("outside the project", setup["evidence"])
+
+
+class Setup(unittest.TestCase):
+    """Doctor's read-only prompts on how promise is installed and how agents find code."""
+
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.project = Path(scratch.name)
+
+    def write(self, name, text=""):
+        path = self.project / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def codes(self):
+        process = subprocess.run([sys.executable, str(SCRIPTS / "doctor.py"), "--cwd", str(self.project), "--json"],
+                                 capture_output=True, text=True, check=True)
+        return {item["code"]: item["evidence"] for item in json.loads(process.stdout)["setup"]}
+
+    def test_a_repo_with_no_agent_section_is_told_to_adopt(self):
+        self.assertIn("add-agent-section", self.codes())
+
+    def test_an_old_section_and_an_agents_md_without_it_are_named(self):
+        self.write("CLAUDE.md", "<!-- promise:begin template:00000000 -->\n<!-- promise:end -->\n")
+        self.write("AGENTS.md", "# Agents\n")
+        self.write("README.md", "# App\n")
+        codes = self.codes()
+        self.assertNotIn("add-agent-section", codes)
+        for code in ("refresh-agent-section", "section-not-in-agents-md", "readme-names-promise"):
+            self.assertIn(code, codes)
+
+    def test_a_section_in_agents_md_that_claude_md_imports_is_enough(self):
+        self.write("CLAUDE.md", "@AGENTS.md\n")
+        self.write("AGENTS.md", "<!-- promise:begin -->\n<!-- promise:end -->\n")
+        self.write("README.md", "# App\nThis repo uses promise.\n")
+        codes = self.codes()
+        for code in ("add-agent-section", "section-not-in-agents-md", "readme-names-promise"):
+            self.assertNotIn(code, codes)
+
+    def test_feature_folders_and_modules_with_no_home_are_listed(self):
+        self.write("features/01-tasks/README.md", "# Tasks\n")
+        self.write("features/02-search/README.md", "# Search\n")
+        self.write("src/tasks/README.md", "Code for features/01-tasks.\n")
+        self.write("src/search/index.py")
+        codes = self.codes()
+        self.assertEqual(codes["feature-without-code-home"]["folders"], ["features/02-search"])
+        self.assertEqual(codes["module-without-readme"]["modules"], ["src/search"])
+
+    def test_a_map_with_no_surfaces_command_is_named(self):
+        self.write(".claude/promise.config.json", json.dumps({"map": {"file": "map.json"}}))
+        self.write("map.json", json.dumps({"rows": []}))
+        self.assertIn("declare-surfaces", self.codes())

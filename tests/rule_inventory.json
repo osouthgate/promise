@@ -6,7 +6,7 @@
    "kind": "writes",
    "source": "modes/adopt.md:3",
    "home": "modes/adopt.md",
-   "text": "Writes: `.claude/promise.config.json` (only if absent) and the `<!-- promise:begin -->…<!-- promise:end -->` section of `CLAUDE.md` (created if absent, else replaced in place) — both only through `scripts/adopt.py`, never by hand; and, when the human takes the starter-map option, the starter map and the config's `map` object, only through `scripts/start_map.py`; and, when the human takes the CI option, `.github/workflows/promise.yml`, copied from `templates/promise-ci.yml`; and, when the human takes the GitHub text option, `.github/ISSUE_TEMPLATE/capability.md` and `.github/pull_request_template.md`, each only if absent, only through `scripts/adopt.py --github-templates`; and, on the human's yes to stamping the open docs with no policy line, that line and a §8 row in each, only through `scripts/decisions.py policy --open`."
+   "text": "Writes: `.claude/promise.config.json` (only if absent) and the `<!-- promise:begin -->…<!-- promise:end -->` section of `CLAUDE.md` (created if absent, else replaced in place) — both only through `scripts/adopt.py`, never by hand; and, when the human takes the starter-map option, the starter map and the config's `map` object, only through `scripts/start_map.py`; and, when the human takes the CI option, `.github/workflows/promise.yml`, copied from `templates/promise-ci.yml`; and, when the human takes the GitHub text option, `.github/ISSUE_TEMPLATE/capability.md` and `.github/pull_request_template.md`, each only if absent, only through `scripts/adopt.py --github-templates`; and, on the human's yes to stamping the open docs with no policy line, that line and a §8 row in each, only through `scripts/decisions.py policy --open`; and, on the human's yes, one line in `README.md` that names promise."
   },
   {
    "id": "adopt-2",
@@ -1225,6 +1225,34 @@
    "source": "modes/upgrade.md:126",
    "home": "modes/upgrade.md",
    "text": "does not work for a project-scope plugin: uninstall is refused, and install says it is"
+  },
+  {
+   "id": "adopt-21",
+   "kind": "rule",
+   "source": "modes/adopt.md:200",
+   "home": "modes/adopt.md",
+   "text": "  `references/navigation.md` in one line; default no. It never moves code."
+  },
+  {
+   "id": "merge-8",
+   "kind": "rule",
+   "source": "modes/merge.md:118",
+   "home": "modes/merge.md",
+   "text": "§2), never a chat list."
+  },
+  {
+   "id": "new-24",
+   "kind": "rule",
+   "source": "modes/new.md:219",
+   "home": "modes/new.md",
+   "text": "  the questions is never the surface."
+  },
+  {
+   "id": "revise-15",
+   "kind": "rule",
+   "source": "modes/revise.md:166",
+   "home": "modes/revise.md",
+   "text": "§2), never a chat list."
   }
  ]
 }

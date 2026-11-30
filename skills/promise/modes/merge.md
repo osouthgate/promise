@@ -112,3 +112,7 @@ Paste §0 inline in chat, verbatim. Report: the survivor's path, every doc
 deleted, kept as `superseded-by` or left alone, and its disposition; every
 map row re-pointed or retired; the red-test branch and its disposition; the
 commit sha; any migration you couldn't verify; and what you could not check.
+
+Open §9 questions left for the human go on the decision sheet: build it
+(`decisions.py sheet`) and use the surface it names (`references/decision-sheet.md`
+§2), never a chat list.

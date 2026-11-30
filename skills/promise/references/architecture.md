@@ -78,6 +78,7 @@ promise/                                  ← the repo root: the plugin and its 
       quickstart.md                       ← for any agent: the words, the commands in order for a new project and for a backfill, the decision loop, hosts where the skill never loads
       scoped-backfill.md                  ← a selected workflow, bounded report inputs and explicit limits before expanding adoption
       decision-sheet.md                   ← decisions left for the human: pick the surface (rich sheet or question prompt), the asks file, apply
+      navigation.md                       ← keep docs few; navigation aids so agents find code; a light layout; where to install promise
       research.md                         ← a big backlog of decisions: triage packets, research agents' piles, merge-research
       sizing.md                           ← size the ask first (tiny / small / capability / risky); batch, don't interrupt
       github-text.md                      ← the issue and pull request blocks: the reader's path, plain words, relation → route, what the lint checks

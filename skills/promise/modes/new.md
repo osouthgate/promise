@@ -1,4 +1,4 @@
-Read before this: references/sizing.md · references/feature-tree.md · references/slates.md · references/anti-rationalizations.md · references/altitude.md · templates/outcome-doc.md · outcome-framework.md § The contract · § Section rules · § Decision policy
+Read before this: references/sizing.md · references/feature-tree.md · references/slates.md · references/anti-rationalizations.md · references/altitude.md · references/decision-sheet.md · templates/outcome-doc.md · outcome-framework.md § The contract · § Section rules · § Decision policy
 Phase 0 line: mode `new` (say if inferred), the size (`references/sizing.md`), the decision policy and its source, framework source, docs home + its source, `plansFolder` (or "none"), whether a map is configured (orient's `mapUsable`), and whether the project is adopted.
 Writes: one new doc under `docsHome`, or under the `--docs-home` folder the user named when `docsHome` is null.
 
@@ -42,6 +42,11 @@ Mark it in §8, in the usual row format with the person as Owner: "Starts from a
   `--owner` and the lint rejects a placeholder.
   This one turn is `new`'s checkpoint (`references/sizing.md` § Batch): every
   question below that the ask did not already answer goes in it, not after it.
+- **Offer the path once, in one line, in that turn:** full doc **(Recommended)**
+  for a risky ask; `fast` (decide what is reversible, ask only protected
+  categories); or build first or the prototype door (build now; the PR says what
+  it owes, `references/sizing.md`). The pick counts as the person's own words.
+  No path skips a protected category: those decisions are still asked.
 - **The outcome line and how-we'll-know are forced choices, never blanks.**
   Ask the open question first. If it doesn't come back as one crisp line,
   run the candidate-slate procedure for whichever field stalled —
@@ -208,8 +213,10 @@ those yourself before close-out.
 - End with the one message `references/sizing.md` § Batch names: **Needs you**
   (the §9 questions the policy leaves to the human), **Decided for you** (each
   agent decision and choice this run made, one line, with how to undo it), and
-  **Not checked**. The decision sheet shows the same group, where any one can be
-  asked instead.
+  **Not checked**. Needs you is a step, not a list: build the sheet
+  (`decisions.py sheet`) and put it on the surface it names
+  (`references/decision-sheet.md` §2). The chat reply links to it; a chat list of
+  the questions is never the surface.
 - Set `Status: draft`. Moving to `agreed` is a human act — never do it
   yourself.
 - **Paste §0 inline in chat, verbatim.** It is the close-out deliverable —

@@ -14,7 +14,7 @@
   `building` only after the human approves the red-test commit.
 - A capability map, once configured in {configPath}, is the source of scenarios after a doc is `agreed`;
   §6 is then a snapshot. A verdict moves only when evidence reaches the altitude its `Then` claims. With a feature tree, a new row names its sub-feature; only a person adds or renames a feature or sub-feature.
-- What the product does starts at the map (row, verdict, tests, code); so do `/promise issue <n>` and `/promise pr`.
+- Keep docs few: the feature tree, the tests and the code explain the product. To find code, start at the map: `adapter.py find "<words>"`, then `adapter.py code <row>`, then search (the skill's `references/navigation.md`); so do `/promise issue <n>` and `/promise pr`.
 - Every ask (a sheet, a reply, an issue, a pull request) says in plain words what it is and what to choose; an id (`Q2`, `AT-3`, `#87`) never stands alone.
 - Run `/promise` before any design, plan or spec doc; one written by hand outside it is a bug.
 <!-- promise:end -->

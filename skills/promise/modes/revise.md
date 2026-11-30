@@ -160,3 +160,7 @@ that went `→ UNTESTED`), the status consequence, any `bridge_validate.py`
 finding new since the baseline run, and what you could not check. Paste §0
 inline again — a revision the reviewer can't re-react to in chat is a
 revision nobody reviewed.
+
+Open §9 questions left for the human go on the decision sheet: build it
+(`decisions.py sheet`) and use the surface it names (`references/decision-sheet.md`
+§2), never a chat list.
