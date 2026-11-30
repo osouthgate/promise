@@ -502,6 +502,22 @@ class ChecksStep(Project):
         self.configure([f"{self.python} docs/capabilities/capability_find.py --check"])
         self.assertEqual(self.statuses("--no-lint", "--no-map", "--map-checks")["checks"], "ok")
 
+    def test_service_policies_are_validated_with_the_map_checks(self) -> None:
+        policy = json.loads((REPO / "examples" / "service-targets" / "map.json").read_text(encoding="utf-8"))[
+            "servicePolicies"][0]
+        path = self.write_map([dict(row(), servicePolicyRefs=[policy["id"]])])
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["servicePolicies"] = [policy]
+        path.write_text(json.dumps(data), encoding="utf-8")
+        self.configure([f"{self.python} docs/capabilities/capability_find.py --check"])
+        self.assertIn("promise check: checks: ok (1 command and the service policies from map.checks)",
+                      self.check("--no-lint").stdout)
+        data["servicePolicies"] = [dict(policy, maxAgeSeconds=0)]
+        path.write_text(json.dumps(data), encoding="utf-8")
+        result = self.check("--no-lint")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("service_report.py --policies-only found invalid service policies", result.stdout)
+
     def test_checks_run_in_order_as_argv_and_stop_at_the_first_failure(self) -> None:
         self.write_map([row()])
         self.configure([f"{self.python} -c \"open('first', 'w'); raise SystemExit(3)\"",

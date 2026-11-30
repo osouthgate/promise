@@ -109,8 +109,15 @@ class AssignmentPilotTest(unittest.TestCase):
         self.edit(FEATURE, "# Status: agreed", "# Status: draft")
         self.assertEqual(json.loads(self.result("--row", "CAP-1"))["verdict"], "draft")
         check = self.result("--check")
-        self.assertIn("Promise verdict: draft", check)
+        self.assertIn("CAP-1: Promise verdict: draft", check)
         self.assertIn("Evidence check: active scenario watches passed", check)
+        self.assertNotIn("Watched assertion", check)  # the check prints a verdict line per Rule, not pages
+
+    def test_one_assertion_watched_by_two_mutations_is_listed_once(self):
+        page = self.result("--page", "tasks.assignment")
+        line = "Watched assertion: Ben's task list must show the task and who assigned it (2 mutations)"
+        self.assertEqual(page.count("Watched assertion: Ben's task list"), 1, page)
+        self.assertIn(line, page)
 
     def test_case_spacing_and_scenario_order_preserve_proof_and_ids(self):
         before = self.scenarios()

@@ -42,7 +42,9 @@ shell string:
    commit the starter reader also finds a row or ``leftOut`` entry the merge
    lost. Skipped with ``--no-map`` (unless ``--map-checks``, as the Action
    passes: these checks need no test run), with no usable map, or when ``map.checks`` is absent or
-   empty; a ``map.checks`` that is not a list fails. When passed, ``--base``
+   empty; a ``map.checks`` that is not a list fails. After they pass, a map
+   with ``servicePolicies`` also runs ``service_report.py --policies-only``,
+   and an invalid policy or reference fails the step. When passed, ``--base``
    is available to those commands as ``PROMISE_BASE_REF``. A config that sets
    ``"map": false`` (no map, on purpose) skips this step and the map step
    with that reason.
@@ -437,6 +439,22 @@ def gate_step(args: argparse.Namespace, cwd: str, docs_home: Optional[str], conf
     return step("gate", FAILED, f"{', '.join(failed)}: bridge_validate.py found an error", run)
 
 
+def service_policies_run(cwd: str, map_value: dict) -> Optional[Dict[str, Any]]:
+    """``service_report.py --policies-only`` when the map defines service
+    policies; ``None`` when it defines none or its file cannot be read."""
+    path, _reason = map_file(map_value)
+    if path is None:
+        return None
+    try:
+        with open(os.path.join(cwd, path), encoding="utf-8") as handle:
+            data = json.load(handle)
+    except (OSError, ValueError):
+        return None
+    if not isinstance(data, dict) or "servicePolicies" not in data:
+        return None
+    return run_script("service_report.py", ["--map", path, "--policies-only"], cwd, as_json=False)
+
+
 def checks_step(args: argparse.Namespace, cwd: str, map_value: Optional[dict], map_usable: bool,
                 warnings: List[str]) -> Dict[str, Any]:
     """Run ``map.checks`` -- the project's own checks of its map -- through
@@ -479,6 +497,13 @@ def checks_step(args: argparse.Namespace, cwd: str, map_value: Optional[dict], m
     }
     if code == 0:
         count = "1 command" if len(results) == 1 else f"{len(results)} commands"
+        service = service_policies_run(cwd, map_value)
+        if service is not None:
+            run = {**run, "argv": run["argv"] + [service["argv"]], "exit": service["exit"],
+                   "stdout": run["stdout"] + service["stdout"], "stderr": run["stderr"] + service["stderr"]}
+            if service["exit"] != 0:
+                return step("checks", FAILED, "service_report.py --policies-only found invalid service policies", run)
+            count += " and the service policies"
         return step("checks", OK, f"{count} from map.{key}", run)
     return step("checks", FAILED, f"{results[-1]['op']} exited {code}", run)
 

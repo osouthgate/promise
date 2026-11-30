@@ -991,6 +991,35 @@ def check_features(data: Any, rows: Any, base_dir: str = HERE) -> List[str]:
     return problems
 
 
+def check_service_refs(data: Any, rows: Any) -> List[str]:
+    """Each row's servicePolicyRefs names a policy in servicePolicies. The
+    policies themselves are checked by the skill's service_report.py."""
+    policies = data.get("servicePolicies") if isinstance(data, dict) else None
+    if policies is None:
+        policies = []
+    if not isinstance(policies, list):
+        return ["SERVICE_POLICIES: servicePolicies is not a list"]
+    ids: List[str] = []
+    for p in policies:
+        pid = p.get("id") if isinstance(p, dict) else None
+        if not isinstance(pid, str) or not pid.strip():
+            return ["SERVICE_POLICIES: each service policy needs a string id"]
+        ids.append(pid)
+    problems = [f"SERVICE_POLICIES: policy id {pid!r} is used twice" for pid in sorted(set(ids)) if ids.count(pid) > 1]
+    for row in _list(rows):
+        if not isinstance(row, dict) or "servicePolicyRefs" not in row:
+            continue
+        refs, rid = row["servicePolicyRefs"], row.get("id")
+        if not isinstance(refs, list) or not all(isinstance(r, str) for r in refs):
+            problems.append(f"SERVICE_REF: {rid} servicePolicyRefs is not a list of policy ids")
+            continue
+        problems += [f"SERVICE_REF: {rid} names service policy {r!r}, which servicePolicies does not define"
+                     for r in dict.fromkeys(refs) if r not in ids]
+        problems += [f"SERVICE_REF: {rid} names service policy {r!r} twice"
+                     for r in sorted(set(refs)) if refs.count(r) > 1]
+    return problems
+
+
 def check_glossary(glossary: Any) -> List[str]:
     """Every defect in the optional top-level ``glossary``: each entry has a
     ``term``, a one-line ``plain`` meaning and optional ``aliases``; no
@@ -1809,7 +1838,8 @@ def coverage_markdown(cov: Dict[str, Any]) -> str:
     return "\n".join(lines).rstrip() + "\n"
 
 
-def subfeature_page(tree: Dict[str, Any], rows: List[Dict[str, Any]], sid: str) -> Optional[str]:
+def subfeature_page(tree: Dict[str, Any], rows: List[Dict[str, Any]], sid: str,
+                    policies: Any = None) -> Optional[str]:
     """The page a person opens for one sub-feature: each capability, its scenarios,
     its verdict, and whether each scenario's proof reaches its altitude."""
     for f in tree["features"]:
@@ -1826,6 +1856,12 @@ def subfeature_page(tree: Dict[str, Any], rows: List[Dict[str, Any]], sid: str) 
                     lines += recorded_rule_page(row)
                     continue
                 lines += [f"## {rule['title']}" + (f" ({rid})" if rid else ""), "", f"Verdict: **{verdict}**", ""]
+                refs = [r for r in _list(row.get("servicePolicyRefs")) if isinstance(r, str)] if row else []
+                if refs:
+                    kinds = {p.get("id"): p.get("kind") for p in _list(policies) if isinstance(p, dict)}
+                    named = ", ".join(f"`{r}`" + (f" ({kinds[r]})" if kinds.get(r) else "") for r in refs)
+                    lines += [f"Service policies: {named}. Their evidence is reported by the skill's "
+                              f"`service_report.py --row {rid}`, not by this verdict.", ""]
                 if row:
                     cited = [(lane, t) for lane in ("tests", "e2eTests", "evalTests", "siblingTests")
                              for t in _list(row.get(lane))]
@@ -1859,9 +1895,11 @@ def recorded_rule_page(row):
             lines.append(f"  Run from project root: python3 -m unittest {scenario['test']}")
         if scenario["watchedOn"]:
             lines.append(f"  Watched proof recorded on {scenario['watchedOn']}")
-        for witness in scenario["witnesses"]:
-            if isinstance(witness, dict) and isinstance(witness.get("failure"), str):
-                lines.append(f"  Watched assertion: {witness['failure']}")
+        failures = [w["failure"] for w in scenario["witnesses"]
+                    if isinstance(w, dict) and isinstance(w.get("failure"), str)]
+        for failure in dict.fromkeys(failures):
+            count = failures.count(failure)
+            lines.append(f"  Watched assertion: {failure}" + (f" ({count} mutations)" if count > 1 else ""))
         for entry in scenario["wordingConfirmations"]:
             lines.append(f"  Wording only confirmed by {entry['owner']} on {entry['date']}")
     return lines + [""]
@@ -1992,6 +2030,7 @@ def main(argv=None) -> int:
         problems += check_left_out(data.get("leftOut") if isinstance(data, dict) else None)
         problems += check_features(data, rows, base_dir)
         problems += check_glossary(data.get("glossary") if isinstance(data, dict) else None)
+        problems += check_service_refs(data, legacy_rows)
         if isinstance(data, dict) and "tree" in data and tree_path is None:
             problems.append(f"TREE_PATH: tree {data['tree']!r} is not a relative folder path")
         problems += (check_tree(tree, rows, had_features) if tree is not None
@@ -2011,7 +2050,7 @@ def main(argv=None) -> int:
                     raise ValueError("files changed while checking the ledger")
                 if not args.replay_watches:
                     for row in rows[len(legacy_rows):]:
-                        print("\n".join(recorded_rule_page(row)))
+                        print(f"{row['id']}: Promise verdict: {row['verdict']}")
                     print("Evidence check: active scenario watches passed")
             except (OSError, ValueError, SyntaxError, KeyError, AttributeError, subprocess.TimeoutExpired) as exc:
                 problems.append(str(exc))
@@ -2081,7 +2120,7 @@ def main(argv=None) -> int:
                 out.append({"id": f["id"], "name": f["name"], "plain": f["plain"], "subfeatures": subs})
             print(json.dumps(out, indent=2, ensure_ascii=False))
         elif args.page is not None:
-            page = subfeature_page(tree, rows, args.page)
+            page = subfeature_page(tree, rows, args.page, meta.get("servicePolicies"))
             if page is None:
                 known = [s["id"] for f in tree["features"] for s in f["subfeatures"]]
                 print(f"capability_find.py: no such sub-feature: {args.page} (the ids drop a leading '01-': "

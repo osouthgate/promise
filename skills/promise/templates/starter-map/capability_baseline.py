@@ -18,7 +18,8 @@ def git_output(root, *args):
                             encoding="utf-8", capture_output=True, timeout=10, check=False)
     if result.returncode:
         detail = result.stderr.strip() or "no common commit"
-        raise ValueError(f"trusted git baseline unavailable: {detail}")
+        raise ValueError(f"trusted git baseline unavailable: {detail}. In a shallow clone, "
+                         "run git fetch --unshallow, or pass --base <ref>")
     return result.stdout
 
 
