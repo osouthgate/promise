@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `new` always sends its one question turn, even when the ask answered every prompt, so
+  the path offer is never skipped.
+- `no-sheet` no longer flags a new doc when the run recorded `--mode new --needs-you 0`.
+- `references/sizing.md`: a `fast` pick on a risky ask decides what is reversible and
+  still asks every protected category.
+
 - `new` puts its open questions on the decision sheet. The mode now reads
   `references/decision-sheet.md`, and its close-out builds the sheet as a step; `revise`
   and `merge` say the same. A chat list of questions is never the surface.
