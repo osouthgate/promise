@@ -7,7 +7,7 @@ Run these commands from the repository root.
 ```sh
 python3 skills/promise/scripts/adapter.py --cwd examples/feature-tree/pilot find "how does Ben see assigned tasks?"
 python3 skills/promise/templates/starter-map/capability_find.py --map examples/feature-tree/pilot/map.json --page tasks.task-page
-python3 examples/feature-tree/pilot/pilot.py --check
+python3 examples/feature-tree/pilot/pilot.py --check --base origin/main
 python3 -m unittest discover -s tests -p test_assignment_pilot.py -v
 ```
 

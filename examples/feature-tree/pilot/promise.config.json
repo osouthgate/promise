@@ -2,11 +2,11 @@
   "version": 1,
   "map": {
     "recipe": "README.md",
-    "find": "python3 pilot.py",
-    "row": "python3 pilot.py --row",
-    "code": "python3 pilot.py --code",
+    "find": "python3 ../../../skills/promise/templates/starter-map/capability_find.py --map map.json",
+    "row": "python3 ../../../skills/promise/templates/starter-map/capability_find.py --map map.json --row",
+    "code": "python3 ../../../skills/promise/templates/starter-map/capability_find.py --map map.json --code",
     "rowIdPattern": "^CAP-[0-9]+$",
     "lanes": {"perception": "tests[]", "response": "tests[]"},
-    "checks": ["python3 pilot.py --check"]
+    "checks": ["python3 ../../../skills/promise/templates/starter-map/capability_find.py --map map.json --check"]
   }
 }
