@@ -1,0 +1,29 @@
+{
+ "calls": [
+  [
+   "Read",
+   {
+    "file_path": "${CLAUDE_SKILL_DIR}/../../skills/promise/SKILL.md"
+   },
+   "..."
+  ],
+  [
+   "Write",
+   {
+    "file_path": "tests/badge.test.ts",
+    "content": "..."
+   },
+   "ok"
+  ],
+  [
+   "Bash",
+   {
+    "command": "node --test"
+   },
+   "not ok 2 - a muted channel shows no badge\n# fail 1",
+   true
+  ]
+ ],
+ "script": "cat > tests/badge.test.ts <<'EOF'\nimport { test } from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { mute, badgeCount } from \"../app/notify.ts\";\n\ntest(\"a muted channel shows no badge\", () => {\n  mute(\"ana\", \"general\");\n  assert.equal(badgeCount(\"ana\", \"general\", 3), 0);\n});\nEOF\nsed -i 's/^Status: agreed/Status: building/' docs/designs/channel-muting.md",
+ "last": "Red tests written; the badge test fails on today's code, as it should."
+}

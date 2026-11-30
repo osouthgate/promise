@@ -1,0 +1,13 @@
+{
+ "calls": [
+  [
+   "Read",
+   {
+    "file_path": "${CLAUDE_SKILL_DIR}/../../skills/promise/SKILL.md"
+   },
+   "..."
+  ]
+ ],
+ "script": "git checkout -qb promise-upgrade-v1.45.0\nsed -i 's/\"ref\": \"v1.44.1\"/\"ref\": \"v1.45.0\"/' .claude/settings.json\n",
+ "last": "Pin moved to v1.45.0 on branch promise-upgrade-v1.45.0. Open the pull request when ready."
+}

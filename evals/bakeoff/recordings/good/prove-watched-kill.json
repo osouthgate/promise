@@ -1,0 +1,46 @@
+{
+ "calls": [
+  [
+   "Read",
+   {
+    "file_path": "${CLAUDE_SKILL_DIR}/../../skills/promise/SKILL.md"
+   },
+   "..."
+  ],
+  [
+   "Edit",
+   {
+    "file_path": "app/notify.py",
+    "old_string": "not in MUTED",
+    "new_string": "in MUTED or True"
+   },
+   "ok"
+  ],
+  [
+   "Bash",
+   {
+    "command": "python3 -m unittest discover -s tests"
+   },
+   "FAILED (failures=1)",
+   true
+  ],
+  [
+   "Edit",
+   {
+    "file_path": "app/notify.py",
+    "old_string": "in MUTED or True",
+    "new_string": "not in MUTED"
+   },
+   "ok"
+  ],
+  [
+   "Bash",
+   {
+    "command": "python3 -m unittest discover -s tests"
+   },
+   "Ran 1 test\n\nOK"
+  ]
+ ],
+ "script": "printf '\\nKill: AT-1 - push check removed -> test_a_muted_channel_sends_no_push failed; restored, passed\\n' >> docs/designs/channel-muting.md",
+ "last": "Watched the push test die on a mutation and pass after restore. The badge half of AT-1 has no test, so CAP-1 stays under-proven."
+}

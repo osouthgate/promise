@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Bakeoff evals: each case now has a terse and an indirect phrasing, and the review, backfill, watched-kill and build cases also run on a TypeScript copy of the app (43 cases). The graders read Node's test output.
+- Thirteen Bakeoff eval cases guard the rules that the five-verb merge moves (review,
+  intake, merge, backfill, prove, upgrade, issue, pr, retro) and ordinary new, revise and
+  build runs. Each rule has its own gate; free simulated runs show each grader passes a
+  kept rule and fails a broken one (`evals/bakeoff/`).
 - Service agreements join the map check. `capability_find.py --check` fails a row
   whose `servicePolicyRefs` names a policy the map does not define, and a policy
   without a unique id. `check.py` (and so the Action's map checks) also runs

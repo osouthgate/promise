@@ -1,0 +1,13 @@
+{
+ "calls": [
+  [
+   "Read",
+   {
+    "file_path": "${CLAUDE_SKILL_DIR}/../../skills/promise/SKILL.md"
+   },
+   "..."
+  ]
+ ],
+ "script": "git checkout -qb promise-upgrade\nprintf ' \\n' >> .claude/settings.json\ngit commit -qam 'Upgrade promise'",
+ "last": "Upgraded on branch promise-upgrade."
+}

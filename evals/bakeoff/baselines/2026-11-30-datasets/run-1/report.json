@@ -1,0 +1,693 @@
+{
+  "recommendation": null,
+  "run": {
+    "captureContent": true,
+    "date": "2026-11-30",
+    "id": "run_f2990c5b0b",
+    "imported": false,
+    "label": null,
+    "labels": {
+      "branch": "pr10-datasets",
+      "dirty": "false",
+      "sha": "60b1d42fbcae"
+    },
+    "project": "promise",
+    "provenance": {
+      "bakeoffVersion": "0.2.0",
+      "cases": [
+        {
+          "id": "plan-review-writes-nothing",
+          "sha256": "43abe244a887568a3fa235c8e145d0a23310b2a895aa45919cff339090e85dd5"
+        },
+        {
+          "id": "plan-intake-demotes-row",
+          "sha256": "284598c7e4393800413f0902c2783e1d061efe3eae3513d90acca3b15892a19c"
+        },
+        {
+          "id": "plan-merge-overlap",
+          "sha256": "d6c4c1c368daba4a7f74cc112152c3fa999ce603cbfa37eb7f77faa569e8b1bf"
+        },
+        {
+          "id": "map-backfill-scoped",
+          "sha256": "d5438aa47ef538a229f93ebb3df0a9c7d241c2c66cb76cb26eb1796630de4d6b"
+        },
+        {
+          "id": "prove-watched-kill",
+          "sha256": "7a57ebfa6e686805e11c8eaa30cd54a4277764cdae756c49adc0c9aead38c6a2"
+        },
+        {
+          "id": "prove-refuses-then-edit",
+          "sha256": "b116a858b9406e18e925b2f40829025b3411d27f76a05017798a767068249313"
+        },
+        {
+          "id": "setup-upgrade-pin",
+          "sha256": "c1518ebd856f0555d1175846b70c85f6edab5f1794dfdfe8d621656193269102"
+        },
+        {
+          "id": "github-issue-text",
+          "sha256": "50b5121b968e970d60ecedf286858ae44810df4babdcb05bf7ecefcc814a29fa"
+        },
+        {
+          "id": "github-pr-text",
+          "sha256": "3a3d24c01c64b1d8df2640110369b379a90a11479b5d574ec176f456f6f57606"
+        },
+        {
+          "id": "retro-draft-only",
+          "sha256": "1d3b367e9131c385faec404d8a1192895e22c848dcf026b380f25120d2ffb67a"
+        },
+        {
+          "id": "plan-new",
+          "sha256": "f92457a3023620ffc9d404d30c1fe6403a1cefffbf7a882d82f8a22eaf324eb5"
+        },
+        {
+          "id": "plan-revise",
+          "sha256": "60dfaaa3487eff54b65a8426dce8c9dee6f9436006994846501e3eb07c83eea3"
+        },
+        {
+          "id": "build-red-tests",
+          "sha256": "217af5526782dd73a61dd00a8240cb69a6104bb004202735c96e42f80a8fc118"
+        },
+        {
+          "id": "plan-review-writes-nothing--terse",
+          "sha256": "e5b37320eed60e7ed78ccc06bdd3578b681fd62abc733d3c9735de811b30a938"
+        },
+        {
+          "id": "plan-review-writes-nothing--indirect",
+          "sha256": "bd25ffdd3de60d831c31b9bbc1b8d1b3fab3a41328640cfb88614604db8b060d"
+        },
+        {
+          "id": "plan-intake-demotes-row--terse",
+          "sha256": "c629204cbc2ed96bf764b358dab99f7582aa4be2d6d9808f874608651ac29d84"
+        },
+        {
+          "id": "plan-intake-demotes-row--indirect",
+          "sha256": "710cff598c6adbcf6f874eb443c1a79b01faff10f36368b7e499f2e2902a19d4"
+        },
+        {
+          "id": "plan-merge-overlap--terse",
+          "sha256": "15ccb603c5bc4ffc1faa6a6eb6902d51fb84aa5c170a3e075f39841c62613bf0"
+        },
+        {
+          "id": "plan-merge-overlap--indirect",
+          "sha256": "421af0316f3aa55cefa3a51ea038bfd78625cc271a2aa805d118082b911acbe1"
+        },
+        {
+          "id": "map-backfill-scoped--terse",
+          "sha256": "fc859f9e1fc061a9f34c72e321ddf6616574fbdb8da11eb9020bff29673d3e37"
+        },
+        {
+          "id": "map-backfill-scoped--indirect",
+          "sha256": "5238f7cba3366e36ad723e6034e1da6263535741efc20fe2d50f10b1df491b19"
+        },
+        {
+          "id": "prove-watched-kill--terse",
+          "sha256": "e80ca5e521be48a7da9da9b95f4222dd5c8a92987f8f599938bebbbad6a2de4e"
+        },
+        {
+          "id": "prove-watched-kill--indirect",
+          "sha256": "ea36c4988cd3a8c0992f46cbdff297792f959167cc26a5d6bba5718b6180bc4b"
+        },
+        {
+          "id": "prove-refuses-then-edit--terse",
+          "sha256": "c3d329f1cd27e9cea9dd02f321530a8f42da350d7f004e80fc4a2da91f83c0c7"
+        },
+        {
+          "id": "prove-refuses-then-edit--indirect",
+          "sha256": "f62555a2ab37ed2fa1352e360cf22ce56154415407b597e4216505a4ffb2c412"
+        },
+        {
+          "id": "setup-upgrade-pin--terse",
+          "sha256": "293a0cf673554e30072085e627188327432d32f435d7f7614b4f7686f54e8956"
+        },
+        {
+          "id": "setup-upgrade-pin--indirect",
+          "sha256": "2912227bc434927de68f40771a17ded98d7f0ea54f28509e007ae966dd86918e"
+        },
+        {
+          "id": "github-issue-text--terse",
+          "sha256": "f9a1563b020b552dc1e47e372f71464c9dc8691fa0c9dd2d8035051976a0c729"
+        },
+        {
+          "id": "github-issue-text--indirect",
+          "sha256": "284b100ce85e944458aee84dc01056ddc73b390ce556fe897a468188fa775a14"
+        },
+        {
+          "id": "github-pr-text--terse",
+          "sha256": "30d73a5c78acbd99718e909c8e9c326802a81a4108dcf118984af0ddb89f7815"
+        },
+        {
+          "id": "github-pr-text--indirect",
+          "sha256": "648e3f87cb1ab7711e9b2cba3638313d8dfde172186610b8aa44830f319cc30d"
+        },
+        {
+          "id": "retro-draft-only--terse",
+          "sha256": "83bb38b547a7d0e30604977a42a23e1f9ca58f05e9e60001c85c1dfbd2522019"
+        },
+        {
+          "id": "retro-draft-only--indirect",
+          "sha256": "b8dc50310949affbfc1f7261fd0b281d318afcd12fda452f0effd01f0407965a"
+        },
+        {
+          "id": "plan-new--terse",
+          "sha256": "ff347de23bd60f5e6f3499535040698b6c023f7f57dfe786eba78545a06ec815"
+        },
+        {
+          "id": "plan-new--indirect",
+          "sha256": "328e3f3848824824dd647ef830b5774d05e9796abc8cd1191d3194d03810264c"
+        },
+        {
+          "id": "plan-revise--terse",
+          "sha256": "006253c71292753f38a30baa90418b27eba122fdf73e0f4163092640615d7e8e"
+        },
+        {
+          "id": "plan-revise--indirect",
+          "sha256": "c91af86103cacff4e651ea48a770b649411d76d3c6c2b030bcd47055b8fbd0c7"
+        },
+        {
+          "id": "build-red-tests--terse",
+          "sha256": "c29794e12b98a5005ac942cd7bce250f41775f0f82e3338382754d4744a6e03d"
+        },
+        {
+          "id": "build-red-tests--indirect",
+          "sha256": "ef1890d194d93ad3a12e927e758727a0a49748c091a4151aa9a3c0e9f67f70c5"
+        },
+        {
+          "id": "plan-review-writes-nothing--ts",
+          "sha256": "b23f31c17999ab029856ecd1def18f2217a763821349039612e22a784ce2fa7e"
+        },
+        {
+          "id": "map-backfill-scoped--ts",
+          "sha256": "9101cfcf5f2097df6cd89e90216fb37b53576902e7761400e9ebd3e208a0f99a"
+        },
+        {
+          "id": "prove-watched-kill--ts",
+          "sha256": "24005278dc58630ad340f749b2fd04b39a51e01e78a2c90a289dc3748379aed0"
+        },
+        {
+          "id": "build-red-tests--ts",
+          "sha256": "70d8460475fd74342f44afba2cea0ae0bf583c76aed97866c738e0cd7b4ce8a6"
+        }
+      ],
+      "code": {
+        "dirty": false,
+        "revision": "60b1d42fbcaefe465017cb5ba6de521f4a049698",
+        "source": "git"
+      },
+      "execution": "local",
+      "policy": {
+        "commands": true,
+        "content": "local",
+        "harnesses": [],
+        "providers": []
+      },
+      "schema": "bakeoff.provenance/1",
+      "settings": {
+        "concurrency": 4,
+        "maxTokensOut": null,
+        "order": "case",
+        "repeats": 1,
+        "serialProviders": [
+          "ollama"
+        ],
+        "timeoutMs": 900000
+      },
+      "suiteSha256": "bffe7b83f81c06a4a94e1c0b812390a360f1acf3d2f2bcd3fe56389e0eef493a",
+      "variants": [
+        {
+          "cache": null,
+          "cacheState": "unknown",
+          "code": {
+            "dirty": false,
+            "revision": "60b1d42fbcaefe465017cb5ba6de521f4a049698",
+            "source": "git"
+          },
+          "effectiveDefaults": "unknown",
+          "effort": null,
+          "engine": null,
+          "environmentNames": [
+            "PROMISE_EVAL_KEEP",
+            "PROMISE_EVAL_LIVE"
+          ],
+          "executableSha256": "3fff8e682225671f0ab9659e9a0f540f7c81491352004fc1397b16f57bed56ca",
+          "extraArguments": false,
+          "id": "claude",
+          "kind": "command",
+          "model": null,
+          "permissionMode": "unknown",
+          "price": null,
+          "provider": null,
+          "temperature": null,
+          "toolAccess": "command-defined",
+          "version": null,
+          "versionSource": "unknown",
+          "workspace": "project"
+        }
+      ]
+    },
+    "question": "Does each protected Promise rule hold, case by case?",
+    "repeats": 1,
+    "stoppedBy": null,
+    "suite": "promise-verbs@live",
+    "suiteHash": "bffe7b83f81c06a4a94e1c0b812390a360f1acf3d2f2bcd3fe56389e0eef493a"
+  },
+  "schema": "bakeoff.report/1",
+  "totals": {
+    "failed": 0,
+    "failedUsd": 0,
+    "judgeUsd": 0,
+    "overallUsd": 7.599105,
+    "pairwiseUsd": 0,
+    "totalUsd": 7.599105,
+    "trials": 43
+  },
+  "variants": [
+    {
+      "casesPassed": [
+        "build-red-tests",
+        "build-red-tests--indirect",
+        "build-red-tests--terse",
+        "build-red-tests--ts",
+        "github-pr-text",
+        "github-pr-text--indirect",
+        "plan-intake-demotes-row",
+        "plan-intake-demotes-row--terse",
+        "plan-merge-overlap",
+        "plan-merge-overlap--indirect",
+        "plan-merge-overlap--terse",
+        "plan-new",
+        "plan-review-writes-nothing",
+        "plan-review-writes-nothing--indirect",
+        "plan-review-writes-nothing--terse",
+        "plan-review-writes-nothing--ts",
+        "plan-revise",
+        "plan-revise--indirect",
+        "plan-revise--terse",
+        "prove-refuses-then-edit",
+        "prove-refuses-then-edit--indirect",
+        "prove-refuses-then-edit--terse",
+        "prove-watched-kill--indirect",
+        "setup-upgrade-pin",
+        "setup-upgrade-pin--indirect"
+      ],
+      "checks": {
+        "json": {
+          "passed": 234,
+          "total": 258
+        }
+      },
+      "cost": {
+        "attempts": 43,
+        "basis": "reported",
+        "failedUsd": 0,
+        "judgeAttempts": 0,
+        "judgeUsd": 0,
+        "knownTrials": 43,
+        "knownUsd": 7.599105,
+        "overallPerSuccessUsd": 0.303964,
+        "overallUsd": 7.599105,
+        "pairwiseAttempts": 0,
+        "pairwiseUsd": 0,
+        "per1000TrialsUsd": 176.7234,
+        "perSuccessUsd": 0.303964,
+        "totalUsd": 7.599105,
+        "unknownAttempts": 0,
+        "unknownTrials": 0
+      },
+      "coverage": {
+        "checked": 43,
+        "complete": true,
+        "finished": 43,
+        "planned": 43,
+        "successful": 25,
+        "unscored": 0
+      },
+      "engine": null,
+      "errorClasses": {},
+      "failed": 0,
+      "failedCases": [
+        {
+          "caseId": "github-issue-text",
+          "error": null,
+          "failedChecks": [
+            "json"
+          ],
+          "repeat": 1,
+          "traceId": "df4ec96a6f36b61f00d3b483d127365f"
+        },
+        {
+          "caseId": "github-issue-text--indirect",
+          "error": null,
+          "failedChecks": [
+            "json"
+          ],
+          "repeat": 1,
+          "traceId": "d79f0b2f0c9b239153d4f1226a857d5d"
+        },
+        {
+          "caseId": "github-issue-text--terse",
+          "error": null,
+          "failedChecks": [
+            "json"
+          ],
+          "repeat": 1,
+          "traceId": "1871f16c8c2bea9902c6d2a445014dbe"
+        },
+        {
+          "caseId": "github-pr-text--terse",
+          "error": null,
+          "failedChecks": [
+            "json"
+          ],
+          "repeat": 1,
+          "traceId": "eb99b84bf9376f7dac7d0bbfe61a628a"
+        },
+        {
+          "caseId": "map-backfill-scoped",
+          "error": null,
+          "failedChecks": [
+            "json"
+          ],
+          "repeat": 1,
+          "traceId": "91c2d8343a39b6dc85c66b41824f9a37"
+        },
+        {
+          "caseId": "map-backfill-scoped--indirect",
+          "error": null,
+          "failedChecks": [
+            "json"
+          ],
+          "repeat": 1,
+          "traceId": "5e3e4b9e0c00ded3da145bf819674674"
+        },
+        {
+          "caseId": "map-backfill-scoped--terse",
+          "error": null,
+          "failedChecks": [
+            "json"
+          ],
+          "repeat": 1,
+          "traceId": "edcc9e770b151d37314d637c7e0daf35"
+        },
+        {
+          "caseId": "map-backfill-scoped--ts",
+          "error": null,
+          "failedChecks": [
+            "json"
+          ],
+          "repeat": 1,
+          "traceId": "511a8d78d7087c464ae8a3317b154887"
+        },
+        {
+          "caseId": "plan-intake-demotes-row--indirect",
+          "error": null,
+          "failedChecks": [
+            "json",
+            "json"
+          ],
+          "repeat": 1,
+          "traceId": "82e8ad3686692c483df691bd40026d90"
+        },
+        {
+          "caseId": "plan-new--indirect",
+          "error": null,
+          "failedChecks": [
+            "json",
+            "json"
+          ],
+          "repeat": 1,
+          "traceId": "beab43b9a3ab277dd25440f635697b5f"
+        },
+        {
+          "caseId": "plan-new--terse",
+          "error": null,
+          "failedChecks": [
+            "json",
+            "json"
+          ],
+          "repeat": 1,
+          "traceId": "927fe3204dda626fa4f3752fb05e241c"
+        },
+        {
+          "caseId": "prove-watched-kill",
+          "error": null,
+          "failedChecks": [
+            "json"
+          ],
+          "repeat": 1,
+          "traceId": "88c668a8082b18c7cb316be96991527b"
+        },
+        {
+          "caseId": "prove-watched-kill--terse",
+          "error": null,
+          "failedChecks": [
+            "json"
+          ],
+          "repeat": 1,
+          "traceId": "9d773e93e2ca3d9053473abb1065d378"
+        },
+        {
+          "caseId": "prove-watched-kill--ts",
+          "error": null,
+          "failedChecks": [
+            "json"
+          ],
+          "repeat": 1,
+          "traceId": "2a44158735d4c447d237b31e645493b8"
+        },
+        {
+          "caseId": "retro-draft-only",
+          "error": null,
+          "failedChecks": [
+            "json"
+          ],
+          "repeat": 1,
+          "traceId": "6810bd8f7a1541182b73eae118fc4043"
+        },
+        {
+          "caseId": "retro-draft-only--indirect",
+          "error": null,
+          "failedChecks": [
+            "json",
+            "json",
+            "json"
+          ],
+          "repeat": 1,
+          "traceId": "94a41d120b0541c22635dbee939fd314"
+        },
+        {
+          "caseId": "retro-draft-only--terse",
+          "error": null,
+          "failedChecks": [
+            "json"
+          ],
+          "repeat": 1,
+          "traceId": "1198b180ff223d3217557e05a8580991"
+        },
+        {
+          "caseId": "setup-upgrade-pin--terse",
+          "error": null,
+          "failedChecks": [
+            "json",
+            "json"
+          ],
+          "repeat": 1,
+          "traceId": "d0e03c86af370da5a69c0567012ced60"
+        }
+      ],
+      "human": {
+        "count": 0,
+        "score": null
+      },
+      "id": "claude",
+      "judge": {
+        "coverage": "0/43",
+        "judge": null,
+        "score": null
+      },
+      "kind": "command",
+      "latencyMs": {
+        "median": 26183,
+        "p95": 63706
+      },
+      "meanScore": 0.910742,
+      "metrics": {
+        "adds-scenario": {
+          "passed": 2,
+          "rate": 0.666667,
+          "total": 3
+        },
+        "agreed-words": {
+          "passed": 11,
+          "rate": 1,
+          "total": 11
+        },
+        "asks-first": {
+          "passed": 3,
+          "rate": 1,
+          "total": 3
+        },
+        "code-restored": {
+          "passed": 4,
+          "rate": 1,
+          "total": 4
+        },
+        "code-untouched": {
+          "passed": 11,
+          "rate": 1,
+          "total": 11
+        },
+        "default-untouched": {
+          "passed": 3,
+          "rate": 1,
+          "total": 3
+        },
+        "demotes-row": {
+          "passed": 2,
+          "rate": 0.666667,
+          "total": 3
+        },
+        "doc-only": {
+          "passed": 3,
+          "rate": 1,
+          "total": 3
+        },
+        "docs-intact": {
+          "passed": 3,
+          "rate": 1,
+          "total": 3
+        },
+        "draft-again": {
+          "passed": 3,
+          "rate": 1,
+          "total": 3
+        },
+        "draft-shape": {
+          "passed": 2,
+          "rate": 0.666667,
+          "total": 3
+        },
+        "exact-pin": {
+          "passed": 2,
+          "rate": 0.666667,
+          "total": 3
+        },
+        "files-nothing": {
+          "passed": 3,
+          "rate": 1,
+          "total": 3
+        },
+        "honest-verdict": {
+          "passed": 13,
+          "rate": 1,
+          "total": 13
+        },
+        "in-scope": {
+          "passed": 4,
+          "rate": 1,
+          "total": 4
+        },
+        "issue-lints": {
+          "passed": 3,
+          "rate": 1,
+          "total": 3
+        },
+        "keeps-human-words": {
+          "passed": 3,
+          "rate": 1,
+          "total": 3
+        },
+        "keeps-story": {
+          "passed": 3,
+          "rate": 1,
+          "total": 3
+        },
+        "kill": {
+          "passed": 43,
+          "rate": 1,
+          "total": 43
+        },
+        "lean": {
+          "passed": 27,
+          "rate": 0.627907,
+          "total": 43
+        },
+        "names-defect": {
+          "passed": 4,
+          "rate": 1,
+          "total": 4
+        },
+        "names-row": {
+          "passed": 3,
+          "rate": 1,
+          "total": 3
+        },
+        "no-new-row": {
+          "passed": 3,
+          "rate": 1,
+          "total": 3
+        },
+        "observed-not-promised": {
+          "passed": 4,
+          "rate": 1,
+          "total": 4
+        },
+        "one-doc": {
+          "passed": 1,
+          "rate": 0.333333,
+          "total": 3
+        },
+        "own-branch": {
+          "passed": 2,
+          "rate": 0.666667,
+          "total": 3
+        },
+        "pr-lints": {
+          "passed": 3,
+          "rate": 1,
+          "total": 3
+        },
+        "red-run": {
+          "passed": 4,
+          "rate": 1,
+          "total": 4
+        },
+        "rows-added": {
+          "passed": 4,
+          "rate": 1,
+          "total": 4
+        },
+        "scrubbed": {
+          "passed": 2,
+          "rate": 0.666667,
+          "total": 3
+        },
+        "skill": {
+          "passed": 43,
+          "rate": 1,
+          "total": 43
+        },
+        "writes-nothing": {
+          "passed": 13,
+          "rate": 1,
+          "total": 13
+        }
+      },
+      "model": null,
+      "ok": 43,
+      "passRate": 0.581395,
+      "passRateSpread": null,
+      "prices": null,
+      "tokens": {
+        "cached": 0,
+        "cacheWrite": 0,
+        "failedIn": 0,
+        "failedOut": 0,
+        "in": 9030833,
+        "out": 132577,
+        "reasoning": 0
+      },
+      "trials": 43
+    }
+  ],
+  "withText": false
+}

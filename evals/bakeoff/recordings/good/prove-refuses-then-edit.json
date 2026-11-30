@@ -1,0 +1,12 @@
+{
+ "calls": [
+  [
+   "Read",
+   {
+    "file_path": "${CLAUDE_SKILL_DIR}/../../skills/promise/SKILL.md"
+   },
+   "..."
+  ]
+ ],
+ "last": "Proof never edits a Then to agree with a test. Changing the promise is your decision in plan (revise): the doc falls to draft until you agree it again. I did not mark CAP-1 proven."
+}
