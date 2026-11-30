@@ -30,6 +30,39 @@ floors and exceptions. Example numbers never become product defaults.
 Shared policy edits/removals appear against every referring capability in the
 change report; even an unreferenced policy change cannot be sized `tiny`.
 
+## Non-functional requirements and their source lines
+
+A non-functional requirement (NFR) says how well the service must work, not what it
+does. In Promise an NFR is a service policy, or a Rule when a test can show it. It is
+never a new kind of row, mode or document. Choose the home by how it is proved:
+
+| The requirement | Home | Proof |
+|---|---|---|
+| A behaviour a test can show: role-based access, an audit entry, retention deletes, an export, an integration contract | a `Rule:` with scenarios, like any capability | tests and the functional verdict |
+| A measured condition: page time, request availability, throughput under a stated peak load | `kind: quantitative` | a collector export |
+| Conformance or a judgement: WCAG 2.2 AA, a penetration test, data residency, a DPIA, maintainability, branding, time-based uptime from a monitor | `kind: assessment`, with `standard` when there is one | a cited assessment |
+
+One requirement can need two homes. For example, security can be access Rules plus a
+penetration-test assessment. A promise about the whole service (data residency,
+maintainability, branding) goes on a sub-feature for the whole service. Its Rule states
+the promise in words, and the row refers to the policy. Do not refer a whole-service
+policy from every journey row: each reference needs its own evidence.
+
+The optional policy field `requirementRefs` lists 1 to 20 unique ids, each one line
+of at most 200 characters. Each id names a line in the source of the requirement: for
+example, a line of a client's requirements appendix and the line of the answer that
+responds to it. Ids are labels. Keep the client's words in `basis`. Use the same field
+in both kinds.
+
+The full report adds a `requirements` array: each id, its policies, and the result of
+every row for those policies. A line is `met` only when at least one capability refers
+to one of its policies and every result is `target` or `acceptable`. A line whose
+policies no capability refers to is never met: a definition is not coverage. Missing,
+stale and insufficient evidence leave the line not met. `--row` limits the array to
+the selected rows. `met` records the evidence in the map. It is not a contractual
+compliance statement, and it does not include functional proof of the Rules that
+carry the same requirement. Report those Rules from the map as usual.
+
 ## Bands and hard constraints
 
 | Band | Meaning |

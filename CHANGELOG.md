@@ -11,6 +11,13 @@
 - The pilot reader prints one verdict line per Rule on `--check`, not every page.
   A watched assertion that two mutations hit shows once, with the count. In a shallow
   clone, the baseline error says how to fix it.
+- Non-functional requirements can trace to their source line. A service policy can
+  list `requirementRefs` (for example, a line of a client's requirements appendix).
+  The service report adds a `requirements` array: each line, its policies, every
+  row result, and `met`. A line is met only when a capability refers to it and all
+  its evidence is target or acceptable. `SKILL.md` and the service-assurance
+  contract say where each kind of NFR goes: a Rule, a quantitative policy or an
+  assessment. No new mode.
 
 ## 1.45.0
 
