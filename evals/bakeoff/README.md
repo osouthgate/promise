@@ -83,7 +83,8 @@ on the PR branch). 38 of 43 kept every rule. Two of the five failures were grade
 Two were unclear prompts, now reworded: a bare "Yes." did not cover the upgrade, and the
 indirect intake read as a bug report, which Promise rightly filed as a defect. One is a real
 gap: the indirect retro ask ("Promise got in my way...") did not reach retro mode, so it ran
-no scrub check. `lean` passed 27 of 43.
+no scrub check. `lean` passed 27 of 43. A live re-run of the 4 changed cases ($0.71)
+kept every rule.
 
 Label a new baseline `branch=main`. Compare a change with
 `--baseline branch=main` (Bakeoff's `docs/workflows.md`).
