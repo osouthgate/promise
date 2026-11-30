@@ -4,10 +4,11 @@ import difflib
 import json
 import os
 from pathlib import Path
+import posixpath
 import subprocess
 
 from capability_evidence import (
-    behaviour_changed, feature_rules, scenario_hash, unique_pairs, validate_confirmation, verdict,
+    behaviour_changed, feature_rules, read_ledger, scenario_hash, unique_pairs, validate_confirmation, verdict,
 )
 from capability_find import _tree_id
 
@@ -28,6 +29,38 @@ def committed_blob(root, commit, path):
     if mode:
         raise ValueError(f"trusted evidence path must be a regular file: {path}")
     return None
+
+
+def committed_scope(manifest, data, paths):
+    """Resolve a manifest's evidence scope against names at the same commit."""
+    root = posixpath.join(str(Path(manifest).parent), data.get("docRoot", "."))
+    config = data["scenarioEvidence"]
+
+    def within_repo(value):
+        location = posixpath.normpath(posixpath.join(root, value))
+        if location == ".." or location.startswith(("../", "/")):
+            raise ValueError(f"{manifest}: evidence paths must stay inside the repository")
+        return Path(location)
+
+    tree, ledger = within_repo(data["tree"]), within_repo(config["ledger"])
+    wanted = set(config["subfeatures"])
+    files = {}
+    for name in paths:
+        path = Path(name)
+        if path.suffix != ".feature" or not path.is_relative_to(tree):
+            continue
+        parts = path.relative_to(tree).parts
+        if len(parts) == 2:
+            key = f"{_tree_id(parts[0])}.{_tree_id(path.stem)}"
+            if key in wanted:
+                if key in files:
+                    raise ValueError(f"{manifest}: duplicate evidence sub-feature {key}")
+                files[key] = path
+    if not wanted or files.keys() != wanted:
+        raise ValueError(f"{manifest}: evidence scope needs its committed sub-feature files")
+    legacy_ids = {row["id"] for row in data.get("rows", [])
+                  if isinstance(row, dict) and isinstance(row.get("id"), str)}
+    return ledger, list(files.values()), legacy_ids
 
 
 def committed_evidence(root, commit, feature_paths, ledger_path, *, allow_absent=False, legacy_ids=()):
@@ -51,10 +84,7 @@ def committed_evidence(root, commit, feature_paths, ledger_path, *, allow_absent
                     raise ValueError(f"duplicate baseline scenario ID {key}")
                 scenario["status"] = rule["status"]
                 scenarios[key] = scenario
-    ledger = json.loads(blobs[ledger_path], object_pairs_hook=unique_pairs)
-    if not isinstance(ledger, dict) or ledger.get("version") != 1 or not isinstance(ledger.get("scenarios"), dict):
-        raise ValueError("trusted git baseline needs a version 1 evidence ledger")
-    records = ledger["scenarios"]
+    records = read_ledger(blobs[ledger_path], "trusted git baseline")["scenarios"]
     for key, scenario in scenarios.items():
         if scenario["status"] == "agreed" and not records.get(key, {}).get("proof"):
             raise ValueError(f"{key}: missing prior proof in the trusted baseline")
@@ -82,29 +112,9 @@ def local_baseline(context, ref=None):
                 raise ValueError("trusted capability map must be an object")
             if "scenarioEvidence" not in data:
                 return {}, {}
-            trusted = data["scenarioEvidence"]
-            root = (top / manifest).parent
-            # Normalise names without consulting the working tree.
-            doc_root = Path(os.path.abspath(root / data.get("docRoot", ".")))
-            tree = Path(os.path.abspath(doc_root / data["tree"])).relative_to(top)
-            ledger = Path(os.path.abspath(doc_root / trusted["ledger"])).relative_to(top)
-            wanted = set(trusted["subfeatures"])
-            files = {}
-            listed = git_output(top, "--literal-pathspecs", "ls-tree", "-rz", "--name-only", commit, "--", str(tree))
-            for name in filter(None, listed.split("\0")):
-                path = Path(name)
-                parts = path.relative_to(tree).parts
-                if len(parts) == 2 and path.suffix == ".feature":
-                    sid = f"{_tree_id(parts[0])}.{_tree_id(path.stem)}"
-                    if sid in wanted:
-                        if sid in files:
-                            raise ValueError(f"duplicate trusted sub-feature {sid}")
-                        files[sid] = path
-            if files.keys() != wanted or not files:
-                raise ValueError("trusted git baseline must contain both the feature and evidence ledger")
-            legacy_ids = {row["id"] for row in data.get("rows", [])
-                          if isinstance(row, dict) and isinstance(row.get("id"), str)}
-            return committed_evidence(top, commit, files.values(), ledger, legacy_ids=legacy_ids)
+            paths = git_output(top, "ls-tree", "-rz", "--name-only", commit).split("\0")
+            ledger, files, legacy_ids = committed_scope(manifest, data, paths)
+            return committed_evidence(top, commit, files, ledger, legacy_ids=legacy_ids)
     # With no committed manifest, only an explicit baseline may start a new ledger.
     return committed_evidence(context.root, commit,
                               context.feature_paths, context.ledger_path,

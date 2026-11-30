@@ -3,7 +3,7 @@
 import ast
 from datetime import date
 import hashlib
-from importlib import import_module, machinery, util
+from importlib import machinery, util
 import json
 from pathlib import Path
 import re
@@ -150,6 +150,13 @@ def unique_pairs(pairs):
     return result
 
 
+def read_ledger(source, label="evidence.json"):
+    data = json.loads(source, object_pairs_hook=unique_pairs)
+    if (not isinstance(data, dict) or data.get("version") != 1 or not isinstance(data.get("scenarios"), dict)):
+        raise ValueError(f"{label} needs a version 1 ledger with a scenarios object")
+    return data
+
+
 def expression_signature(value):
     # Keep the ledger's compact AST representation independent of ast.dump defaults.
     # Omit empty collections, absent optional fields and the default read context.
@@ -168,39 +175,33 @@ def expression_signature(value):
 def test_assertions(key, path, test):
     _, case, name = test.rsplit(".", 2)
     parsed = ast.parse(path.read_text(encoding="utf-8"))
-    for cls in parsed.body:
-        if not isinstance(cls, ast.ClassDef) or cls.name != case:
+    method = next((method for cls in parsed.body if isinstance(cls, ast.ClassDef) and cls.name == case
+                   for method in cls.body if isinstance(method, ast.FunctionDef) and method.name == name), None)
+    if method is None:
+        raise ValueError(f"{key}: cited test is missing")
+    tags = [
+        ast.literal_eval(decorator.args[0]) for decorator in method.decorator_list
+        if isinstance(decorator, ast.Call) and isinstance(decorator.func, ast.Name)
+        and decorator.func.id == "covers" and len(decorator.args) == 1
+    ]
+    if tags != [key]:
+        raise ValueError(f"{key}: cited test needs exactly one matching scenario ID")
+    assertions = {}
+    for node in ast.walk(method):
+        if (not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute)
+                or not isinstance(node.func.value, ast.Name) or node.func.value.id != "self"):
             continue
-        for method in cls.body:
-            if not isinstance(method, ast.FunctionDef) or method.name != name:
-                continue
-            tags = [
-                ast.literal_eval(decorator.args[0]) for decorator in method.decorator_list
-                if isinstance(decorator, ast.Call) and isinstance(decorator.func, ast.Name)
-                and decorator.func.id == "covers" and len(decorator.args) == 1
-            ]
-            if tags != [key]:
-                raise ValueError(f"{key}: cited test needs exactly one matching scenario ID")
-            assertions = {}
-            for node in ast.walk(method):
-                if (not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute)
-                        or not isinstance(node.func.value, ast.Name) or node.func.value.id != "self"):
-                    continue
-                count = ASSERTION_ARGS.get(node.func.attr)
-                if not count or len(node.args) != count + 1:
-                    continue
-                message = node.args[-1]
-                if not isinstance(message, ast.Constant) or not isinstance(message.value, str):
-                    continue
-                if message.value in assertions:
-                    raise ValueError(f"{key}: assertion messages must be unique in the cited test")
-                behaviour = [node.func.attr, *(expression_signature(argument) for argument in node.args[:count])]
-                assertions[message.value] = {
-                    "fingerprint": digest(json.dumps(behaviour).encode("utf-8")),
-                    "site": (node.lineno, node.col_offset),
-                }
-            return assertions
-    raise ValueError(f"{key}: cited test is missing")
+        count = ASSERTION_ARGS.get(node.func.attr)
+        if not count or len(node.args) != count + 1:
+            continue
+        message = node.args[-1]
+        if not isinstance(message, ast.Constant) or not isinstance(message.value, str):
+            continue
+        if message.value in assertions:
+            raise ValueError(f"{key}: assertion messages must be unique in the cited test")
+        behaviour = [node.func.attr, *(expression_signature(argument) for argument in node.args[:count])]
+        assertions[message.value] = (digest(json.dumps(behaviour).encode("utf-8")), node.lineno, node.col_offset)
+    return assertions
 
 
 def expected_witnesses(key, mutations, assertions):
@@ -210,7 +211,7 @@ def expected_witnesses(key, mutations, assertions):
             raise ValueError(f"{key}: watched assertion is missing: {message}")
         witnesses.append({
             "mutation": digest(json.dumps([before, after]).encode("utf-8")),
-            "assertion": assertions[message]["fingerprint"],
+            "assertion": assertions[message][0],
             "failure": message,
         })
     return witnesses
@@ -238,7 +239,7 @@ def execute_test(name, path, sites, report):
     parsed = ast.parse(path.read_text(encoding="utf-8"), str(path))
     executed = set()
     failures = []
-    result_failures = []
+    reported = []
     builtins = {getattr(unittest.TestCase, attr) for attr in ASSERTION_ARGS}
 
     def mark(marker, assertion, *args):
@@ -272,35 +273,28 @@ def execute_test(name, path, sites, report):
     class Result(unittest.TestResult):
         def addFailure(self, test, err):
             super().addFailure(test, err)
-            result_failures.append(err[1])
+            reported.append(next((marker for marker, exc in failures if exc is err[1]), None))
 
     sys.path.insert(0, str(Path.cwd()))
     module_name, case, method_name = name.rsplit(".", 2)
-    if module_origin(module_name, Path.cwd()) != path:
-        raise ValueError(f"dotted unittest module {module_name} does not resolve to {path}")
-    if "." in module_name:
-        import_module(module_name.rsplit(".", 1)[0])
     resolved = util.find_spec(module_name)
     if resolved is None or not resolved.has_location or Path(resolved.origin).resolve() != path:
         raise ValueError(f"dotted unittest module {module_name} does not resolve to {path}")
-    case_name = f"{case}.{method_name}"
-    module = util.module_from_spec(util.spec_from_file_location(module_name, path))
+    module = util.module_from_spec(resolved)
     module._promise_witness_mark = mark
     sys.modules[module.__name__] = module
     exec(compile(ast.fix_missing_locations(Instrument().visit(parsed)), str(path), "exec"), module.__dict__)
     method = getattr(getattr(module, case), method_name)
     result = Result()
-    unittest.defaultTestLoader.loadTestsFromName(case_name, module).run(result)
-    report.write_text(json.dumps({
-        "tests": result.testsRun,
-        "passed": result.wasSuccessful() and not result.skipped and not result.expectedFailures,
-        "executed": sorted(executed),
-        "failed": [marker for marker, exc in failures
-                   if len(result_failures) == 1 and exc is result_failures[0]],
-        "failureCount": len(result.failures),
-        "errors": len(result.errors) + len(result.skipped) + len(result.expectedFailures)
-        + len(result.unexpectedSuccesses),
-    }), encoding="utf-8")
+    unittest.defaultTestLoader.loadTestsFromName(f"{case}.{method_name}", module).run(result)
+    clean = (result.testsRun == 1 and not
+             (result.errors or result.skipped or result.expectedFailures or result.unexpectedSuccesses))
+    outcome = ["invalid"]
+    if clean and result.wasSuccessful():
+        outcome = ["green", *sorted(executed)]
+    elif clean and len(reported) == len(result.failures) == 1 and reported[0] is not None:
+        outcome = ["red", reported[0]]
+    report.write_text(json.dumps(outcome), encoding="utf-8")
 
 
 def test_run(name, test, cwd, sites, report):
@@ -449,10 +443,7 @@ class Evidence:
                     scenario["path"] = path.as_posix()
                     scenario["status"] = rule["status"]
                     self.current[sid] = scenario
-        self.evidence = json.loads(self.ledger_path.read_text(encoding="utf-8"), object_pairs_hook=unique_pairs)
-        if (not isinstance(self.evidence, dict) or self.evidence.get("version") != 1
-                or not isinstance(self.evidence.get("scenarios"), dict)):
-            raise ValueError("evidence.json needs version 1 and a scenarios object")
+        self.evidence = read_ledger(self.ledger_path.read_text(encoding="utf-8"))
         self.records = self.evidence["scenarios"]
         self.specs = {}
         for key, record in self.records.items():
@@ -489,8 +480,8 @@ class Evidence:
     def run_watches(self, key):
         code, test_file, name, mutations, paths = self.specs[key]
         witnesses, assertions = self.witnesses(key)
-        messages = {witness["failure"] for witness in witnesses}
-        sites = [[*assertions[message]["site"], message] for message in sorted(messages)]
+        messages = sorted({witness["failure"] for witness in witnesses})
+        sites = [[*assertions[message][1:], message] for message in messages]
         with tempfile.TemporaryDirectory(prefix="promise-watch-") as directory:
             work = Path(directory)
             report = work / ".promise-report.json"
@@ -499,23 +490,20 @@ class Evidence:
                 shutil.copyfile(self.root / path, work / path)
             original = (work / code).read_text(encoding="utf-8")
 
-            def green():
-                result = test_run(name, test_file, work, sites, report)
-                return (result["tests"] == 1 and result["passed"]
-                        and messages <= set(result["executed"]))
+            def run():
+                return test_run(name, test_file, work, sites, report)
 
-            if not green():
+            green = ["green", *messages]
+            if run() != green:
                 raise ValueError(f"{key}: cited test failed or did not execute every watched assertion")
             for before, after, expected in mutations:
                 if original.count(before) != 1:
                     raise ValueError(f"{key}: watched mutation must match the implementation exactly once")
                 (work / code).write_text(original.replace(before, after, 1), encoding="utf-8")
-                result = test_run(name, test_file, work, sites, report)
-                if (result["tests"] != 1 or result["errors"] or result["failureCount"] != 1
-                        or result["failed"] != [expected]):
+                if run() != ["red", expected]:
                     raise ValueError(f"{key}: watched mutation did not fail the expected assertion: {expected}")
             (work / code).write_text(original, encoding="utf-8")
-            if not green():
+            if run() != green:
                 raise ValueError(f"{key}: restored test failed in the isolated copy")
         return witnesses
 
@@ -548,8 +536,7 @@ class Evidence:
                     "code": str(code) if code else None,
                     "verdict": proof_status, "why": why, "watchedOn": (record.get("proof") or {}).get("watchedOn"),
                     "witnesses": (record.get("proof") or {}).get("witnesses", []),
-                    "wordingConfirmations": [c for c in trusted_confirmations(self, sid, baseline)
-                                             if c["to"] == hash_now],
+                    "wordingConfirmations": trusted_confirmations(self, sid, baseline),
                 })
             all_proven = scenarios and all(s["verdict"] == "proven" for s in scenarios)
             verdict_now = "draft" if rule["status"] == "draft" else "proven" if all_proven else "unproven"

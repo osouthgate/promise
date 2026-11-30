@@ -14,6 +14,7 @@ PILOT = REPO / "examples/feature-tree/pilot"
 ADAPTER = REPO / "skills/promise/scripts/adapter.py"
 CHECK = REPO / "skills/promise/scripts/check.py"
 START = REPO / "skills/promise/scripts/start_map.py"
+READER = REPO / "skills/promise/templates/starter-map/capability_find.py"
 FEATURE = Path("features/01-tasks/01-assignment.feature")
 A = "CAP-1.a"
 B = "CAP-1.b"
@@ -27,11 +28,8 @@ class AssignmentPilotTest(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name) / "examples/feature-tree/pilot"
         shutil.copytree(PILOT, self.root)
-        templates = Path(temporary.name) / "skills/promise/templates/starter-map"
-        source = REPO / "skills/promise/templates/starter-map"
-        templates.mkdir(parents=True)
-        for name in ("capability_find.py", "capability_evidence.py", "capability_baseline.py"):
-            shutil.copyfile(source / name, templates / name)
+        templates = Path(temporary.name) / READER.parent.relative_to(REPO)
+        shutil.copytree(READER.parent, templates, ignore=shutil.ignore_patterns("__pycache__"))
         shutil.copyfile(START.with_name("lookup_preview.py"), templates / "lookup_preview.py")
         self.evidence = self.root / "evidence.json"
         self.edit(FEATURE, "# Status: draft", "# Status: agreed")
@@ -54,7 +52,7 @@ class AssignmentPilotTest(unittest.TestCase):
                               capture_output=True, text=True, timeout=15, check=False)
 
     def pilot(self, *args):
-        return self.through(self.root / "pilot.py", *args)
+        return self.through(READER, "--map", "map.json", *args)
 
     def result(self, *args):
         proc = self.pilot(*args)
