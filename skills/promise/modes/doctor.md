@@ -1,4 +1,4 @@
-Read before this: references/config.md and references/service-targets.md.
+Read before this: references/config.md, references/service-targets.md and references/navigation.md.
 Phase 0 line: mode `doctor`, the project root, and whether Doctor can locate a capability map.
 Writes: nothing. Report local evidence and ask before adopting or changing anything.
 
@@ -25,6 +25,12 @@ alone or infer team behaviour from missing files. Compare roots, continuations,
 scenarios, declared surfaces and policy links together. A map's declared surfaces
 describe that map's coverage. Ask about missing journeys or complexity before
 drawing a conclusion about the whole project.
+
+`setup` lists read-only prompts on how promise is installed and how agents find
+code: no agent section, an old one, an `AGENTS.md` without it, a README that does not
+name promise, no `surfaces` command, a feature folder no README names, a module with no
+README. Offer each as a suggestion (`references/navigation.md`); `adopt` fixes the
+section. Keep docs few: suggest a README only where it helps an agent find code.
 
 For a pin or version change, use `modes/upgrade.md`. Its dry run uses the same
 inventory. Upgrading a pin makes features available. Choosing to configure a

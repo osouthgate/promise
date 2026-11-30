@@ -23,7 +23,9 @@ The report is facts a script can count, for ``modes/retro.md`` to judge:
 - ``signals``: the patterns promise has been seen to go wrong in, each with a count:
   ``no-skill`` (scripts ran, ``SKILL.md`` never read), ``sheet-files-sent`` (a sheet's
   ``.md`` or ``.json`` handed to the human), ``sheet-not-published`` (a sheet built and
-  no page published, nor the mod's decision pane opened), ``hand-answers`` (an
+  no page published, nor the mod's decision pane opened), ``no-sheet`` (a run recorded
+  Needs you items, or rendered a new doc, and never built a sheet: the questions went
+  out as a chat list), ``hand-answers`` (an
   ``Answer (`` line written by hand, not by ``decisions.py apply``), ``rebuilt-script`` (a file named like a promise script written
   outside the skill), ``repeated-command`` (one shell command run three times or more),
   ``script-refused`` (a promise script's exit 2).
@@ -389,6 +391,9 @@ def analyse(paths: List[str]) -> Dict[str, Any]:
     signal("sheet-files-sent", len(sent_sheet_files), sent_sheet_files)
     signal("sheet-not-published", 1 if sheets_built and not published_pages else 0,
            f"{sheets_built} sheet builds, no page published")
+    owed = sum(1 for r in recorded if (r.get("needsYou") or 0) > 0) + (1 if "render_outcome.py" in ran else 0)
+    signal("no-sheet", owed if not sheets_built and not published_pages else 0,
+           "a run left questions for the human (a recorded Needs you, or a new doc) and no sheet was built")
     signal("hand-answers", hand_answers, "Answer lines written by hand instead of decisions.py apply")
     signal("rebuilt-script", len(rebuilt), rebuilt)
     signal("repeated-command", len(repeated), [{"command": c[:120], "times": n} for c, n in

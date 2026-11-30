@@ -40,6 +40,7 @@ One finding for each signal and each thing the human said, about promise only:
 |---|---|
 | `no-skill` | how the session found promise: the promise section in CLAUDE.md or AGENTS.md, and what it points to |
 | `sheet-files-sent`, `sheet-not-published` | `references/decision-sheet.md` §2, and the next step `decisions.py sheet` printed |
+| `no-sheet` | whether the mode's close-out named the sheet as a step, and whether the agent read `references/decision-sheet.md` |
 | `hand-answers` | whether the agent knew `decisions.py apply`, and what stopped it |
 | `rebuilt-script` | how the project runs promise's scripts (the config's `run`) |
 | `repeated-command`, `promise.retries` | which step the agent repeated, and whether one script could have answered it |

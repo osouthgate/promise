@@ -23,20 +23,20 @@ MODES = sorted(p.stem for p in (SKILL / "modes").glob("*.md"))  # the files deci
 # A PR that moves or trims a file lowers its budget (reviews/promise-modes-proposal-v2.md section 3).
 BYTE_BUDGETS = {
     "SKILL.md": 13045,
-    "modes/adopt.md": 14273,
+    "modes/adopt.md": 14694,
     "modes/arm.md": 17295,
     "modes/backfill.md": 16378,
-    "modes/doctor.md": 1900,
+    "modes/doctor.md": 2345,
     "modes/intake.md": 12185,
     "modes/issue.md": 8690,
-    "modes/merge.md": 6382,
-    "modes/new.md": 14508,
+    "modes/merge.md": 6565,
+    "modes/new.md": 15076,
     "modes/onboard.md": 8326,
     "modes/pr.md": 7544,
     "modes/reconcile.md": 11921,
-    "modes/retro.md": 5647,
+    "modes/retro.md": 5778,
     "modes/review.md": 4751,
-    "modes/revise.md": 9734,
+    "modes/revise.md": 9917,
     "modes/upgrade.md": 8646,
     "references/slates.md": 6815,
     "references/altitude.md": 11654,
@@ -48,9 +48,10 @@ BYTE_BUDGETS = {
     "references/quickstart.md": 10704,
     "references/sizing.md": 13620,
     "references/feature-tree.md": 11282,
+    "references/navigation.md": 3540,
 }
 REFERENCES_BUDGETED = ["slates.md", "altitude.md", "anti-rationalizations.md", "config.md", "github-text.md",
-                       "first-screen.md", "decision-sheet.md", "quickstart.md", "sizing.md"]
+                       "first-screen.md", "decision-sheet.md", "quickstart.md", "sizing.md", "navigation.md"]
 HEADER_LINES = ("Read before this:", "Phase 0 line:", "Writes:")
 ROW_ID = re.compile(r"\bC\d{1,3}[a-z]?\b")
 HISTORY = re.compile(
@@ -73,6 +74,20 @@ class Budgets(unittest.TestCase):
     def test_every_mode_file_has_a_budget(self) -> None:
         for m in MODES:
             self.assertIn(f"modes/{m}.md", BYTE_BUDGETS)
+
+
+class NewAsksOnTheSheet(unittest.TestCase):
+    """`new` names the decision sheet, makes it a close-out step and offers the quick paths once."""
+
+    def test_new_reads_the_sheet_and_offers_the_paths(self) -> None:
+        text = flat(SKILL / "modes" / "new.md")
+        self.assertIn("references/decision-sheet.md", text.split("Phase 0 line:")[0])
+        self.assertIn("Needs you is a step, not a list", text)
+        for phrase in ("**Offer the path once", "full doc **(Recommended)**", "`fast`", "build first",
+                       "No path skips a protected category"):
+            self.assertIn(phrase, text)
+        for mode in ("revise", "merge"):
+            self.assertIn("never a chat list", flat(SKILL / "modes" / f"{mode}.md"))
 
 
 class ModeHeaders(unittest.TestCase):

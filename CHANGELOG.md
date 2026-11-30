@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- `new` puts its open questions on the decision sheet. The mode now reads
+  `references/decision-sheet.md`, and its close-out builds the sheet as a step; `revise`
+  and `merge` say the same. A chat list of questions is never the surface.
+- `new` offers the path once in its one question turn: full doc (Recommended for a risky
+  ask), `fast`, or build first and the prototype door. No path skips a protected category.
+- `session_report.py` has a `no-sheet` signal: a run recorded Needs you items, or rendered
+  a new doc, and never built a sheet.
+- New `references/navigation.md`: keep docs few and let the feature tree, the tests and
+  the code explain the product; navigation aids so agents find code; a light layout only
+  for a repository with none; where to install promise so every agent sees it.
+- The agent section says to keep docs few and to find code from the map first. Adopted
+  repos see the section as older and `adopt` refreshes it.
+- `adopt` offers one README line that names promise, and the light layout where a repo
+  has none. `doctor` lists read-only `setup` prompts: a missing or old agent section, an
+  `AGENTS.md` without it, a README that does not name promise, no `surfaces` command, a
+  feature folder no README names, and a module with no README.
+
 ## 1.46.1
 
 - The Action loads again. A colon in the `tiny-check` description made `action.yml`

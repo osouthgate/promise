@@ -1,6 +1,6 @@
-Read before this: references/config.md
+Read before this: references/config.md · references/navigation.md
 Phase 0 line: mode `adopt` (say if inferred), framework source, docs home and its source, `claudeMd.path` and `hasPromiseSection`, whether a config is loaded (and from where), orient's `mapUsable`, `adopted`, `claudeMd.sectionCurrent` and `githubTemplates`.
-Writes: `.claude/promise.config.json` (only if absent) and the `<!-- promise:begin -->…<!-- promise:end -->` section of `CLAUDE.md` (created if absent, else replaced in place) — both only through `scripts/adopt.py`, never by hand; and, when the human takes the starter-map option, the starter map and the config's `map` object, only through `scripts/start_map.py`; and, when the human takes the CI option, `.github/workflows/promise.yml`, copied from `templates/promise-ci.yml`; and, when the human takes the GitHub text option, `.github/ISSUE_TEMPLATE/capability.md` and `.github/pull_request_template.md`, each only if absent, only through `scripts/adopt.py --github-templates`; and, on the human's yes to stamping the open docs with no policy line, that line and a §8 row in each, only through `scripts/decisions.py policy --open`.
+Writes: `.claude/promise.config.json` (only if absent) and the `<!-- promise:begin -->…<!-- promise:end -->` section of `CLAUDE.md` (created if absent, else replaced in place) — both only through `scripts/adopt.py`, never by hand; and, when the human takes the starter-map option, the starter map and the config's `map` object, only through `scripts/start_map.py`; and, when the human takes the CI option, `.github/workflows/promise.yml`, copied from `templates/promise-ci.yml`; and, when the human takes the GitHub text option, `.github/ISSUE_TEMPLATE/capability.md` and `.github/pull_request_template.md`, each only if absent, only through `scripts/adopt.py --github-templates`; and, on the human's yes to stamping the open docs with no policy line, that line and a §8 row in each, only through `scripts/decisions.py policy --open`; and, on the human's yes, one line in `README.md` that names promise.
 
 # Adopt — route the project through `/promise`
 
@@ -194,6 +194,10 @@ writes the config only through its scripts, so none of these edits the config he
   runner found; `backfill` sets both keys, with the user's yes, when it starts.
 - **The product already exists.** Code and tests → offer `backfill`,
   **(Recommended)**, once the map exists, so untested code shows as a gap.
+- **A README line.** `README.md` does not name promise → offer one line
+  (`references/navigation.md` § Install it where agents look). Write it only on the yes.
+- **A light layout.** No `src/` or the language's equivalent → offer the layout in
+  `references/navigation.md` in one line; default no. It never moves code.
 - **No Actions.** The project cannot run the Action → offer `scripts/check.py` as a
   local step (a package script or a pre-push hook): the same lint and §0 check,
   plus the map's own checks and the map joined to a run when a map is configured.

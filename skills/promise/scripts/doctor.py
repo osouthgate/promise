@@ -142,8 +142,102 @@ def audit_map(data, stats, file):
     return footprint, advice
 
 
+SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "dist", "build", "vendor", "__pycache__", ".claude"}
+MODULE_ROOTS = ("src", "lib", "app", "packages")
+README_LIMIT = 2000
+
+
+def _readmes(root, tree):
+    """README.md files outside the tree, a bounded walk that skips build and vendor folders."""
+    found = []
+    for path in sorted(root.rglob("README.md")):
+        rel = path.relative_to(root)
+        if any(part in SKIP_DIRS for part in rel.parts) or rel.parts[:len(tree.parts)] == tree.parts:
+            continue
+        found.append(path)
+        if len(found) >= README_LIMIT:
+            break
+    return found
+
+
+def setup_prompts(root, data, config):
+    """Read-only prompts on how promise is installed and how agents find code."""
+    prompts = []
+    claude_md = orient.detect_claude_md(str(root))
+    section = claude_md.get("sectionPath")
+    if not claude_md["hasPromiseSection"]:
+        prompts.append(recommendation(
+            "add-agent-section",
+            "No CLAUDE.md or AGENTS.md carries the promise section, so agents are not sent to promise. Run /promise adopt.",
+            root / "CLAUDE.md"))
+    elif orient.section_current(section, orient.get_skill_dir()) is False:
+        prompts.append(recommendation(
+            "refresh-agent-section",
+            "The promise section was written from an older template. Run /promise adopt to refresh it.", section))
+    agents = root / "AGENTS.md"
+    if section and agents.is_file() and Path(section).resolve() != agents.resolve():
+        prompts.append(recommendation(
+            "section-not-in-agents-md",
+            "AGENTS.md has no promise section, so agents other than Claude Code do not see it. Move the section to "
+            "AGENTS.md and let CLAUDE.md import it (@AGENTS.md).", agents))
+    readme = root / "README.md"
+    if claude_md["hasPromiseSection"] and readme.is_file() and \
+            "promise" not in orient.read_text_tolerant(str(readme)).casefold():
+        prompts.append(recommendation(
+            "readme-names-promise",
+            "The README does not say this repo uses promise. Ask whether to add one line that names /promise and the feature tree.",
+            readme))
+    mapping = (config or {}).get("map")
+    if isinstance(mapping, dict) and not mapping.get("surfaces"):
+        prompts.append(recommendation(
+            "declare-surfaces",
+            "The map has no surfaces command, so entry points that no row names stay hidden. See references/navigation.md.",
+            root / ".claude/promise.config.json"))
+    tree_name = data.get("tree") if isinstance(data, dict) and isinstance(data.get("tree"), str) else "features"
+    tree = Path(tree_name)
+    tree_dir = root / tree
+    if tree_dir.is_dir() and not orient._path_escapes(tree_name):
+        readmes = None
+        homeless = []
+        for folder in sorted(p for p in tree_dir.iterdir() if p.is_dir()):
+            if readmes is None:
+                readmes = [orient.read_text_tolerant(str(r)) for r in _readmes(root, tree)]
+            ref = f"{tree.as_posix().rstrip('/')}/{folder.name}"
+            if not any(ref in text for text in readmes):
+                homeless.append(ref)
+        if homeless:
+            prompts.append(recommendation(
+                "feature-without-code-home",
+                "No README outside the tree names these feature folders, so an agent must search for their code. "
+                "Give each one code home whose README names it (references/navigation.md).",
+                tree_dir, folders=homeless[:SAMPLE_LIMIT], count=len(homeless)))
+    bare = [f"{top}/{d.name}" for top in MODULE_ROOTS if (root / top).is_dir()
+            for d in sorted((root / top).iterdir())
+            if d.is_dir() and d.name not in SKIP_DIRS and not d.name.startswith(".") and not (d / "README.md").is_file()]
+    if bare:
+        prompts.append(recommendation(
+            "module-without-readme",
+            "These modules have no README. One short README each (purpose, entry points, rows) lets an agent start there.",
+            root, modules=bare[:SAMPLE_LIMIT], count=len(bare)))
+    return prompts
+
+
 def inspect_project(cwd, explicit_map=None, observations=None):
     root = Path(cwd).resolve()
+    result = _inspect_service(root, explicit_map, observations)
+    try:
+        config = orient.load_config(str(root))[0]
+    except (OSError, ValueError, RecursionError):
+        config = None
+    try:
+        result["setup"] = setup_prompts(root, result.pop("_map", None), config)
+    except (OSError, ValueError, RecursionError) as exc:
+        result.pop("_map", None)
+        result["setup"] = [recommendation("setup-unreadable", f"Setup could not be read: {exc}", root)]
+    return result
+
+
+def _inspect_service(root, explicit_map, observations):
     try:
         path, reason = map_source(root, explicit_map)
     except (OSError, ValueError, RecursionError) as exc:
@@ -167,6 +261,7 @@ def inspect_project(cwd, explicit_map=None, observations=None):
         if isinstance(data, list):
             data = {"rows": data}
         stats = service_report.policies_summary(data)
+        result["_map"] = data
     except (OSError, ValueError, OverflowError, RecursionError) as exc:
         feature["configuration"]["evidence"] = f"{path}: {exc}"
         return result
@@ -226,7 +321,7 @@ def inspect_project(cwd, explicit_map=None, observations=None):
 
 def format_report(result):
     feature = result["features"][0]
-    lines = ["Promise Doctor · SLA adoption"]
+    lines = ["Promise Doctor · SLA adoption, setup and navigation"]
     for area in ("availability", "configuration", "observation"):
         entry = feature[area]
         lines.append(f"  {area}: {entry['status']} ({service_report.display(entry['evidence'])})")
@@ -248,7 +343,7 @@ def format_report(result):
                      f"and {footprint['continuations']} continuations{parent_note}. {footprint['scenarios']} scenarios, "
                      f"{footprint['singleScenarioRows']} single-scenario rows, {surfaces}. "
                      f"[{service_report.display(footprint['evidence'])}]")
-    for item in result["recommendations"]:
+    for item in result["recommendations"] + result.get("setup", []):
         source = item["evidence"]
         pointers = {key: value for key, value in source.items() if key != "file"}
         lines.append(f"  {item['action']} [{service_report.display(source['file'])}]")
