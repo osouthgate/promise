@@ -441,17 +441,20 @@ def gate_step(args: argparse.Namespace, cwd: str, docs_home: Optional[str], conf
 
 def service_policies_run(cwd: str, map_value: dict) -> Tuple[Optional[Dict[str, Any]], str]:
     """``service_report.py --policies-only`` when the map defines service
-    policies, and ``""``; else ``None`` and why nothing ran when that is
-    worth saying (the map file is unknown or cannot be read)."""
+    policies or a row refers to one, and ``""``; else ``None`` and why
+    nothing ran when that is worth saying (the map file is unknown or cannot
+    be read). Run it after ``map.checks``, which may rewrite the map."""
     path, reason = map_file(map_value)
     if path is None:
         return None, f"service policies not checked: {reason}"
     try:
-        with open(os.path.join(cwd, path), encoding="utf-8") as handle:
+        with open(os.path.join(cwd, path), encoding="utf-8-sig") as handle:
             data = json.load(handle)
     except (OSError, ValueError) as exc:
         return None, f"service policies not checked: cannot read {path}: {exc}"
-    if not isinstance(data, dict) or "servicePolicies" not in data:
+    rows = data.get("rows") if isinstance(data, dict) else None
+    refers = isinstance(rows, list) and any(isinstance(r, dict) and "servicePolicyRefs" in r for r in rows)
+    if not isinstance(data, dict) or not ("servicePolicies" in data or refers):
         return None, ""
     run = run_script("service_report.py", ["--map", path, "--policies-only"], cwd, as_json=False)
     return dict(run, op="service_report.py --policies-only"), ""
@@ -470,9 +473,8 @@ def checks_step(args: argparse.Namespace, cwd: str, map_value: Optional[dict], m
         return step("checks", SKIPPED, "no map configured" if map_value is None else NO_MAP_ON_PURPOSE)
     if not map_usable:
         return step("checks", SKIPPED, next((w for w in warnings if w.startswith("map incomplete")), "map incomplete"))
-    service, note = service_policies_run(cwd, map_value)
-
     def done(status: str, reason: str, run: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        service, note = service_policies_run(cwd, map_value)  # after map.checks: they may rewrite the map
         if service is None:
             return step("checks", status, f"{reason}; {note}" if note else reason, run)
         run = run or {"argv": [], "exit": 0, "stdout": "", "stderr": "", "output": []}

@@ -1837,7 +1837,7 @@ def coverage_markdown(cov: Dict[str, Any]) -> str:
 
 
 def subfeature_page(tree: Dict[str, Any], rows: List[Dict[str, Any]], sid: str,
-                    policies: Any = None) -> Optional[str]:
+                    policies: Any = None, map_path: str = "map.json") -> Optional[str]:
     """The page a person opens for one sub-feature: each capability, its scenarios,
     its verdict, and whether each scenario's proof reaches its altitude."""
     for f in tree["features"]:
@@ -1856,9 +1856,11 @@ def subfeature_page(tree: Dict[str, Any], rows: List[Dict[str, Any]], sid: str,
                 lines += [f"## {rule['title']}" + (f" ({rid})" if rid else ""), "", f"Verdict: **{verdict}**", ""]
                 refs = [r for r in _list(row.get("servicePolicyRefs")) if isinstance(r, str)] if row else []
                 if refs:
-                    kinds = {p.get("id"): p.get("kind") for p in _list(policies) if isinstance(p, dict)}
-                    named = ", ".join(f"`{r}`" + (f" ({kinds[r]})" if kinds.get(r) else "") for r in refs)
-                    lines += [f"Service policies: {named}. Evidence: `service_report.py --row {rid}`.", ""]
+                    kinds = {p["id"]: p.get("kind") for p in _list(policies)
+                             if isinstance(p, dict) and isinstance(p.get("id"), str)}
+                    named = ", ".join(f"`{r}`" + (f" ({kinds[r]})" if isinstance(kinds.get(r), str) else "") for r in refs)
+                    lines += [f"Service policies: {named}. Evidence: "
+                              f"`service_report.py --map {map_path} --row {rid}`.", ""]
                 if row:
                     cited = [(lane, t) for lane in ("tests", "e2eTests", "evalTests", "siblingTests")
                              for t in _list(row.get(lane))]
@@ -2117,7 +2119,7 @@ def main(argv=None) -> int:
                 out.append({"id": f["id"], "name": f["name"], "plain": f["plain"], "subfeatures": subs})
             print(json.dumps(out, indent=2, ensure_ascii=False))
         elif args.page is not None:
-            page = subfeature_page(tree, rows, args.page, meta.get("servicePolicies"))
+            page = subfeature_page(tree, rows, args.page, meta.get("servicePolicies"), args.map)
             if page is None:
                 known = [s["id"] for f in tree["features"] for s in f["subfeatures"]]
                 print(f"capability_find.py: no such sub-feature: {args.page} (the ids drop a leading '01-': "

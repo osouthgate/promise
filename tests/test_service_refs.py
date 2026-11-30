@@ -43,7 +43,16 @@ class ServiceRefs(unittest.TestCase):
         self.assertEqual(self.run_py(READER, "--check").returncode, 0)
         page = self.run_py(READER, "--page", "tasks.assignment").stdout
         self.assertIn(f"Service policies: `{POLICY['id']}` ({POLICY['kind']})", page)
-        self.assertIn("Evidence: `service_report.py --row CAP-1`.", page)
+        command = f"service_report.py --map {self.map} --row CAP-1"
+        self.assertIn(f"Evidence: `{command}`.", page)
+        shown = subprocess.run([sys.executable, str(SERVICE), *command.split()[1:]], capture_output=True)
+        self.assertEqual(shown.returncode, 0, shown.stderr)  # the command on the page runs as shown
+
+    def test_a_malformed_policy_id_does_not_break_the_page(self) -> None:
+        self.write([POLICY["id"]], (POLICY, {"id": ["not", "a", "string"], "kind": "assessment"}))
+        page = self.run_py(READER, "--page", "tasks.assignment")
+        self.assertEqual(page.returncode, 0, page.stderr)
+        self.assertIn(f"`{POLICY['id']}` ({POLICY['kind']})", page.stdout)
 
     def test_an_unknown_reference_fails_the_map_check(self) -> None:
         self.write(["nope"])
