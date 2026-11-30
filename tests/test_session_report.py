@@ -122,8 +122,9 @@ class SessionReport(unittest.TestCase):
     def test_questions_left_with_no_sheet_are_named(self) -> None:
         record = "python3 skills/promise/scripts/session_report.py --record --size risky --mode new --needs-you 8"
         render = "python3 skills/promise/scripts/render_outcome.py --title X --owner A --policy spec"
+        none = record.replace("--needs-you 8", "--needs-you 0")
         for commands, expected in (([record], 1), ([render], 1), ([render, record], 2), ([], 0),
-                                   ([render, record, SHEET], 0)):
+                                   ([render, record, SHEET], 0), ([render, none], 0)):
             with self.subTest(commands=commands):
                 path = self.root / "nosheet.jsonl"
                 records = [r for n, c in enumerate(commands) for r in (use(n, "Bash", command=c), result(n))]

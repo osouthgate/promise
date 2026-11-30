@@ -42,7 +42,8 @@ Mark it in §8, in the usual row format with the person as Owner: "Starts from a
   `--owner` and the lint rejects a placeholder.
   This one turn is `new`'s checkpoint (`references/sizing.md` § Batch): every
   question below that the ask did not already answer goes in it, not after it.
-- **Offer the path once, in one line, in that turn:** full doc **(Recommended)**
+- **Always send that turn.** An ask that answered every prompt still gets it, holding
+  only this offer. **Offer the path once, in one line:** full doc **(Recommended)**
   for a risky ask; `fast` (decide what is reversible, ask only protected
   categories); or build first or the prototype door (build now; the PR says what
   it owes, `references/sizing.md`). The pick counts as the person's own words.

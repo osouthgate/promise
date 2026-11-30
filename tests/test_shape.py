@@ -30,7 +30,7 @@ BYTE_BUDGETS = {
     "modes/intake.md": 12185,
     "modes/issue.md": 8690,
     "modes/merge.md": 6565,
-    "modes/new.md": 15076,
+    "modes/new.md": 15165,
     "modes/onboard.md": 8326,
     "modes/pr.md": 7544,
     "modes/reconcile.md": 11921,
@@ -46,7 +46,7 @@ BYTE_BUDGETS = {
     "references/first-screen.md": 6378,
     "references/decision-sheet.md": 14873,
     "references/quickstart.md": 10704,
-    "references/sizing.md": 13620,
+    "references/sizing.md": 13730,
     "references/feature-tree.md": 11282,
     "references/navigation.md": 3540,
 }
@@ -83,7 +83,7 @@ class NewAsksOnTheSheet(unittest.TestCase):
         text = flat(SKILL / "modes" / "new.md")
         self.assertIn("references/decision-sheet.md", text.split("Phase 0 line:")[0])
         self.assertIn("Needs you is a step, not a list", text)
-        for phrase in ("**Offer the path once", "full doc **(Recommended)**", "`fast`", "build first",
+        for phrase in ("**Always send that turn.**", "**Offer the path once", "full doc **(Recommended)**", "`fast`", "build first",
                        "No path skips a protected category"):
             self.assertIn(phrase, text)
         for mode in ("revise", "merge"):
