@@ -1820,6 +1820,9 @@ def subfeature_page(tree: Dict[str, Any], rows: List[Dict[str, Any]], sid: str) 
                 rid = next((t[1:] for t in rule["tags"] if ROW_ID_RE.match(t[1:])), None)
                 row = by_id.get(rid) if rid else None
                 verdict = row.get("verdict") if row else "not on the map"
+                if row and row.get("evidenceMode") == "recorded":
+                    lines += recorded_rule_page(row)
+                    continue
                 lines += [f"## {rule['title']}" + (f" ({rid})" if rid else ""), "", f"Verdict: **{verdict}**", ""]
                 if row:
                     cited = [(lane, t) for lane in ("tests", "e2eTests", "evalTests", "siblingTests")
@@ -1840,6 +1843,24 @@ def subfeature_page(tree: Dict[str, Any], rows: List[Dict[str, Any]], sid: str) 
                 lines += ["No capability yet. This sub-feature is a gap on the coverage report.", ""]
             return "\n".join(lines).rstrip() + "\n"
     return None
+
+
+def recorded_rule_page(row):
+    lines = [f"## {row['title']} ({row['id']})", "", f"Status: {row['status']}",
+             f"Promise verdict: {row['verdict']}", ""]
+    for scenario in row["scenarios"]:
+        lines.append(f"- @{scenario['id']} · {scenario['altitude']} · Evidence: {scenario['verdict']} ({scenario['why']})")
+        lines.extend(f"  {step.title()} {scenario[step]}" for step in ("given", "when", "then"))
+        lines.append(f"  Feature: {scenario['at']} · Test: {scenario['testFile']} · Code: {scenario['code']}")
+        lines.append(f"  Run from project root: python3 -m unittest {scenario['test']}")
+        if scenario["watchedOn"]:
+            lines.append(f"  Watched proof recorded on {scenario['watchedOn']}")
+        for witness in scenario["witnesses"]:
+            if isinstance(witness, dict) and isinstance(witness.get("failure"), str):
+                lines.append(f"  Watched assertion: {witness['failure']}")
+        for entry in scenario["wordingConfirmations"]:
+            lines.append(f"  Wording only confirmed by {entry['owner']} on {entry['date']}")
+    return lines + [""]
 
 
 def render_tree(tree: Dict[str, Any]) -> List[str]:
@@ -1867,6 +1888,13 @@ def build_parser() -> argparse.ArgumentParser:
                         help="with --next-id: the id from the work item a row comes from, issue:<n>, pr:<n> or "
                              "linear:<TEAM>-<n> (CAP-i1890a, then CAP-i1890b; CAP-ENG-421a); no branch can take the same one")
     group.add_argument("--check", action="store_true", help="validate map.json; exit 1 on any defect")
+    group.add_argument("--replay-watches", action="store_true", help="replay Python witnesses for CI review")
+    group.add_argument("--renew", metavar="SCENARIO", help="replay and record a Python scenario witness")
+    group.add_argument("--confirm-wording", metavar="SCENARIO", help="propose a dated wording-only confirmation")
+    parser.add_argument("--base", help="trusted Git baseline ref for scenario evidence")
+    parser.add_argument("--owner", help="owner named by a wording-only confirmation proposal")
+    parser.add_argument("--date", help="date of a wording-only confirmation proposal")
+    parser.add_argument("--scope", metavar="SUBFEATURE", help="restrict search to one sub-feature")
     group.add_argument("--features", "--areas", dest="features", action="store_true",
                        help="print the features, each with its row count (--areas is an alias)")
     group.add_argument("--feature", "--area", dest="feature", metavar="ID",
@@ -1906,21 +1934,53 @@ def main(argv=None) -> int:
     except (OSError, ValueError) as exc:
         print(f"capability_find.py: cannot read map {args.map}: {exc}", file=sys.stderr)
         return 2
-    rows = data.get("rows", []) if isinstance(data, dict) else []
+    legacy_rows = rows = data.get("rows", []) if isinstance(data, dict) else []
     tree_path = tree_dir_of(data, args.map) if isinstance(data, dict) else None
     tree = load_tree(tree_path) if tree_path else None
     had_features = isinstance(data, dict) and ("features" in data or "areas" in data)
     if tree is not None and not had_features:
         data["features"] = tree_features(tree)  # in memory only: the tree is the feature list
 
-    if args.check:
+    evidence = None
+    ref = args.base or os.environ.get("PROMISE_BASE_REF")
+    if isinstance(data, dict) and "scenarioEvidence" in data:
+        from capability_evidence import Evidence
+        from pathlib import Path
+
+        def read_evidence():
+            fresh = load_map(args.map)
+            fresh_tree_path = tree_dir_of(fresh, args.map)
+            doc_root = fresh.get("docRoot", ".")
+            if not isinstance(doc_root, str) or os.path.isabs(doc_root):
+                raise ValueError("scenario evidence needs a relative docRoot")
+            return Evidence(Path(args.map).resolve().parent / doc_root, fresh["scenarioEvidence"],
+                            load_tree(fresh_tree_path) if fresh_tree_path else None, fresh_tree_path)
+
+        try:
+            evidence = read_evidence()
+            if not isinstance(legacy_rows, list):
+                raise ValueError("rows must be a list when using scenarioEvidence")
+            if evidence.rules.keys() & {row.get("id") for row in legacy_rows if isinstance(row, dict)}:
+                raise ValueError("a capability ID cannot be both a legacy row and a scenario-evidence Rule")
+            if args.renew or args.confirm_wording:
+                evidence.renew(args.renew or args.confirm_wording, wording=args.confirm_wording is not None,
+                               owner=args.owner, when=args.date, ref=ref, reload=read_evidence)
+                return 0
+            rows = legacy_rows + list(evidence.rows(ref))
+        except (OSError, ValueError, SyntaxError, KeyError, AttributeError, subprocess.TimeoutExpired) as exc:
+            print(f"capability_find.py: {exc}", file=sys.stderr)
+            return 1
+    elif args.renew or args.confirm_wording or args.replay_watches:
+        parser.error("this map has no scenarioEvidence")
+
+    if args.check or args.replay_watches:
         doc_root = data.get("docRoot", ".") if isinstance(data, dict) else "."
         if not isinstance(doc_root, str) or os.path.isabs(doc_root):
             print(f"capability_find.py: docRoot {doc_root!r} is not a relative path", file=sys.stderr)
             print(f"capability-check: {len(rows)} rows, 1 problems")
             return 1
         base_dir = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(args.map)), doc_root))
-        problems = check(rows, base_dir)
+        problems = check(legacy_rows, base_dir)
         problems += check_left_out(data.get("leftOut") if isinstance(data, dict) else None)
         problems += check_features(data, rows, base_dir)
         problems += check_glossary(data.get("glossary") if isinstance(data, dict) else None)
@@ -1931,6 +1991,25 @@ def main(argv=None) -> int:
         problems += check_retired(data.get("retired") if isinstance(data, dict) else None, rows)
         problems += merge_problems(args.map, rows, data.get("leftOut") if isinstance(data, dict) else None,
                                    retired_ids(data))
+        if evidence is not None and not problems:
+            from capability_baseline import check_evidence, replay_watches
+
+            try:
+                before = evidence.artifacts()
+                if args.replay_watches:
+                    replay_watches(evidence, ref)
+                else:
+                    check_evidence(evidence, ref)
+                after = read_evidence()
+                if (before != after.artifacts() or evidence.config != after.config
+                        or evidence.evidence != after.evidence):
+                    raise ValueError("files changed while checking the ledger")
+                if not args.replay_watches:
+                    for row in rows[len(legacy_rows):]:
+                        print("\n".join(recorded_rule_page(row)))
+                    print("Evidence check: active scenario watches passed")
+            except (OSError, ValueError, SyntaxError, KeyError, AttributeError, subprocess.TimeoutExpired) as exc:
+                problems.append(str(exc))
         names_for_check = {a["id"]: str(a.get("name") or "") for a in _list(_feature_list(data))
                            if isinstance(a, dict) and isinstance(a.get("id"), str)}
         warnings = title_warnings(rows) + ask_conflicts(rows, names_for_check)
@@ -2023,6 +2102,9 @@ def main(argv=None) -> int:
         if row is None:
             print(f"capability_find.py: no such row: {args.code}", file=sys.stderr)
             return 2
+        if row.get("evidenceMode") == "recorded":
+            print(json.dumps({field: row[field] for field in ("code", "tests")}, indent=2, ensure_ascii=False))
+            return 0
         doc_root = meta.get("docRoot", ".")
         doc_root = doc_root if isinstance(doc_root, str) and not os.path.isabs(doc_root) else "."
         root = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(args.map)), doc_root))
@@ -2060,6 +2142,8 @@ def main(argv=None) -> int:
               "or --tree is required", file=sys.stderr)
         return 2
     configure_preview_stdout()
+    if args.scope is not None:
+        rows = [r for r in rows if isinstance(r, dict) and r.get("subfeature") == args.scope]
     print(search_page(find(rows, args.query, names)))
     return 0
 

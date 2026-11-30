@@ -88,7 +88,7 @@ promise/                                  ← the repo root: the plugin and its 
       decision-sheet.html                 ← the decision sheet page: decisions.py embeds the sheet; saves to an Artifact's db, or copies answers
       promise-ci.yml                      ← the workflow `adopt` offers: runs action.yml on pull requests
       github/                             ← ISSUE_TEMPLATE/capability.md and pull_request_template.md: what `adopt` offers for .github/, each with an empty promise block
-      starter-map/                        ← map.json (no rows), capability_find.py (its reader; examples/minimap passes its own map), recipe.md — what start_map.py installs (§13)
+      starter-map/                        ← map.json, capability_find.py, capability_evidence.py, capability_baseline.py, recipe.md — what start_map.py installs (§13)
     agents/
       openai.yaml                         ← Codex skill metadata (same skill, second host)
     scripts/                              ← Python 3, stdlib only (S5)

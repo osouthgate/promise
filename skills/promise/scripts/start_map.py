@@ -49,7 +49,8 @@ import orient  # noqa: E402
 DEFAULT_DEST = "docs/capabilities"
 TEMPLATE_DIR = os.path.join(os.path.dirname(_SCRIPTS_DIR), "templates", "starter-map")
 PREVIEW_MODULE = "lookup_preview.py"
-FILES = ("map.json", "capability_find.py", "recipe.md", PREVIEW_MODULE)
+FILES = ("map.json", "capability_find.py", "recipe.md", PREVIEW_MODULE,
+         "capability_evidence.py", "capability_baseline.py")
 LANES = {
     "data": "tests[]",
     "response": "tests[]",

@@ -14,9 +14,11 @@ REPO = Path(__file__).resolve().parents[1]
 PILOT = REPO / "examples/feature-tree/pilot"
 ADAPTER = REPO / "skills/promise/scripts/adapter.py"
 CHECK = REPO / "skills/promise/scripts/check.py"
+START = REPO / "skills/promise/scripts/start_map.py"
 FEATURE = Path("features/01-tasks/01-assignment.feature")
 A = "CAP-1.a"
 B = "CAP-1.b"
+C = "CAP-2.a"
 THEN = "Ben sees the task in his list with Ana's name on it"
 
 
@@ -27,9 +29,11 @@ class AssignmentPilotTest(unittest.TestCase):
         self.root = Path(temporary.name) / "examples/feature-tree/pilot"
         shutil.copytree(PILOT, self.root)
         templates = Path(temporary.name) / "skills/promise/templates/starter-map"
+        source = REPO / "skills/promise/templates/starter-map"
         templates.mkdir(parents=True)
-        shutil.copyfile(REPO / "skills/promise/templates/starter-map/capability_find.py",
-                        templates / "capability_find.py")
+        for name in ("capability_find.py", "capability_evidence.py", "capability_baseline.py"):
+            shutil.copyfile(source / name, templates / name)
+        shutil.copyfile(START.with_name("lookup_preview.py"), templates / "lookup_preview.py")
         self.evidence = self.root / "evidence.json"
         self.edit(FEATURE, "# Status: draft", "# Status: agreed")
         self.git("init", "-q")
@@ -68,12 +72,17 @@ class AssignmentPilotTest(unittest.TestCase):
         row = json.loads(self.result("--row", "CAP-1"))
         return {item["id"]: item for item in row["scenarios"]}
 
+    def change_watches(self, update):
+        ledger = json.loads(self.evidence.read_bytes())
+        update(ledger["scenarios"][A]["spec"]["watches"])
+        self.evidence.write_text(json.dumps(ledger, indent=2) + "\n", encoding="utf-8")
+
     def test_normal_adapter_find_leads_to_scoped_page_with_recorded_proof(self):
         query = self.through(ADAPTER, "--cwd", str(self.root), "find", "how does Ben see assigned tasks?")
         self.assertEqual(query.returncode, 0, query.stderr)
-        hit, = json.loads(query.stdout)
+        hit = json.loads(query.stdout)[0]
         self.assertEqual(hit["subfeature"], "tasks.assignment")
-        direct_hit, = json.loads(self.result("how does Ben see assigned tasks?"))
+        direct_hit = json.loads(self.result("how does Ben see assigned tasks?"))[0]
         self.assertEqual(direct_hit["evidenceMode"], "recorded")
         row = self.through(ADAPTER, "--cwd", str(self.root), "row", hit["id"])
         self.assertEqual(row.returncode, 0, row.stderr)
@@ -93,7 +102,7 @@ class AssignmentPilotTest(unittest.TestCase):
         hit, = json.loads(self.result("delegate work"))
         self.assertEqual(hit["title"], "Delegate work to a team member")
         self.assertEqual(hit["verdict"], "draft")
-        page = self.result("--page", hit["page"])
+        page = self.result("--page", hit["subfeature"])
         self.assertIn("Promise verdict: draft", page)
         self.assertIn("his inbox", page)
         self.assertIn("scenario wording changed; proof owed", page)
@@ -122,12 +131,12 @@ class AssignmentPilotTest(unittest.TestCase):
     def test_watched_renewal_reproduces_the_checked_in_fingerprints(self):
         # The checked-in ledger is a shared fixture for every Python version.
         prior = json.loads(self.evidence.read_bytes())["scenarios"]
-        for key in (A, B):
+        for key, count in ((A, 2), (B, 2), (C, 1)):
             with self.subTest(scenario=key):
                 renewed = self.result("--renew", key)
-                self.assertIn("2 watched mutation(s) failed as expected, restored test passed", renewed)
+                self.assertIn(f"{count} watched mutation(s) failed as expected, restored test passed", renewed)
         current = json.loads(self.evidence.read_bytes())["scenarios"]
-        for key in (A, B):
+        for key in (A, B, C):
             for field in ("wordsHash", "witnesses"):
                 self.assertEqual(current[key]["proof"][field], prior[key]["proof"][field])
         self.assertIn("Promise verdict: proven", self.result("--check"))
@@ -175,8 +184,10 @@ class AssignmentPilotTest(unittest.TestCase):
         self.edit("assignment_tests.py", 'self.board.render_task_list("Ben")',
                   'self.board.render_notification("Write a note", "Ben")')
         self.edit("assignment_tests.py", "Ben's tasks\\nWrite a note (from Ana)", "Ana assigned you: Write a note")
-        self.edit("pilot.py", """('f"{title} (from {actor})"', 'title',""",
-                  """('f"{actor} assigned you: {title}"', '""',""")
+        def change(watches):
+            watches[1][:2] = ['f"{actor} assigned you: {title}"', '""']
+
+        self.change_watches(change)
         prior_code = (self.root / "assignment.py").read_bytes()
         self.assertEqual(self.scenarios()[A]["verdict"], "stale")
         renewed = self.result("--renew", A)
@@ -204,8 +215,12 @@ class AssignmentPilotTest(unittest.TestCase):
         message = "Ben's task list must show the task and who assigned it"
         self.edit("assignment_tests.py", message, "Ben must see who assigned the task")
         self.edit("assignment_tests.py", 'render_task_list("Ben")', "render_task_list( 'Ben' )")
-        self.edit("pilot.py", message, "Ben must see who assigned the task")
-        self.edit("pilot.py", "', 'title',", "', 'actor',")
+        def change(watches):
+            for watch in watches:
+                watch[2] = "Ben must see who assigned the task"
+            watches[1][1] = "actor"
+
+        self.change_watches(change)
         prior = self.evidence.read_bytes()
         refused = self.pilot("--renew", A)
         self.assertIn("needs a new watched mutation that fails a changed behavioural assertion", refused.stderr)
@@ -306,25 +321,69 @@ class AssignmentTest""")
                   '            checked_render(self.board),')
         for args in (("--renew", A), ("--check",)):
             self.assertIn("watched mutation did not fail the expected assertion", self.pilot(*args).stderr)
+        self.edit("assignment_tests.py",
+                  '''    assert "from Ana" in result, "Ben's task list must show the task and who assigned it"''',
+                  '''    if "from Ana" not in result:
+        raise KeyError("unexpected missing assignee")''')
+        for args in (("--renew", A), ("--check",)):
+            self.assertIn("watched mutation did not fail the expected assertion", self.pilot(*args).stderr)
+
+    def test_changed_assertion_does_not_stale_neighbouring_scenario(self):
+        before = self.scenarios()[B]
+        self.edit("assignment_tests.py", "Ben's tasks\\nWrite a note (from Ana)", "a changed expectation")
+        self.assertEqual(self.scenarios()[B], before)
+        self.assertIn("cited test failed", self.pilot("--renew", A).stderr)
+        self.assertIn("restored test passed", self.result("--renew", B))
+        self.assertEqual(self.scenarios()[B]["witnesses"], before["witnesses"])
 
     def test_unrelated_code_and_draft_rule_leave_assignment_proof_current(self):
         self.edit("assignment.py", "class TaskBoard", "note = 'unrelated'\n\n\nclass TaskBoard")
         self.edit("assignment_tests.py", "class AssignmentTest",
                   "# This unrelated comment moves every assertion's source line.\nclass AssignmentTest")
-        self.edit(FEATURE, "and Ana is told why", """and Ana is told why
-
-  @CAP-2
-  Rule: Assign a due date
-    # Status: draft
-
-    @CAP-2.a
-    Scenario: An upcoming due date
-      # Altitude: perception
-      Given Ben owns a task
-      When he adds a due date
-      Then Ben sees the date""")
+        self.edit("features/01-tasks/02-task-page.feature", "Show the task description on its page",
+                  "Show the task description below the title")
         self.assertEqual(list(self.scenarios()), [A, B])
+        self.assertEqual(json.loads(self.result("--row", "CAP-2"))["verdict"], "draft")
         self.assertIn("Promise verdict: proven", self.result("--check"))
+
+    def test_installed_reader_opens_legacy_and_thin_rows_without_test_imports(self):
+        (self.root / "promise.config.json").write_text('{"version": 1, "map": null}', encoding="utf-8")
+        installed = self.through(START, "--cwd", str(self.root))
+        self.assertEqual(installed.returncode, 0, installed.stderr)
+        folder = self.root / "docs" / "capabilities"
+        map_data = json.loads((self.root / "map.json").read_bytes())
+        legacy = {
+            "id": "CAP-ENG-412b", "title": "Assign a task with a template",
+            "story": "Reuse an old task assignment template", "verdict": "not-built", "doc": None,
+            "scenarios": [{"given": "A saved template", "when": "Ana assigns a task",
+                           "then": "The task uses the template", "altitude": "response"}],
+            "tests": [], "e2eTests": [], "evalTests": [], "siblingTests": [],
+        }
+        map_data.update(docRoot="../..", rows=[legacy])
+        (folder / "map.json").write_text(json.dumps(map_data), encoding="utf-8")
+
+        def local(*args, ok=True):
+            proc = subprocess.run([sys.executable, "-I", "-B", str(folder / "capability_find.py"), *args],
+                                  cwd=self.root.parent, capture_output=True, text=True, timeout=15)
+            if ok:
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+            return proc
+
+        self.assertIn("Evidence check: active scenario watches passed", local("--check").stdout)
+        for path in ("assignment_tests.py", "task_pages/page_tests.py"):
+            target = self.root / path
+            target.write_text('raise RuntimeError("lookup launched a test")\n', encoding="utf-8")
+        hits = json.loads(local("assign a task").stdout)
+        self.assertTrue({"CAP-1", legacy["id"]} <= {hit["id"] for hit in hits})
+        self.assertEqual(json.loads(local("--row", legacy["id"]).stdout), legacy)
+        hit = json.loads(local("description beneath its title").stdout)[0]
+        self.assertEqual((hit["id"], hit["subfeature"]), ("CAP-2", "tasks.task-page"))
+        row = json.loads(local("--row", hit["id"]).stdout)
+        scenario, = row["scenarios"]
+        self.assertEqual((scenario["id"], scenario["verdict"]), (C, "proven"))
+        self.assertIn("task_pages.page_tests.TaskPageTest.test_description_below_title",
+                      local("--page", hit["subfeature"]).stdout)
+        self.assertIn("cited test is missing", local("--check", ok=False).stderr)
 
     def test_missing_and_duplicate_tags_are_rejected_and_retirement_is_explicit(self):
         path = self.root / FEATURE

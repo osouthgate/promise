@@ -137,7 +137,8 @@ class StartMapTests(unittest.TestCase):
         self.assertEqual(
             result["filesWritten"],
             ["docs/capabilities/map.json", "docs/capabilities/capability_find.py", "docs/capabilities/recipe.md",
-             "docs/capabilities/lookup_preview.py"],
+             "docs/capabilities/lookup_preview.py", "docs/capabilities/capability_evidence.py",
+             "docs/capabilities/capability_baseline.py"],
         )
 
         config = self.config()

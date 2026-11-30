@@ -230,3 +230,24 @@ Code landed and a test now proves a scenario:
    mutation of the production behaviour. One scenario short, or one citation at
    a lower altitude, is `under-proven`.
 4. `python3 {dir}/capability_find.py --check`.
+
+## Python scenario evidence
+
+To opt a sub-feature in, set `tree` on the map and add
+`"scenarioEvidence": {"ledger": "evidence.json", "subfeatures": ["tasks.assignment"]}`.
+Paths start at `docRoot`. Keep legacy rows in `rows` and pick separate sub-features
+for the Rules whose words live only in the feature files.
+
+Tag each Rule with its capability ID and each Scenario with a stable suffix,
+such as `@CAP-1.a`. Record `# Status: draft` or `# Status: agreed` and give each
+scenario one Given, When, Then and `# Altitude: …`. Use a version 1 ledger with a
+`scenarios` object keyed by scenario ID. Each active record has a `spec` with
+`code`, `testFile`, the dotted unittest `test`, and `watches`. Each watch lists
+the exact source text to replace once, its replacement, and the assertion
+message it must fail. Use `@covers("CAP-1.a")` on the cited test. List extra
+project-relative dependencies in the optional `files` array on the spec.
+
+Find the capability as usual, then open `--row <id>` or `--page <sub-feature>`
+for its full scenario and test links. Use `--renew <scenario-id>` to record
+proof, then run `--check` to replay it. The local check uses the merge base
+with `origin/main` unless you supply a reviewed ref with `--base`.
