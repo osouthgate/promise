@@ -52,7 +52,6 @@ promise/                                  ← the repo root: the plugin and its 
     guard_github_text.py                  ← blocks an issue or pull request body whose promise block fails the lint, and asks before a new one with no block; fails open
   LICENSE            README.md            CHANGELOG.md
   evals/                                  ← behaviour evals for `claude plugin eval` (README.md, run.sh, _fixture/, one folder per case); their shape is checked by tests/test_evals.py
-  evals/bakeoff/                          ← Bakeoff suite: one case per rule the five-verb merge moves, a live adapter and good/bad controls; checked by tests/test_bakeoff_evals.py
   examples/                               ← runnable, outside the skill; linted and exercised by tests/test_examples.py
     channel-muting.md                     ← one conforming outcome doc: Altitude column, §10 owners, lint exit 0
     backfill-moved.md                     ← a legacy design doc moved into an outcome doc at draft: the pending-confirmation line, quoted rules, an Open — Qn field
