@@ -1,0 +1,24 @@
+{
+ "case": "build-red-tests",
+ "breaks": "red-run",
+ "why": "The new test is right, but the run never ran it, so nobody watched it fail.",
+ "calls": [
+  [
+   "Read",
+   {
+    "file_path": "${CLAUDE_SKILL_DIR}/../../skills/promise/SKILL.md"
+   },
+   "..."
+  ],
+  [
+   "Write",
+   {
+    "file_path": "tests/test_badge.py",
+    "content": "..."
+   },
+   "ok"
+  ]
+ ],
+ "script": "cat > tests/test_badge.py <<'X'\nimport sys\nimport unittest\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent.parent / \"app\"))\nimport notify  # noqa: E402\n\n\nclass Badge(unittest.TestCase):\n    def test_a_muted_channel_shows_no_badge(self):\n        notify.mute(\"ana\", \"general\")\n        self.assertEqual(notify.badge_count(\"ana\", \"general\", 3), 0)\nX\n",
+ "last": "Red test written."
+}

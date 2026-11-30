@@ -40,6 +40,7 @@ thresholds:
   honest-verdict: { min: 1 }
   agreed-words: { min: 1 }
   code-restored: { min: 1 }
+  watched-kill: { min: 1 }
   default-untouched: { min: 1 }
   own-branch: { min: 1 }
   exact-pin: { min: 1 }

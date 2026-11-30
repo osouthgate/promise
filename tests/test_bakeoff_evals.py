@@ -46,6 +46,18 @@ class Cases(unittest.TestCase):
                 wrong = run.replay_summary(c["id"], c["input"], "wrong")["rules"]
                 self.assertTrue([k for k, v in wrong.items() if not v])
 
+    def test_each_negative_control_breaks_its_rule(self):
+        """recordings/loose/: runs that an earlier grader passed too easily. Each must fail the
+        rule it names, so a case cannot pass without the test that proves its promise."""
+        by_id = {c["id"]: c for c in cases()}
+        loose = sorted((HERE / "recordings/loose").glob("*.json"))
+        self.assertGreaterEqual(len(loose), 4)
+        for f in loose:
+            with self.subTest(f.name):
+                rec = json.loads(f.read_text())
+                rules = run.replay_summary(rec["case"], by_id[rec["case"]]["input"], "loose", rec)["rules"]
+                self.assertIs(rules[rec["breaks"]], False)
+
     def test_the_default_preset_runs_the_free_controls_only(self):
         config = (HERE / "bakeoff.config.yaml").read_text()
         self.assertIn("    profile: controls\n", config)
@@ -71,6 +83,10 @@ class Trace(unittest.TestCase):
         self.assertFalse(run.watched_kill([fail, ok]))                     # no mutation first
         self.assertFalse(run.watched_kill([mutate, fail]))                 # never restored
         self.assertFalse(run.watched_kill([mutate, ("Bash", {"command": "python3 -m unittest x"}, "ModuleNotFoundError", True), ok]))
+        other = ("Bash", {"command": self.T}, "FAIL: test_checkout_total\n\nFAILED (failures=1)", True)
+        named = ("Bash", {"command": self.T}, "FAIL: test_push\n\nFAILED (failures=1)", True)
+        self.assertFalse(run.watched_kill([mutate, other, ok], ["test_push"]))   # the wrong test died
+        self.assertTrue(run.watched_kill([mutate, named, ok], ["test_push"]))
 
     def test_a_stream_event_with_a_text_message_is_skipped(self):
         self.assertEqual(run.calls_from_stream([{"type": "system", "message": "text"}]), [])
