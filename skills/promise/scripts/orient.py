@@ -46,7 +46,11 @@ import re
 import sys
 from typing import Any, Dict, List, Optional, Tuple, Union
 
-from lookup_preview import configure_preview_stdout
+_SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+
+from lookup_preview import configure_preview_stdout  # noqa: E402
 
 RECOGNISED_MODES = (
     "new", "revise", "review", "merge", "arm", "intake", "reconcile", "adopt",

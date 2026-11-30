@@ -172,6 +172,17 @@ class StartMapTests(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual([hit["id"] for hit in json.loads(proc.stdout)], ["CAP-1"])
 
+        for options, env in ((["-I"], None), ([], {**os.environ, "PYTHONSAFEPATH": "1"})):
+            with self.subTest(options=options):
+                oriented = subprocess.run([sys.executable, *options, str(ORIENT), "--cwd", str(self.project)],
+                                          cwd=self.project, env=env, capture_output=True, text=True)
+                self.assertEqual(oriented.returncode, 0, oriented.stderr)
+                self.assertTrue(json.loads(oriented.stdout)["mapUsable"])
+                hits = subprocess.run([sys.executable, *options, str(SCRIPTS_DIR / "adapter.py"), "find", "mute"],
+                                      cwd=self.project, env=env, capture_output=True, text=True)
+                self.assertEqual(hits.returncode, 0, hits.stderr)
+                self.assertEqual([hit["id"] for hit in json.loads(hits.stdout)], ["CAP-1"])
+
     def test_doc_citations_resolve_from_the_project_root(self) -> None:
         """A row's doc is its project-relative path, although the map sits
         two folders down: docRoot carries the difference."""
