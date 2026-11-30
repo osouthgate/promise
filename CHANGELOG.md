@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Budgets are in bytes, not lines: `tests/test_shape.py` holds a byte budget for `SKILL.md`,
+  each mode file and the references a run reads, set at today's sizes. A new
+  `tests/rule_inventory.json` lists each rule and `Writes:` line of the mode files (175)
+  with its home, and a test keeps each one word for word, so a later move cannot drop one.
+  No behaviour change.
 - Bakeoff evals: each case now has a terse and an indirect phrasing, and the review, backfill, watched-kill and build cases also run on a TypeScript copy of the app (43 cases). The graders read Node's test output.
 - Thirteen Bakeoff eval cases guard the rules that the five-verb merge moves (review,
   intake, merge, backfill, prove, upgrade, issue, pr, retro) and ordinary new, revise and

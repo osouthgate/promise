@@ -18,7 +18,37 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SKILL = HERE.parent / "skills" / "promise"
 
-MODES = ["new", "revise", "review", "merge", "arm", "intake", "reconcile", "backfill", "issue", "pr", "adopt", "retro", "upgrade", "doctor", "onboard"]
+MODES = sorted(p.stem for p in (SKILL / "modes").glob("*.md"))  # the files decide, not a list
+# Bytes the model reads, set at each file's size when budgets moved from lines to bytes.
+# A PR that moves or trims a file lowers its budget (reviews/promise-modes-proposal-v2.md section 3).
+BYTE_BUDGETS = {
+    "SKILL.md": 13045,
+    "modes/adopt.md": 14273,
+    "modes/arm.md": 17295,
+    "modes/backfill.md": 16378,
+    "modes/doctor.md": 1900,
+    "modes/intake.md": 12185,
+    "modes/issue.md": 8690,
+    "modes/merge.md": 6382,
+    "modes/new.md": 14508,
+    "modes/onboard.md": 8326,
+    "modes/pr.md": 7544,
+    "modes/reconcile.md": 11921,
+    "modes/retro.md": 5647,
+    "modes/review.md": 4751,
+    "modes/revise.md": 9734,
+    "modes/upgrade.md": 8646,
+    "references/slates.md": 6815,
+    "references/altitude.md": 11654,
+    "references/anti-rationalizations.md": 8895,
+    "references/config.md": 26685,
+    "references/github-text.md": 13443,
+    "references/first-screen.md": 6378,
+    "references/decision-sheet.md": 14873,
+    "references/quickstart.md": 10704,
+    "references/sizing.md": 13620,
+    "references/feature-tree.md": 11282,
+}
 REFERENCES_BUDGETED = ["slates.md", "altitude.md", "anti-rationalizations.md", "config.md", "github-text.md",
                        "first-screen.md", "decision-sheet.md", "quickstart.md", "sizing.md"]
 HEADER_LINES = ("Read before this:", "Phase 0 line:", "Writes:")
@@ -33,24 +63,16 @@ YEAR = re.compile(r"\b20[2-9]\d-\d\d-\d\d\b")
 REL_LINK = re.compile(r"(?<![\w/])(modes|references|templates|scripts)/[A-Za-z0-9_.-]+")
 
 
-def lines(path: Path) -> int:
-    return len(path.read_text(encoding="utf-8").splitlines())
-
-
 class Budgets(unittest.TestCase):
-    def test_router_is_thin(self) -> None:
-        n = lines(SKILL / "SKILL.md")
-        self.assertLessEqual(n, 150, f"SKILL.md is {n} lines; the router budget is 150")
+    def test_files_the_model_reads_are_within_their_byte_budget(self) -> None:
+        for name, budget in BYTE_BUDGETS.items():
+            with self.subTest(file=name):
+                size = (SKILL / name).stat().st_size
+                self.assertLessEqual(size, budget, f"{name} is {size} bytes; budget {budget}")
 
-    def test_mode_files_within_budget(self) -> None:
+    def test_every_mode_file_has_a_budget(self) -> None:
         for m in MODES:
-            n = lines(SKILL / "modes" / f"{m}.md")
-            self.assertLessEqual(n, 220, f"modes/{m}.md is {n} lines; budget 220")
-
-    def test_reference_files_within_budget(self) -> None:
-        for r in REFERENCES_BUDGETED:
-            n = lines(SKILL / "references" / r)
-            self.assertLessEqual(n, 220, f"references/{r} is {n} lines; budget 220")
+            self.assertIn(f"modes/{m}.md", BYTE_BUDGETS)
 
 
 class ModeHeaders(unittest.TestCase):
