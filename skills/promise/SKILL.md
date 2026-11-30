@@ -91,7 +91,7 @@ The skill decides whether anything is filed and at what size (the size, the rela
 
 ## Modes
 
-A person needs five verbs. The user types `/promise` and says what they want, in plain
+The user types `/promise` and says what they want, in plain
 words; a leading verb or mode word is a shortcut, never a requirement. orient's
 `suggestedVerb` and `suggestedMode` name the verb and the one mode file under it that
 the input points at (a verb alone runs its first mode). Name both in one line ("Reading
@@ -106,7 +106,7 @@ first and one reason.
 | **plan** | has an idea, ticket, transcript or braindump ("design / plan / spec this"), a doc plus a change, a doc to critique, or docs to fold together. Also the prototype door: "I built a prototype", "start from my prototype", "promise this prototype", "lock in what I built" (`references/sizing.md` § The prototype door) | `modes/new.md` (default), `modes/revise.md`, `modes/review.md`, `modes/merge.md` |
 | **build** | has an `agreed` doc and says "start building", "arm it", "write the red tests" | `modes/arm.md` |
 | **prove** | names a PR, branch, commit or test ("we shipped X", "update the map"), brings feedback ("which capability covers X"), or asks to file or check an issue or write a PR description | `modes/reconcile.md` (default: what is owed), `modes/intake.md`, `modes/issue.md`, `modes/pr.md` |
-| **setup** | wants Promise set up, checked, upgraded, or improved ("promise doctor", "set this project up", "upgrade promise", "retro") | `modes/doctor.md` (default), `modes/adopt.md`, `modes/upgrade.md`, `modes/retro.md` |
+| **setup** | wants Promise set up, checked, upgraded, or improved ("promise doctor", "set this project up", "upgrade promise", "retro", an issue for Promise) | `modes/doctor.md` (default), `modes/adopt.md`, `modes/upgrade.md`, `modes/retro.md` |
 
 For a named scenario in a map with `scenarioEvidence`, **prove** opens its row or
 page and follows [reconcile](modes/reconcile.md).
