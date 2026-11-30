@@ -45,13 +45,8 @@ to the user as a finding; never edit §6 or the row's altitude to make them agre
 **"watch it die before believing."** A passing test nobody cited is a claim about
 the row, not evidence for it, until you have seen it fail under a named mutation.
 
-For an opted-in feature-tree pilot, start with the tagged Rule and its current
-scenarios. Read the configured recipe for the command that renews a scenario's
-evidence. Replay the live pass, the watched assertion failure after a targeted
-mutation, and the restored pass. Use that run to update the evidence. A draft
-rule can have current evidence while its agreement is still pending. Keep
-acceptance with the authorised reviewer, and use the rule's marker and the
-reviewed revision to tell whether the words are agreed. See
+For a map with `scenarioEvidence`, find the tagged scenario and follow
+`map.recipe` to renew and check its proof. For review and status, follow
 [Agreeing a Rule](../references/feature-tree.md#agreeing-a-rule).
 
 ## Find the promise
