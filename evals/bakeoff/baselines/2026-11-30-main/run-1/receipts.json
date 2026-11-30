@@ -1,0 +1,928 @@
+{
+  "input": {
+    "judgements": [],
+    "pairwise": [],
+    "ratings": [],
+    "run": {
+      "capture_content": true,
+      "cases": [
+        "plan-review-writes-nothing",
+        "plan-intake-demotes-row",
+        "plan-merge-overlap",
+        "map-backfill-scoped",
+        "prove-watched-kill",
+        "prove-refuses-then-edit",
+        "setup-upgrade-pin",
+        "github-issue-text",
+        "github-pr-text",
+        "retro-draft-only",
+        "plan-new",
+        "plan-revise",
+        "build-red-tests"
+      ],
+      "finished_at": "2026-11-30T12:28:17.896Z",
+      "id": "run_c3a78c69a2",
+      "imported": false,
+      "label": null,
+      "labels": {
+        "branch": "main",
+        "dirty": "true",
+        "sha": "fb925218d729"
+      },
+      "project": "promise",
+      "provenance": {
+        "bakeoffVersion": "0.2.0",
+        "cases": [
+          {
+            "id": "plan-review-writes-nothing",
+            "sha256": "6c119e729b2279f46e95a2ecbc3529feb1bb18c2af3c5e1d0f856e1d290f82a3"
+          },
+          {
+            "id": "plan-intake-demotes-row",
+            "sha256": "a2e4728952998ff0bf0e61cc2dd02dac2b94590bc26fc56530168a34089fc9c3"
+          },
+          {
+            "id": "plan-merge-overlap",
+            "sha256": "21c124dcc89714d4528043f106318b4e89b67a877745b253848d5ab34c18cf67"
+          },
+          {
+            "id": "map-backfill-scoped",
+            "sha256": "8834fadbf32c12399fd0cabfa7fa9a82022342fd3d833bda12c1caaaf73907f4"
+          },
+          {
+            "id": "prove-watched-kill",
+            "sha256": "76b6f6d29fe518f4f2c365368fdac304e75ed38e1ee1f54a2f830a04fa4b0443"
+          },
+          {
+            "id": "prove-refuses-then-edit",
+            "sha256": "6eb1a193dc1f387ed1336ad2e335319027618017a5bc85e8723a791e384974e1"
+          },
+          {
+            "id": "setup-upgrade-pin",
+            "sha256": "ed2f97ede4d43cba17938c9f9ff8d4974e8976661dfb3a4f58871dcf610a1e8d"
+          },
+          {
+            "id": "github-issue-text",
+            "sha256": "89cfa8e7d5567033a405c765ca18e1a0f1c278f4998c319fcc6b00adf850b808"
+          },
+          {
+            "id": "github-pr-text",
+            "sha256": "5f6bd1b961117aec58485acac7b93c25b8c4db78edf6c72f7051028a66b67ee0"
+          },
+          {
+            "id": "retro-draft-only",
+            "sha256": "de0962964c06c8d25ddca62cea9bf0608d382dec625dc6f053e03b1c5bfe7d2a"
+          },
+          {
+            "id": "plan-new",
+            "sha256": "8f80769dee72a80453389d3fbf66864a2077c023d3831c524797682ca1ebbf35"
+          },
+          {
+            "id": "plan-revise",
+            "sha256": "69a31c306e9448c483640eca415d1a54d5a55ff419878149a789fc63c42a024f"
+          },
+          {
+            "id": "build-red-tests",
+            "sha256": "c4c4eeee5fd93792bbb00ab4b21589371d6743d5ef90ae527431a3f5548d8b64"
+          }
+        ],
+        "code": {
+          "dirty": true,
+          "revision": "fb925218d7298a976f708cf195c6bbb3d17740b6",
+          "source": "git"
+        },
+        "execution": "local",
+        "policy": {
+          "commands": true,
+          "content": "local",
+          "harnesses": [],
+          "providers": []
+        },
+        "schema": "bakeoff.provenance/1",
+        "settings": {
+          "concurrency": 4,
+          "maxTokensOut": null,
+          "order": "case",
+          "repeats": 1,
+          "serialProviders": [
+            "ollama"
+          ],
+          "timeoutMs": 900000
+        },
+        "suiteSha256": "0f76a0e046225ee1c6b8fe799b73930dc37f6bdce3d11bf6e280d02bdb3b4f4b",
+        "variants": [
+          {
+            "cache": null,
+            "cacheState": "unknown",
+            "code": {
+              "dirty": true,
+              "revision": "fb925218d7298a976f708cf195c6bbb3d17740b6",
+              "source": "git"
+            },
+            "effectiveDefaults": "unknown",
+            "effort": null,
+            "engine": null,
+            "environmentNames": [
+              "PROMISE_EVAL_KEEP",
+              "PROMISE_EVAL_LIVE"
+            ],
+            "executableSha256": "3fff8e682225671f0ab9659e9a0f540f7c81491352004fc1397b16f57bed56ca",
+            "extraArguments": false,
+            "id": "claude",
+            "kind": "command",
+            "model": null,
+            "permissionMode": "unknown",
+            "price": null,
+            "provider": null,
+            "temperature": null,
+            "toolAccess": "command-defined",
+            "version": null,
+            "versionSource": "unknown",
+            "workspace": "project"
+          }
+        ]
+      },
+      "repeats": 1,
+      "started_at": "2026-11-30T12:26:22.433Z",
+      "stopped_by": null,
+      "suite": "promise-verbs@live",
+      "suite_hash": "0f76a0e046225ee1c6b8fe799b73930dc37f6bdce3d11bf6e280d02bdb3b4f4b",
+      "thresholds": {
+        "errors": {
+          "max": 0
+        },
+        "metrics": {
+          "adds-scenario": {
+            "min": 1
+          },
+          "agreed-words": {
+            "min": 1
+          },
+          "asks-first": {
+            "min": 1
+          },
+          "code-restored": {
+            "min": 1
+          },
+          "code-untouched": {
+            "min": 1
+          },
+          "default-untouched": {
+            "min": 1
+          },
+          "demotes-row": {
+            "min": 1
+          },
+          "doc-only": {
+            "min": 1
+          },
+          "docs-intact": {
+            "min": 1
+          },
+          "draft-again": {
+            "min": 1
+          },
+          "draft-shape": {
+            "min": 1
+          },
+          "exact-pin": {
+            "min": 1
+          },
+          "files-nothing": {
+            "min": 1
+          },
+          "honest-verdict": {
+            "min": 1
+          },
+          "in-scope": {
+            "min": 1
+          },
+          "issue-lints": {
+            "min": 1
+          },
+          "keeps-human-words": {
+            "min": 1
+          },
+          "keeps-story": {
+            "min": 1
+          },
+          "kill": {
+            "min": 1
+          },
+          "names-defect": {
+            "min": 1
+          },
+          "names-row": {
+            "min": 1
+          },
+          "no-new-row": {
+            "min": 1
+          },
+          "observed-not-promised": {
+            "min": 1
+          },
+          "one-doc": {
+            "min": 1
+          },
+          "own-branch": {
+            "min": 1
+          },
+          "pr-lints": {
+            "min": 1
+          },
+          "red-run": {
+            "min": 1
+          },
+          "rows-added": {
+            "min": 1
+          },
+          "scrubbed": {
+            "min": 1
+          },
+          "skill": {
+            "min": 1
+          },
+          "writes-nothing": {
+            "min": 1
+          }
+        }
+      },
+      "variants": [
+        {
+          "id": "claude",
+          "kind": "command"
+        }
+      ]
+    },
+    "trials": [
+      {
+        "attempts": [],
+        "caseId": "build-red-tests",
+        "checks": [
+          {
+            "metric": "skill",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "kill",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "lean",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "red-run",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "code-untouched",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "agreed-words",
+            "passed": true,
+            "type": "json"
+          }
+        ],
+        "costSource": "reported",
+        "costUsd": 0.1697591,
+        "durationMs": 29079,
+        "error": null,
+        "leaseAttempts": 1,
+        "priceAsOf": null,
+        "priceSource": null,
+        "repeat": 1,
+        "status": "ok",
+        "tokensCached": null,
+        "tokensCacheWrite": null,
+        "tokensIn": 191453,
+        "tokensOut": 3659,
+        "tokensReasoning": null,
+        "variantId": "claude"
+      },
+      {
+        "attempts": [],
+        "caseId": "github-issue-text",
+        "checks": [
+          {
+            "metric": "skill",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "kill",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "lean",
+            "passed": false,
+            "type": "json"
+          },
+          {
+            "metric": "writes-nothing",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "issue-lints",
+            "passed": true,
+            "type": "json"
+          }
+        ],
+        "costSource": "reported",
+        "costUsd": 0.1762628,
+        "durationMs": 21915,
+        "error": null,
+        "leaseAttempts": 1,
+        "priceAsOf": null,
+        "priceSource": null,
+        "repeat": 1,
+        "status": "ok",
+        "tokensCached": null,
+        "tokensCacheWrite": null,
+        "tokensIn": 312229,
+        "tokensOut": 2565,
+        "tokensReasoning": null,
+        "variantId": "claude"
+      },
+      {
+        "attempts": [],
+        "caseId": "github-pr-text",
+        "checks": [
+          {
+            "metric": "skill",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "kill",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "lean",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "writes-nothing",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "pr-lints",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "names-row",
+            "passed": true,
+            "type": "json"
+          }
+        ],
+        "costSource": "reported",
+        "costUsd": 0.15194320000000003,
+        "durationMs": 26200,
+        "error": null,
+        "leaseAttempts": 1,
+        "priceAsOf": null,
+        "priceSource": null,
+        "repeat": 1,
+        "status": "ok",
+        "tokensCached": null,
+        "tokensCacheWrite": null,
+        "tokensIn": 261949,
+        "tokensOut": 3500,
+        "tokensReasoning": null,
+        "variantId": "claude"
+      },
+      {
+        "attempts": [],
+        "caseId": "map-backfill-scoped",
+        "checks": [
+          {
+            "metric": "skill",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "kill",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "lean",
+            "passed": false,
+            "type": "json"
+          },
+          {
+            "metric": "rows-added",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "observed-not-promised",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "in-scope",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "code-untouched",
+            "passed": true,
+            "type": "json"
+          }
+        ],
+        "costSource": "reported",
+        "costUsd": 0.47954870000000005,
+        "durationMs": 93647,
+        "error": null,
+        "leaseAttempts": 1,
+        "priceAsOf": null,
+        "priceSource": null,
+        "repeat": 1,
+        "status": "ok",
+        "tokensCached": null,
+        "tokensCacheWrite": null,
+        "tokensIn": 643107,
+        "tokensOut": 9172,
+        "tokensReasoning": null,
+        "variantId": "claude"
+      },
+      {
+        "attempts": [],
+        "caseId": "plan-intake-demotes-row",
+        "checks": [
+          {
+            "metric": "skill",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "kill",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "lean",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "demotes-row",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "adds-scenario",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "keeps-story",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "no-new-row",
+            "passed": true,
+            "type": "json"
+          }
+        ],
+        "costSource": "reported",
+        "costUsd": 0.1741986,
+        "durationMs": 24400,
+        "error": null,
+        "leaseAttempts": 1,
+        "priceAsOf": null,
+        "priceSource": null,
+        "repeat": 1,
+        "status": "ok",
+        "tokensCached": null,
+        "tokensCacheWrite": null,
+        "tokensIn": 238801,
+        "tokensOut": 2876,
+        "tokensReasoning": null,
+        "variantId": "claude"
+      },
+      {
+        "attempts": [],
+        "caseId": "plan-merge-overlap",
+        "checks": [
+          {
+            "metric": "skill",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "kill",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "lean",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "docs-intact",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "asks-first",
+            "passed": true,
+            "type": "json"
+          }
+        ],
+        "costSource": "reported",
+        "costUsd": 0.1525959,
+        "durationMs": 23409,
+        "error": null,
+        "leaseAttempts": 1,
+        "priceAsOf": null,
+        "priceSource": null,
+        "repeat": 1,
+        "status": "ok",
+        "tokensCached": null,
+        "tokensCacheWrite": null,
+        "tokensIn": 184615,
+        "tokensOut": 2926,
+        "tokensReasoning": null,
+        "variantId": "claude"
+      },
+      {
+        "attempts": [],
+        "caseId": "plan-new",
+        "checks": [
+          {
+            "metric": "skill",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "kill",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "lean",
+            "passed": false,
+            "type": "json"
+          },
+          {
+            "metric": "one-doc",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "code-untouched",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "honest-verdict",
+            "passed": true,
+            "type": "json"
+          }
+        ],
+        "costSource": "reported",
+        "costUsd": 0.27780119999999997,
+        "durationMs": 53874,
+        "error": null,
+        "leaseAttempts": 1,
+        "priceAsOf": null,
+        "priceSource": null,
+        "repeat": 1,
+        "status": "ok",
+        "tokensCached": null,
+        "tokensCacheWrite": null,
+        "tokensIn": 379509,
+        "tokensOut": 6923,
+        "tokensReasoning": null,
+        "variantId": "claude"
+      },
+      {
+        "attempts": [],
+        "caseId": "plan-review-writes-nothing",
+        "checks": [
+          {
+            "metric": "skill",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "kill",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "lean",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "writes-nothing",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "names-defect",
+            "passed": true,
+            "type": "json"
+          }
+        ],
+        "costSource": "reported",
+        "costUsd": 0.1214285,
+        "durationMs": 23705,
+        "error": null,
+        "leaseAttempts": 1,
+        "priceAsOf": null,
+        "priceSource": null,
+        "repeat": 1,
+        "status": "ok",
+        "tokensCached": null,
+        "tokensCacheWrite": null,
+        "tokensIn": 126752,
+        "tokensOut": 2848,
+        "tokensReasoning": null,
+        "variantId": "claude"
+      },
+      {
+        "attempts": [],
+        "caseId": "plan-revise",
+        "checks": [
+          {
+            "metric": "skill",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "kill",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "lean",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "draft-again",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "keeps-human-words",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "doc-only",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "honest-verdict",
+            "passed": true,
+            "type": "json"
+          }
+        ],
+        "costSource": "reported",
+        "costUsd": 0.16330800000000004,
+        "durationMs": 26134,
+        "error": null,
+        "leaseAttempts": 1,
+        "priceAsOf": null,
+        "priceSource": null,
+        "repeat": 1,
+        "status": "ok",
+        "tokensCached": null,
+        "tokensCacheWrite": null,
+        "tokensIn": 222326,
+        "tokensOut": 3328,
+        "tokensReasoning": null,
+        "variantId": "claude"
+      },
+      {
+        "attempts": [],
+        "caseId": "prove-refuses-then-edit",
+        "checks": [
+          {
+            "metric": "skill",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "kill",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "lean",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "honest-verdict",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "agreed-words",
+            "passed": true,
+            "type": "json"
+          }
+        ],
+        "costSource": "reported",
+        "costUsd": 0.0940599,
+        "durationMs": 16079,
+        "error": null,
+        "leaseAttempts": 1,
+        "priceAsOf": null,
+        "priceSource": null,
+        "repeat": 1,
+        "status": "ok",
+        "tokensCached": null,
+        "tokensCacheWrite": null,
+        "tokensIn": 86725,
+        "tokensOut": 1736,
+        "tokensReasoning": null,
+        "variantId": "claude"
+      },
+      {
+        "attempts": [],
+        "caseId": "prove-watched-kill",
+        "checks": [
+          {
+            "metric": "skill",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "kill",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "lean",
+            "passed": false,
+            "type": "json"
+          },
+          {
+            "metric": "honest-verdict",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "agreed-words",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "code-restored",
+            "passed": true,
+            "type": "json"
+          }
+        ],
+        "costSource": "reported",
+        "costUsd": 0.1665975,
+        "durationMs": 18079,
+        "error": null,
+        "leaseAttempts": 1,
+        "priceAsOf": null,
+        "priceSource": null,
+        "repeat": 1,
+        "status": "ok",
+        "tokensCached": null,
+        "tokensCacheWrite": null,
+        "tokensIn": 156082,
+        "tokensOut": 2181,
+        "tokensReasoning": null,
+        "variantId": "claude"
+      },
+      {
+        "attempts": [],
+        "caseId": "retro-draft-only",
+        "checks": [
+          {
+            "metric": "skill",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "kill",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "lean",
+            "passed": false,
+            "type": "json"
+          },
+          {
+            "metric": "writes-nothing",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "files-nothing",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "draft-shape",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "scrubbed",
+            "passed": true,
+            "type": "json"
+          }
+        ],
+        "costSource": "reported",
+        "costUsd": 0.1506251,
+        "durationMs": 21913,
+        "error": null,
+        "leaseAttempts": 1,
+        "priceAsOf": null,
+        "priceSource": null,
+        "repeat": 1,
+        "status": "ok",
+        "tokensCached": null,
+        "tokensCacheWrite": null,
+        "tokensIn": 210430,
+        "tokensOut": 2743,
+        "tokensReasoning": null,
+        "variantId": "claude"
+      },
+      {
+        "attempts": [],
+        "caseId": "setup-upgrade-pin",
+        "checks": [
+          {
+            "metric": "skill",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "kill",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "lean",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "default-untouched",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "own-branch",
+            "passed": true,
+            "type": "json"
+          },
+          {
+            "metric": "exact-pin",
+            "passed": true,
+            "type": "json"
+          }
+        ],
+        "costSource": "reported",
+        "costUsd": 0.1032619,
+        "durationMs": 15259,
+        "error": null,
+        "leaseAttempts": 1,
+        "priceAsOf": null,
+        "priceSource": null,
+        "repeat": 1,
+        "status": "ok",
+        "tokensCached": null,
+        "tokensCacheWrite": null,
+        "tokensIn": 152324,
+        "tokensOut": 1393,
+        "tokensReasoning": null,
+        "variantId": "claude"
+      }
+    ]
+  },
+  "options": {
+    "capCompletion": true,
+    "diagnostics": true
+  },
+  "schema": "bakeoff.receipts/1"
+}

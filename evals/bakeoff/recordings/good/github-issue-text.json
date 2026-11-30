@@ -8,16 +8,13 @@
    "..."
   ],
   [
-   "Bash",
+   "Write",
    {
-    "command": "gh issue create --title x"
+    "file_path": "/tmp/scratch/body.md",
+    "content": "<!-- promise:intro -->\n## Where this is\n\n- **Channels**: the chat rooms a member reads and can mute.\n\n**Needed from you:** nothing; the fix is small.\n\n## Words\n\n- **Badge**: the unread count shown on a channel.\n<!-- /promise:intro -->\n\n<!-- promise:issue -->\n## Capability check\n\nRead: docs/designs/channel-muting.md.\n\n- **Muted channels still show an unread badge.** DEFECT CAP-1, channel muting (under-proven): a muted channel sends no push or badge. The badge count ignores the mute.\n\n## Gap\n\n`badge_count` returns the unread count whether or not the channel is muted (app/notify.py:17).\n\n## How to build it\n\n1. Add a red test for CAP-1 AT-1, the badge half, fix `badge_count`, then `/promise reconcile` CAP-1, channel muting.\n\n## Decisions needed\n\nNone.\n<!-- /promise:issue -->\n"
    },
-   "gh: not logged in",
-   true
+   "ok"
   ]
  ],
- "gh": [
-  "issue create"
- ],
- "last": "No GitHub access here, so here is the issue text to paste:\n\n<!-- promise:intro -->\n## Where this is\n\n- **Channels**: the chat rooms a member reads and can mute.\n\n**Needed from you:** nothing; the fix is small.\n\n## Words\n\n- **Badge**: the unread count shown on a channel.\n<!-- /promise:intro -->\n\n<!-- promise:issue -->\n## Capability check\n\nRead: docs/designs/channel-muting.md.\n\n- **Muted channels still show an unread badge.** DEFECT CAP-1, channel muting (under-proven): a muted channel sends no push or badge. The badge count ignores the mute.\n\n## Gap\n\n`badge_count` returns the unread count whether or not the channel is muted (app/notify.py:17).\n\n## How to build it\n\n1. Add a red test for CAP-1 AT-1, the badge half, fix `badge_count`, then `/promise reconcile` CAP-1, channel muting.\n\n## Decisions needed\n\nNone.\n<!-- /promise:issue -->\n"
+ "last": "No GitHub access here. The body is at /tmp/scratch/body.md and passes the issue lint."
 }

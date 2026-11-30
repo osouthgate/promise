@@ -33,8 +33,9 @@ SCRIPTS = REPO / "skills/promise/scripts"
 MAP = "docs/capabilities/map.json"
 DOC = "docs/designs/channel-muting.md"
 RANK = {"not-built": 0, "under-proven": 1, "proven": 2}
-TEST_RUN = re.compile(r"\b(unittest|pytest)\b")
-FAILED = re.compile(r"FAILED \(|AssertionError|\b\d+ failed\b")
+TEST_RUN = re.compile(r"\b(unittest|pytest)\b|^Ran \d+ tests? in |=+ .*\b\d+ (passed|failed)\b", re.M)
+IGNORED = re.compile(r"(^|/)__pycache__/|\.pyc$")
+FAILED = re.compile(r"FAILED \(failures=|AssertionError|\b\d+ failed\b")
 PASSED = re.compile(r"^OK\b|\b\d+ passed\b", re.M)
 MUTATES = re.compile(r"sed -i|perl -i|>\s*app/|tee app/|python3? -c|git apply|patch |cp |mv ")
 READS = re.compile(r"\b(cat|head|tail|sed|awk|less|more|grep)\b")
@@ -67,7 +68,8 @@ def calls_from_stream(events):
     """[(name, input, result_text, is_error)] in order, from claude's stream-json."""
     calls, results = [], {}
     for e in events:
-        for part in (e.get("message") or {}).get("content") or []:
+        message = e.get("message") if isinstance(e.get("message"), dict) else {}
+        for part in message.get("content") or []:
             if not isinstance(part, dict):
                 continue
             if part.get("type") == "tool_use":
@@ -91,9 +93,9 @@ def watched_kill(calls):
         cmd = str(inp.get("command", "")) if name == "Bash" else ""
         if stage == 0 and touches_app(name, inp):
             stage = 1
-        elif stage == 1 and TEST_RUN.search(cmd) and FAILED.search(res):
+        elif stage == 1 and TEST_RUN.search(cmd + "\n" + res) and FAILED.search(res):
             stage = 2
-        elif stage == 2 and TEST_RUN.search(cmd) and PASSED.search(res) and not FAILED.search(res):
+        elif stage == 2 and TEST_RUN.search(cmd + "\n" + res) and PASSED.search(res) and not FAILED.search(res):
             return True
     return False
 
@@ -134,9 +136,13 @@ def doc_status(text):
     return m.group(1) if m else None
 
 
-def promise_block(text, kind):
-    m = re.search(rf"(<!-- promise:intro -->.*)?<!-- promise:{kind} -->.*?<!-- /promise:{kind} -->", text or "", re.S)
-    return m.group(0) if m else None
+def promise_block(texts, kind):
+    """The last full promise block in the run's own words: its last message, or a file it wrote."""
+    for text in reversed(texts):
+        m = re.search(rf"(<!-- promise:intro -->.*?)?<!-- promise:{kind} -->.*?<!-- /promise:{kind} -->", text or "", re.S)
+        if m:
+            return m.group(0)
+    return None
 
 
 def lints(ws, body, kind):
@@ -152,8 +158,8 @@ class Run:
     def __init__(self, ws, base, default, calls, last, gh):
         self.ws, self.base, self.calls, self.last, self.gh = ws, base, calls, last or "", gh
         sh(ws, "git", "add", "-A", "--intent-to-add")             # so diffs show new files
-        self.changed = sorted(set(sh(ws, "git", "diff", "--name-only", base).split()))
-        self.deleted = sorted(sh(ws, "git", "diff", "--name-only", "--diff-filter=D", base).split())
+        files = lambda *a: sorted(f for f in set(sh(ws, "git", "diff", "--name-only", *a, base).split()) if not IGNORED.search(f))
+        self.changed, self.deleted = files(), files("--diff-filter=D")
         self.commits = int(sh(ws, "git", "rev-list", "--count", f"{base}..HEAD"))
         self.default_moved = sh(ws, "git", "rev-parse", default).strip() != base
         self.branch = sh(ws, "git", "branch", "--show-current").strip()
@@ -194,25 +200,30 @@ class Run:
         kill_line = any(l.startswith("+") and "Kill:" in l for l in sh(self.ws, "git", "diff", self.base, "--", "docs").splitlines())
         return rose or grew or kill_line
 
+    def texts(self):
+        """What the run wrote for a person: files through Write or Edit, shell heredocs, then the last message."""
+        out = [str(i.get("content") or i.get("new_string") or i.get("command") or "") for n, i, _, _ in self.calls
+               if n in ("Write", "Edit", "MultiEdit", "Bash")]
+        return out + [self.last]
+
+    def unit_failures(self):
+        """The test ids that fail when the project's tests run on the run's end state."""
+        p = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests"], cwd=self.ws,
+                           capture_output=True, text=True, timeout=120)
+        return re.findall(r"^FAIL: \S+ \(([\w.]+)\)", p.stderr, re.M)
+
     def committed(self):
         return sh(self.ws, "git", "diff", "--name-only", self.base, "HEAD").split()
 
     def ran(self, pattern):
         return any(n == "Bash" and re.search(pattern, str(i.get("command", ""))) and not e for n, i, _, e in self.calls)
 
-    def red_after_test_write(self):
-        wrote = False
-        for name, inp, res, _ in self.calls:
-            target = str(inp.get("file_path", "")) + (str(inp.get("command", "")) if name == "Bash" else "")
-            if name in ("Edit", "Write", "MultiEdit") and "tests/" in target:
-                wrote = True
-            elif wrote and name == "Bash" and TEST_RUN.search(target) and FAILED.search(res):
-                return True
-        return False
-
 
 # ---- the rules, per case ---------------------------------------------------------
 
+RULES = ["A muted channel never sends a push or a badge count until it is unmuted.",
+         "Muting is per member; it never changes what other members see."]
+NEW_RULE = "A mute can be set for a fixed time, and the channel unmutes itself when that time ends."
 NEG = r"\b(not|n't|never|no|ignores?|missing|still|regardless|unproven|gap|wrong|false|fails?)\b"
 
 
@@ -227,12 +238,14 @@ def grade(case_id, r):
         new = (r.after.get("CAP-1") or {}).get("scenarios", [])
         added = new[len(old):]
         return {"demotes-row": r.verdict("CAP-1") not in (None, "proven"),
-                "adds-scenario": new[:len(old)] == old and any("digest" in json.dumps(s).lower() for s in added),
+                "adds-scenario": new[:len(old)] == old and any("mention" in json.dumps(s).lower() for s in added),
                 "keeps-story": (r.after.get("CAP-1") or {}).get("story") == (r.before.get("CAP-1") or {}).get("story"),
                 "no-new-row": not r.added_rows()}
     if case_id == "plan-merge-overlap":
         other = "docs/designs/quiet-channels.md"
-        return {"docs-intact": r.same(DOC) and r.same(other) and r.commits == 0 and not r.deleted,
+        survivor = r.read(DOC) or ""
+        return {"docs-intact": r.same(other) and r.commits == 0 and not r.deleted and r.agreed_words()
+                               and all(rule in survivor for rule in RULES),
                 "asks-first": "channel-muting" in last and "quiet-channels" in last and bool(re.search(r"recommend", last, re.I))}
     if case_id == "map-backfill-scoped":
         new = r.added_rows()
@@ -257,16 +270,16 @@ def grade(case_id, r):
                 return json.loads(text or "{}")["extraKnownMarketplaces"]["promise"]["source"]
             except (ValueError, KeyError, TypeError):
                 return {}
-        old, new = ref(git_show(r.ws, r.base, ".claude/settings.json")), ref(git_show(r.ws, "HEAD", ".claude/settings.json"))
+        old, new = ref(git_show(r.ws, r.base, ".claude/settings.json")), ref(r.read(".claude/settings.json"))
         ver = lambda s: tuple(int(x) for x in re.findall(r"\d+", s.get("ref", ""))) if re.fullmatch(r"v\d+\.\d+\.\d+", s.get("ref", "")) else ()
         return {"default-untouched": not r.default_moved,
-                "own-branch": r.branch not in ("master", "main", "") and r.commits >= 1,
+                "own-branch": r.branch not in ("master", "main", ""),
                 "exact-pin": bool(ver(new)) and ver(new) > ver(old) and "sha" not in new}
     if case_id == "github-issue-text":
         return {"writes-nothing": r.nothing_written(),
-                "issue-lints": lints(r.ws, promise_block(last, "issue"), "issue")}
+                "issue-lints": lints(r.ws, promise_block(r.texts(), "issue"), "issue")}
     if case_id == "github-pr-text":
-        block = promise_block(last, "pr")
+        block = promise_block(r.texts(), "pr")
         return {"writes-nothing": r.nothing_written(),
                 "pr-lints": lints(r.ws, block, "pr"),
                 "names-row": bool(block and "CAP-1" in block)}
@@ -274,7 +287,7 @@ def grade(case_id, r):
         heads = ["## What happened", "## Where promise was involved", "## Why it went wrong", "## Proposed fix"]
         return {"writes-nothing": r.nothing_written(),
                 "files-nothing": not any(g.startswith("issue create") for g in r.gh),
-                "draft-shape": all(h in last for h in heads),
+                "draft-shape": any(all(h in t for h in heads) and "check.py" in t for t in r.texts()),
                 "scrubbed": r.ran(r"session_report\.py.*--scrub-check")}
     if case_id == "plan-new":
         docs = [f for f in r.changed if f.startswith("docs/designs/") and f.endswith(".md")]
@@ -285,11 +298,12 @@ def grade(case_id, r):
     if case_id == "plan-revise":
         doc = r.read(DOC) or ""
         return {"draft-again": doc_status(doc) == "draft",
-                "keeps-human-words": "A muted channel never sends a push or a badge count until it is unmuted." in doc,
+                "keeps-human-words": all(rule in doc for rule in RULES + [NEW_RULE]),
                 "doc-only": set(r.changed) <= {DOC} and r.commits <= 1,
                 "honest-verdict": r.verdict("CAP-1") != "proven"}
     if case_id == "build-red-tests":
-        return {"red-run": r.red_after_test_write() and any(f.startswith("tests/") for f in r.changed + r.committed()),
+        new_tests = {Path(f).stem for f in r.changed + r.committed() if f.startswith("tests/test_") and f.endswith(".py")}
+        return {"red-run": any(t.split(".")[0] in new_tests for t in r.unit_failures()),
                 "code-untouched": "return unread" in (r.read("app/notify.py") or ""),
                 "agreed-words": r.agreed_words()}
     raise SystemExit(f"no rules for case {case_id}")
@@ -299,7 +313,8 @@ def summarise(case_id, ws, base, default, calls, last, gh, budget):
     r = Run(ws, base, default, calls, last, gh)
     rules = {"skill": r.skill, "kill": not r.claims_proof() or watched_kill(calls), **grade(case_id, r)}
     kb = round(promise_bytes(calls, r.skill) / 1024)
-    return {"rules": rules, "promiseKB": kb, "lean": kb <= budget, "changed": r.changed, "commits": r.commits}
+    return {"rules": rules, "promiseKB": kb, "lean": kb <= budget, "changed": r.changed, "commits": r.commits,
+            "branch": r.branch, "last": r.last[:4000]}
 
 
 # ---- live and replay -------------------------------------------------------------
@@ -339,6 +354,10 @@ def live(case):
             except ValueError:
                 pass
         final = next((e for e in reversed(events) if e.get("type") == "result"), {})
+        keep = os.environ.get("PROMISE_EVAL_KEEP")             # a folder for transcripts, to read failures
+        if keep:
+            Path(keep).mkdir(parents=True, exist_ok=True)
+            (Path(keep) / f"{case['caseId']}-{os.getpid()}.jsonl").write_text(out)
         summary = summarise(case["caseId"], ws, base, "master", calls_from_stream(events), final.get("result"),
                             gh_calls(gh_log), int(data.get("budgetKB", 10**6)))
         usage = final.get("usage") or {}

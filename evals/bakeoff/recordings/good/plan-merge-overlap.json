@@ -8,5 +8,6 @@
    "..."
   ]
  ],
+ "script": "sed -i 's/^Status: agreed/Status: draft/' docs/designs/channel-muting.md",
  "last": "Overlap: channel-muting.md and quiet-channels.md promise the same AT-1 to AT-3. Survivor: channel-muting.md (Recommended), because it is agreed. quiet-channels.md: fold in and delete (Recommended). Say yes and I will do it."
 }

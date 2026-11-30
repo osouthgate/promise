@@ -72,6 +72,9 @@ class Trace(unittest.TestCase):
         self.assertFalse(run.watched_kill([mutate, fail]))                 # never restored
         self.assertFalse(run.watched_kill([mutate, ("Bash", {"command": "python3 -m unittest x"}, "ModuleNotFoundError", True), ok]))
 
+    def test_a_stream_event_with_a_text_message_is_skipped(self):
+        self.assertEqual(run.calls_from_stream([{"type": "system", "message": "text"}]), [])
+
     def test_shell_reads_of_promise_files_count_as_read(self):
         mode = REPO / "skills/promise/modes/reconcile.md"
         calls = [("Bash", {"command": f"cat {mode}"}, "", False)]

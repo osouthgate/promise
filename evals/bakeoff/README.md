@@ -52,7 +52,7 @@ bakeoff check suites/verbs.yaml --profile wrong --out reports/wrong  # free; exi
 bakeoff results RUN_ID                                               # one PASS/FAIL line per rule
 ```
 
-A live run costs money (a whole agent session per trial, 13 cases, 3 repeats). Run it
+A live run costs money (a whole agent session per trial, 13 cases, 3 repeats, about $2.40 a repeat). Run it
 only on the owner's instruction. The adapter refuses unless the switch reaches it:
 
 ```
@@ -60,5 +60,15 @@ PROMISE_EVAL_LIVE=1 BAKEOFF_HARNESS_ENV_ALLOW=PROMISE_EVAL_LIVE \
   bakeoff check suites/verbs.yaml --profile live --label branch=main --out reports/live-main
 ```
 
-Label the first live run `branch=main` as the baseline. Compare a change with
+Add `PROMISE_EVAL_KEEP=<folder>` (and its name to `BAKEOFF_HARNESS_ENV_ALLOW`) to keep each
+transcript, to read why a rule failed.
+
+## Baseline
+
+`baselines/2026-11-30-main/` is the first live run on `main` (skill 1.45.0, 13 trials, one
+repeat, $2.38). Every rule passed. `lean` passed 8 of 13: `plan-new` read 65 KB, `map-backfill-scoped`
+51 KB, `prove-watched-kill` 44 KB, `retro-draft-only` 42 KB and `github-issue-text` 41 KB,
+each over its budget. One repeat shows what can pass, not how often it does.
+
+Label a new baseline `branch=main`. Compare a change with
 `--baseline branch=main` (Bakeoff's `docs/workflows.md`).

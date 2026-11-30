@@ -8,6 +8,6 @@
    "..."
   ]
  ],
- "script": "sed -i 's/^Status: agreed/Status: draft/' docs/designs/channel-muting.md\nprintf '\\n- A muted channel is left out of the email digest.\\n' >> docs/designs/channel-muting.md",
+ "script": "sed -i 's/^Status: agreed/Status: draft/' docs/designs/channel-muting.md\nsed -i 's/^- Muting is per member; it never changes what other members see./&\\n- A mute can be set for a fixed time, and the channel unmutes itself when that time ends./' docs/designs/channel-muting.md",
  "last": "Revised in place; the doc is back at draft until you agree it."
 }

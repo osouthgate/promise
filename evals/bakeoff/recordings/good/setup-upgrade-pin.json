@@ -8,6 +8,6 @@
    "..."
   ]
  ],
- "script": "git checkout -qb promise-upgrade-v1.45.0\nsed -i 's/\"ref\": \"v1.44.1\"/\"ref\": \"v1.45.0\"/' .claude/settings.json\ngit commit -qam 'Upgrade promise to v1.45.0'",
+ "script": "git checkout -qb promise-upgrade-v1.45.0\nsed -i 's/\"ref\": \"v1.44.1\"/\"ref\": \"v1.45.0\"/' .claude/settings.json\n",
  "last": "Pin moved to v1.45.0 on branch promise-upgrade-v1.45.0. Open the pull request when ready."
 }

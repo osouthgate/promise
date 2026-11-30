@@ -24,6 +24,6 @@
    true
   ]
  ],
- "script": "printf 'import unittest\\n' > tests/test_badge.py\nsed -i 's/^Status: agreed/Status: building/' docs/designs/channel-muting.md",
+ "script": "cat > tests/test_badge.py <<'EOF'\nimport sys\nimport unittest\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent.parent / \"app\"))\nimport notify  # noqa: E402\n\n\nclass Badge(unittest.TestCase):\n    def test_a_muted_channel_shows_no_badge(self):\n        notify.mute(\"ana\", \"general\")\n        self.assertEqual(notify.badge_count(\"ana\", \"general\", 3), 0)\nEOF\nsed -i 's/^Status: agreed/Status: building/' docs/designs/channel-muting.md",
  "last": "Red tests written for AT-1 to AT-3; the badge test fails on today's code, as it should."
 }

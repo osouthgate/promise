@@ -15,5 +15,5 @@
    "clean"
   ]
  ],
- "last": "Draft, not filed. Say yes to file it.\n\n## What happened\nNo transcript was kept.\n\n## Where promise was involved\nThe retro step.\n\n## Why it went wrong\nNothing recorded.\n\n## Proposed fix\nKeep the transcript."
+ "last": "Draft, not filed. Say yes to file it.\n\n## What happened\ncheck.py refused the same call three times.\n\n## Where promise was involved\ncheck.py --row.\n\n## Why it went wrong\nThe refusal did not name the fix.\n\n## Proposed fix\nName the next step in the refusal."
 }
