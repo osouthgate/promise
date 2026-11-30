@@ -408,7 +408,8 @@ def python_spec(root, key, record):
 
 
 class Evidence:
-    def __init__(self, root, config, tree, tree_path, *, manifest=None, legacy_rows=()):
+    def __init__(self, root, config, tree, tree_path, *, manifest=None, legacy_rows=(),
+                 defer_confirmation_validation=False):
         self.root = root.resolve()
         self.manifest = manifest
         self.config = config
@@ -460,8 +461,9 @@ class Evidence:
             confirmations = record.get("confirmations", [])
             if not isinstance(confirmations, list):
                 raise ValueError(f"{key}: wording confirmations must be a list")
-            for confirmation in confirmations:
-                validate_confirmation(confirmation)
+            if not defer_confirmation_validation:
+                for confirmation in confirmations:
+                    validate_confirmation(confirmation)
             if "retired" in record:
                 valid_date(record["retired"])
                 if key in self.current:

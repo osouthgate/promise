@@ -1963,7 +1963,8 @@ def main(argv=None) -> int:
                 raise ValueError("rows must be a list when using scenarioEvidence")
             manifest = Path(args.map).resolve()
             return Evidence(manifest.parent / doc_root, fresh["scenarioEvidence"], fresh_tree, fresh_tree_path,
-                            manifest=manifest, legacy_rows=fresh.get("rows", []))
+                            manifest=manifest, legacy_rows=fresh.get("rows", []),
+                            defer_confirmation_validation=args.check or args.replay_watches)
 
         try:
             evidence = read_evidence(data, tree_path, tree)

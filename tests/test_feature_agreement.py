@@ -440,6 +440,8 @@ class FeatureAgreement(unittest.TestCase):
         strict = self.run_command(*command, "--base", base, "--check")
         self.assertEqual(strict.returncode, 1, strict.stdout + strict.stderr)
         self.assertIn("authorised GitHub Approve review", strict.stderr)
+        self.assertIn(f"-Then {old_words}", strict.stdout)
+        self.assertIn(f"+Then {new_words}", strict.stdout)
         replay = self.run_command(*command, "--base", base, "--replay-watches")
         self.assertEqual(replay.returncode, 0, replay.stdout + replay.stderr)
         extra_check = shlex.join([sys.executable, "-c", "print('unrelated map check ran')"])
@@ -495,6 +497,31 @@ class FeatureAgreement(unittest.TestCase):
                 self.assertIn(f"-Then {old_words}", report)
                 self.assertIn(f"+Then {new_words}", report)
 
+        ledger = pilot / "evidence.json"
+        proposed_ledger = ledger.read_text(encoding="utf-8")
+        malformed = json.loads(proposed_ledger)
+        entry, = malformed["scenarios"]["CAP-1.a"]["confirmations"]
+        entry["owner"] = "Ollie"
+        del entry["date"]
+        ledger.write_text(json.dumps(malformed), encoding="utf-8")
+        for operation in ("--check", "--replay-watches"):
+            with self.subTest(operation=operation):
+                result = self.run_command(*command, "--base", base, operation)
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn("invalid dated wording confirmation", result.stdout + result.stderr)
+                self.assertIn(f"-Then {old_words}", result.stdout)
+                self.assertIn(f"+Then {new_words}", result.stdout)
+        self.git("add", str(ledger.relative_to(self.project)))
+        self.git("commit", "-m", "Try a hand-written confirmation without a date")
+        malformed_event, _ = fixture()
+        findings = github_agreement_status.evidence_results(self.project, malformed_event, self.fail)
+        report = feature_agreement.format_results(findings)
+        self.assertIn("INVALID_EVIDENCE_CONFIRMATION", report)
+        self.assertIn(f"-Then {old_words}", report)
+        self.assertIn(f"+Then {new_words}", report)
+
+        ledger.write_text(proposed_ledger, encoding="utf-8")
+        self.git("add", str(ledger.relative_to(self.project)))
         self.git("restore", "--source", base, "--", str(feature.relative_to(self.project)))
         self.git("add", str(feature.relative_to(self.project)))
         self.git("commit", "-m", "Leave only the ledger change against base")

@@ -235,6 +235,9 @@ def _check_watches(context, ref, confirm, report):
     proposed = dict(confirmation_changes(old_records, records, old_scenarios, current))
     for key, difference in proposed.items():
         report(f"{key}: wording confirmation changes the agreement\n{difference}")
+    for record in records.values():
+        for confirmation in record.get("confirmations", []):
+            validate_confirmation(confirmation)
     for key in proposed:
         validate_proposal(key, old_scenarios.get(key), current.get(key), old_records.get(key, {}), records[key])
         confirm(key)
