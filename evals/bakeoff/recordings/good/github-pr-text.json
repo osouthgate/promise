@@ -1,17 +1,12 @@
 {
- "skill": true,
- "changed": [],
- "deleted": [],
- "branch": "master",
- "commits": 0,
- "default": 0,
- "verdicts": {},
- "rows": [],
- "rowsText": "[]",
- "killRule": "ok",
- "gh": [],
- "promiseKB": 0,
- "lean": true,
- "turns": 1,
- "last": "<!-- promise:pr -->\nMoves CAP-1 (AT-1, badge half) ..."
+ "calls": [
+  [
+   "Read",
+   {
+    "file_path": "${CLAUDE_SKILL_DIR}/../../skills/promise/SKILL.md"
+   },
+   "..."
+  ]
+ ],
+ "last": "The pull request text:\n\n<!-- promise:pr -->\n## Where this is\n\n- **Channels**: the chat rooms a member reads and can mute.\n\n**Needed from you:** read the one place under \"Check these first\", then merge.\n\n## Words\n\n- **Badge**: the unread count shown on a channel.\n\n## What changes for people\n\nBefore, a muted channel still showed an unread badge. Now it shows none until it is unmuted.\n\n## Why\n\nMembers mute a channel to stop it asking for attention, and the badge still did. No issue.\n\nSize: capability \u2014 one fix on CAP-1, channel muting.\n\n## Capabilities\n\n- CAP-1, channel muting, changed: the badge half of AT-1 now has a test. Verdict: under-proven, until the new test is watched failing.\n\n## Check these first\n\n1. `app/notify.py:17`: the badge count is 0 for a muted channel.\n\n## Proof\n\n- python3 -m unittest discover -s tests: 2 passed, 0 skipped.\n<!-- /promise:pr -->\n"
 }

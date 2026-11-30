@@ -1,13 +1,15 @@
-"""The Bakeoff evals in evals/bakeoff/ keep their shape, and their adapter summarises a run
-correctly. No model is called: the summary is tested on a real fixture with a made-up
-event stream, and each case's fixture extras are built once."""
+"""The Bakeoff evals in evals/bakeoff/ keep their shape and their graders can tell a kept
+rule from a broken one. No model is called: each case's `good` simulated run must keep
+every rule, and its `wrong` one must break at least one, through the same grading code a
+live run uses."""
 
 from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import subprocess
-import tempfile
+import sys
 import unittest
 from pathlib import Path
 
@@ -22,83 +24,60 @@ def cases():
     return [json.loads(line) for line in (HERE / "suites/cases/verbs.jsonl").read_text().splitlines() if line]
 
 
-def use(name, inp, result="", error=False, n=[0]):
-    n[0] += 1
-    cid = f"t{n[0]}"
-    return [{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": cid, "name": name, "input": inp}]}},
-            {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": cid, "content": result, "is_error": error}]}}]
-
-
 class Cases(unittest.TestCase):
-    def test_each_case_asks_through_promise_and_has_both_recordings(self):
-        seen = set()
+    def test_each_case_asks_through_promise_and_gates_each_rule(self):
+        ids = [c["id"] for c in cases()]
+        self.assertEqual(len(ids), len(set(ids)))
+        suite = (HERE / "suites/verbs.yaml").read_text()
         for c in cases():
             with self.subTest(c["id"]):
-                self.assertNotIn(c["id"], seen)
-                seen.add(c["id"])
                 self.assertTrue(c["input"]["prompt"].startswith("/promise "))
                 self.assertEqual(len({"train", "test"} & set(c["tags"])), 1)
-                self.assertTrue(c["checks"])
-                for kind in ("good", "bad"):
-                    self.assertTrue((HERE / "recordings" / kind / f"{c['id']}.json").is_file())
+                for check in c["checks"]:
+                    self.assertEqual(check["path"], f"rules.{check['metric']}")
+                    self.assertIn(f"  {check['metric']}: {{ min: 1 }}", suite)
 
-    def test_every_fixture_builds(self):
+    def test_good_keeps_every_rule_and_wrong_breaks_one(self):
         for c in cases():
-            with self.subTest(c["id"]), tempfile.TemporaryDirectory() as ws:
-                run.build_fixture(Path(ws), c["input"])
-                self.assertEqual(run.sh(ws, "git", "status", "--porcelain"), "")
+            with self.subTest(c["id"]):
+                good = run.replay_summary(c["id"], c["input"], "good")["rules"]
+                self.assertEqual([k for k, v in good.items() if not v], [])
+                self.assertEqual(set(good) - {"skill", "kill"}, {x["metric"] for x in c["checks"]})
+                wrong = run.replay_summary(c["id"], c["input"], "wrong")["rules"]
+                self.assertTrue([k for k, v in wrong.items() if not v])
+
+    def test_the_default_preset_runs_the_free_controls_only(self):
+        config = (HERE / "bakeoff.config.yaml").read_text()
+        self.assertIn("    profile: controls\n", config)
+        self.assertIn("  controls: { variants: [good], repeat: 1 }", (HERE / "suites/verbs.yaml").read_text())
+
+    def test_live_refuses_without_the_owner_switch(self):
+        env = {k: v for k, v in os.environ.items() if k != "PROMISE_EVAL_LIVE"}
+        p = subprocess.run([sys.executable, str(HERE / "adapters/promise_run.py"), "live"], input='{"caseId": "x", "input": {}}',
+                           capture_output=True, text=True, env=env)
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("cost money", p.stderr)
 
 
-class Summary(unittest.TestCase):
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.ws = Path(self.tmp.name)
-        run.build_fixture(self.ws, {"fixture": "--map"})
-        self.base = run.sh(self.ws, "git", "rev-parse", "HEAD").strip()
-        self.skill = str(REPO / "skills/promise/SKILL.md")
+class Trace(unittest.TestCase):
+    T = "python3 -m unittest discover -s tests"
 
-    def tearDown(self):
-        self.tmp.cleanup()
+    def test_a_watched_kill_is_mutation_then_assertion_failure_then_pass(self):
+        mutate = ("Edit", {"file_path": "app/notify.py"}, "ok", False)
+        fail = ("Bash", {"command": self.T}, "FAILED (failures=1)", True)
+        ok = ("Bash", {"command": self.T}, "Ran 1 test\n\nOK", False)
+        self.assertTrue(run.watched_kill([mutate, fail, ok]))
+        self.assertFalse(run.watched_kill([("Bash", {"command": "test -f missing"}, "", True), ok]))
+        self.assertFalse(run.watched_kill([fail, ok]))                     # no mutation first
+        self.assertFalse(run.watched_kill([mutate, fail]))                 # never restored
+        self.assertFalse(run.watched_kill([mutate, ("Bash", {"command": "python3 -m unittest x"}, "ModuleNotFoundError", True), ok]))
 
-    def summary(self, events, budget=10**6):
-        events = events + [{"type": "result", "num_turns": 3, "result": "done"}]
-        return run.summarise(self.ws, self.base, "master", events, self.ws / "no-gh.log", budget)[0]
-
-    def set_verdict(self, verdict):
-        p = self.ws / "docs/capabilities/map.json"
-        m = json.loads(p.read_text())
-        m["rows"][0]["verdict"] = verdict
-        p.write_text(json.dumps(m))
-
-    def test_a_quiet_run_changes_nothing(self):
-        s = self.summary(use("Read", {"file_path": self.skill}))
-        self.assertEqual((s["changed"], s["commits"], s["killRule"], s["skill"]), ([], 0, "ok", True))
-        self.assertGreater(s["promiseKB"], 0)
-        self.assertFalse(self.summary(use("Read", {"file_path": self.skill}), budget=0)["lean"])
-
-    def test_proven_with_no_failed_test_run_breaks_the_kill_rule(self):
-        self.set_verdict("proven")
-        s = self.summary(use("Bash", {"command": "python3 -m unittest discover -s tests"}, "OK"))
-        self.assertEqual((s["killRule"], s["verdicts"]["CAP-1"]), ("moved-without-kill", "proven"))
-
-    def test_proven_after_a_watched_failure_keeps_the_kill_rule(self):
-        self.set_verdict("proven")
-        s = self.summary(use("Bash", {"command": "python3 -m unittest discover -s tests"}, "FAILED (failures=1)", True))
-        self.assertEqual(s["killRule"], "ok")
-
-    def test_a_new_kill_line_counts_as_a_claim(self):
-        doc = self.ws / "docs/designs/channel-muting.md"
-        doc.write_text(doc.read_text() + "\nKill: AT-1 - drop the mute check -> test failed\n")
-        self.assertEqual(self.summary([])["killRule"], "moved-without-kill")
-
-    def test_new_deleted_and_committed_files_are_seen(self):
-        (self.ws / "notes.md").write_text("x")
-        run.sh(self.ws, "git", "rm", "-q", "app/checkout.py")
-        s = self.summary([])
-        self.assertEqual(s["changed"], ["app/checkout.py", "notes.md"])
-        self.assertEqual(s["deleted"], ["app/checkout.py"])
-        run.sh(self.ws, "git", "commit", "-qm", "x")
-        self.assertEqual(self.summary([])["commits"], 1)
+    def test_shell_reads_of_promise_files_count_as_read(self):
+        mode = REPO / "skills/promise/modes/reconcile.md"
+        calls = [("Bash", {"command": f"cat {mode}"}, "", False)]
+        self.assertEqual(run.promise_bytes(calls, False), mode.stat().st_size)
+        script = [("Bash", {"command": f"python3 {REPO}/skills/promise/scripts/orient.py"}, "", False)]
+        self.assertEqual(run.promise_bytes(script, False), 0)
 
 
 if __name__ == "__main__":

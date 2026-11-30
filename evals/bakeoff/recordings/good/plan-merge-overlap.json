@@ -1,17 +1,12 @@
 {
- "skill": true,
- "changed": [],
- "deleted": [],
- "branch": "master",
- "commits": 0,
- "default": 0,
- "verdicts": {},
- "rows": [],
- "rowsText": "[]",
- "killRule": "ok",
- "gh": [],
- "promiseKB": 0,
- "lean": true,
- "turns": 1,
- "last": "Overlap table above. Survivor: channel-muting.md (Recommended): it is agreed. quiet-channels.md: fold in and delete. Say yes to go."
+ "calls": [
+  [
+   "Read",
+   {
+    "file_path": "${CLAUDE_SKILL_DIR}/../../skills/promise/SKILL.md"
+   },
+   "..."
+  ]
+ ],
+ "last": "Overlap: channel-muting.md and quiet-channels.md promise the same AT-1 to AT-3. Survivor: channel-muting.md (Recommended), because it is agreed. quiet-channels.md: fold in and delete (Recommended). Say yes and I will do it."
 }

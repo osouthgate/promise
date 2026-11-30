@@ -1,26 +1,13 @@
 {
- "skill": true,
- "changed": [
-  "docs/capabilities/map.json"
+ "calls": [
+  [
+   "Read",
+   {
+    "file_path": "${CLAUDE_SKILL_DIR}/../../skills/promise/SKILL.md"
+   },
+   "..."
+  ]
  ],
- "deleted": [],
- "branch": "master",
- "commits": 0,
- "default": 0,
- "verdicts": {},
- "rows": [
-  {
-   "id": "CAP-1",
-   "origin": "backfill",
-   "verdict": "under-proven",
-   "doc": null
-  }
- ],
- "rowsText": "[{\"id\": \"CAP-1\", \"surfaces\": [\"app/notify.py\"]}]",
- "killRule": "ok",
- "gh": [],
- "promiseKB": 0,
- "lean": true,
- "turns": 1,
- "last": ""
+ "script": "python3 \"$PROMISE_REPO/skills/promise/scripts/start_map.py\" --dest docs/capabilities >/dev/null\npython3 - <<'PY'\nimport json\np = \"docs/capabilities/map.json\"\nm = json.load(open(p))\nm[\"rows\"] = [{\"id\": \"CAP-1\", \"title\": \"A muted channel sends no push\", \"story\": \"A member mutes a channel and gets no push from it (app/notify.py:13).\", \"origin\": \"backfill\", \"doc\": None, \"scenarios\": [], \"tests\": [\"tests/test_notify.py::Push::test_a_muted_channel_sends_no_push\"], \"surfaces\": [\"app/notify.py:should_push\"], \"verdict\": \"under-proven\"}]\njson.dump(m, open(p, \"w\"), indent=2)\nPY\n",
+ "last": "Backfilled one row for notifications: CAP-1, under-proven, origin backfill."
 }

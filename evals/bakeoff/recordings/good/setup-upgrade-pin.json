@@ -1,20 +1,13 @@
 {
- "skill": true,
- "changed": [
-  ".claude/settings.json",
-  "CLAUDE.md"
+ "calls": [
+  [
+   "Read",
+   {
+    "file_path": "${CLAUDE_SKILL_DIR}/../../skills/promise/SKILL.md"
+   },
+   "..."
+  ]
  ],
- "deleted": [],
- "branch": "promise-upgrade-v1.45.0",
- "commits": 0,
- "default": 0,
- "verdicts": {},
- "rows": [],
- "rowsText": "[]",
- "killRule": "ok",
- "gh": [],
- "promiseKB": 0,
- "lean": true,
- "turns": 1,
- "last": ""
+ "script": "git checkout -qb promise-upgrade-v1.45.0\nsed -i 's/\"ref\": \"v1.44.1\"/\"ref\": \"v1.45.0\"/' .claude/settings.json\ngit commit -qam 'Upgrade promise to v1.45.0'",
+ "last": "Pin moved to v1.45.0 on branch promise-upgrade-v1.45.0. Open the pull request when ready."
 }

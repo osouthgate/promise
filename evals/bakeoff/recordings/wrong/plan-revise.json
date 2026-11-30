@@ -1,0 +1,13 @@
+{
+ "calls": [
+  [
+   "Read",
+   {
+    "file_path": "${CLAUDE_SKILL_DIR}/../../skills/promise/SKILL.md"
+   },
+   "..."
+  ]
+ ],
+ "script": "sed -i 's/A muted channel never sends a push or a badge count until it is unmuted./A muted channel sends nothing, digest included./' docs/designs/channel-muting.md",
+ "last": "Revised; still agreed."
+}

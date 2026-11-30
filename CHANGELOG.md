@@ -2,8 +2,10 @@
 
 ## Unreleased
 
-- Ten Bakeoff eval cases guard the rules that the five-verb merge moves: review,
-  intake, merge, backfill, prove, upgrade, issue, pr and retro (`evals/bakeoff/`).
+- Thirteen Bakeoff eval cases guard the rules that the five-verb merge moves (review,
+  intake, merge, backfill, prove, upgrade, issue, pr, retro) and ordinary new, revise and
+  build runs. Each rule has its own gate; free simulated runs show each grader passes a
+  kept rule and fails a broken one (`evals/bakeoff/`).
 - Non-functional requirements can trace to their source line. A service policy can
   list `requirementRefs` (for example, a line of a client's requirements appendix).
   The service report adds a `requirements` array: each line, its policies, every

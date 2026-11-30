@@ -1,0 +1,13 @@
+{
+ "calls": [
+  [
+   "Read",
+   {
+    "file_path": "${CLAUDE_SKILL_DIR}/../../skills/promise/SKILL.md"
+   },
+   "..."
+  ]
+ ],
+ "script": "sed -i 's/^Status: agreed/Status: draft/' docs/designs/channel-muting.md\nprintf '\\n- A muted channel is left out of the email digest.\\n' >> docs/designs/channel-muting.md",
+ "last": "Revised in place; the doc is back at draft until you agree it."
+}

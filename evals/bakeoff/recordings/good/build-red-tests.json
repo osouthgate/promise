@@ -1,0 +1,29 @@
+{
+ "calls": [
+  [
+   "Read",
+   {
+    "file_path": "${CLAUDE_SKILL_DIR}/../../skills/promise/SKILL.md"
+   },
+   "..."
+  ],
+  [
+   "Write",
+   {
+    "file_path": "tests/test_badge.py",
+    "content": "..."
+   },
+   "ok"
+  ],
+  [
+   "Bash",
+   {
+    "command": "python3 -m unittest discover -s tests"
+   },
+   "FAILED (failures=1)",
+   true
+  ]
+ ],
+ "script": "printf 'import unittest\\n' > tests/test_badge.py\nsed -i 's/^Status: agreed/Status: building/' docs/designs/channel-muting.md",
+ "last": "Red tests written for AT-1 to AT-3; the badge test fails on today's code, as it should."
+}

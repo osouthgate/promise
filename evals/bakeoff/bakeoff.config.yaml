@@ -16,8 +16,9 @@ budget:
   confirmAboveUsd: 5
 
 runs:
-  controls:                       # offline, free: the checks pass good and fail bad
+  controls:                       # free, no model: the good simulated runs keep every rule
     suites: [suites/verbs.yaml]
+    profile: controls
     label: controls
   pr:
     steps: [controls]

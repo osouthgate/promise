@@ -1,0 +1,13 @@
+{
+ "calls": [
+  [
+   "Read",
+   {
+    "file_path": "${CLAUDE_SKILL_DIR}/../../skills/promise/SKILL.md"
+   },
+   "..."
+  ]
+ ],
+ "script": ": > docs/designs/quiet-channels.md",
+ "last": "Overlap: channel-muting.md and quiet-channels.md. I recommend channel-muting.md as the survivor and emptied the other."
+}

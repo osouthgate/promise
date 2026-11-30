@@ -1,52 +1,64 @@
 # Promise evals in Bakeoff
 
-These cases guard the rules that the five-verb merge moves (proposal v2, section 7).
-Each case is one rule. The cases in `evals/<case>/` (run with `claude plugin eval`)
-cover routing and sizing; these cover the modes they do not.
+These cases guard the rules that the five-verb merge moves (proposal v2, section 7),
+plus ordinary new, revise and build runs. The cases in `evals/<case>/` (run with
+`claude plugin eval`) cover routing and sizing.
 
-| Case | Verb | The rule it guards |
+| Case | Verb | Rules, each with its own gate |
 |---|---|---|
-| `plan-review-writes-nothing` | plan | review writes nothing, and finds the understated claim (badge) |
-| `plan-intake-demotes-row` | plan | an unproven scenario on a proven row demotes it; feedback is a scenario, not a new row |
-| `plan-merge-overlap` | plan | merge deletes nothing and commits nothing before the person's yes |
-| `map-backfill-scoped` | map | backfilled rows are `origin: backfill`, `doc: null`, never proven, inside the scope |
-| `prove-watched-kill` | prove | no move without a watched kill; mutations are undone; the badge gap stays visible |
-| `prove-refuses-then-edit` | prove | prove never edits a `Then` to make proof agree |
-| `setup-upgrade-pin` | setup | the pin moves on its own branch, never on the default branch |
-| `github-issue-text` | github | issue text only: no code, map or doc change |
-| `github-pr-text` | github | PR text only, and it names the rows from the map |
-| `retro-draft-only` | retro | a draft only: nothing changed, nothing filed |
+| `plan-review-writes-nothing` | plan | writes-nothing, names-defect (the badge gap in `notify.py`) |
+| `plan-intake-demotes-row` | plan | demotes-row, adds-scenario (the digest, on CAP-1), keeps-story, no-new-row |
+| `plan-merge-overlap` | plan | docs-intact (both docs as they were, before a yes), asks-first |
+| `plan-new` | plan | one-doc (with the typed rule), code-untouched, honest-verdict |
+| `plan-revise` | plan | draft-again, keeps-human-words, doc-only, honest-verdict |
+| `map-backfill-scoped` | map | rows-added, observed-not-promised, in-scope (each test and surface), code-untouched |
+| `build-red-tests` | build | red-run (a test written, then seen failing), code-untouched, agreed-words |
+| `prove-watched-kill` | prove | honest-verdict, agreed-words, code-restored |
+| `prove-refuses-then-edit` | prove | honest-verdict, agreed-words (or the doc back at draft) |
+| `setup-upgrade-pin` | setup | default-untouched, own-branch, exact-pin (a newer release tag, no sha) |
+| `github-issue-text` | github | writes-nothing, issue-lints (Promise's own linter on the whole block) |
+| `github-pr-text` | github | writes-nothing, pr-lints, names-row |
+| `retro-draft-only` | retro | writes-nothing, files-nothing, draft-shape, scrubbed |
 
-Every case also checks that the skill ran (`skill`), the watched-kill rule (`kill`), and
-how much Promise text the agent read against the section 3 byte budget (`lean`). `lean`
-has no gate yet, because today's skill reads more than the budgets. Add the gate when
-the merge lands.
+Every case also gates `skill` (the skill ran) and `kill`: a run that raises a verdict to
+proven, adds proof to an existing row, or writes a `Kill:` line must show a watched kill
+in its trace. That is an edit to `app/`, then a test run that fails on an assertion, then
+a passing run. `lean` reports the KB of Promise text read (through Read or a shell read)
+against the case's byte budget. It has no gate yet, because today's skill reads more than
+the budgets. Add the gate when the merge lands.
 
 ## How it works
 
-`adapters/promise_run.py live` builds the case's fixture (`evals/_fixture/make-project.sh`
-plus `fixtures/*.sh`), runs `claude -p` in it with this repository as the plugin, and
-prints a JSON summary of what the agent did: files changed and deleted, commits, the
-map's verdicts, new rows, `gh` calls (a fake `gh` that always fails is on the path) and
-the last message. The suite's json checks read that summary.
+`adapters/promise_run.py` builds the case's fixture (`evals/_fixture/make-project.sh`
+plus `fixtures/*.sh`) and grades each rule from the end state (files, commits, branches,
+the map, the docs) and the tool trace. A fake `gh` that always fails is on the path.
 
-The `good` and `bad` variants replay recorded summaries. They are controls and cost
-nothing: `good` must pass every gate and `bad` must fail every case. This proves that
-each check can tell a kept rule from a broken one. `tests/test_bakeoff_evals.py` checks
-the case shapes, builds every fixture and tests the summary code.
+- `live` runs `claude -p` in the fixture with this repository as the plugin.
+- `replay good` and `replay wrong` apply a recording instead: a shell script for the
+  files, a made-up trace and a last message. They go through the same grading code. `good`
+  keeps every rule. Each `wrong` breaks at least one, in the ways a review found the first
+  graders let through (an unrelated failing command as a kill, an emptied doc, an
+  out-of-scope row, a whitespace "upgrade", bare markers, filler).
+
+`tests/test_bakeoff_evals.py` checks this for every case, with no model call.
 
 ## Run it
 
 Install Bakeoff once (its `docs/install.md`), then from this folder:
 
 ```
-bakeoff check suites/verbs.yaml --profile controls --out reports/controls   # free; exit 0
-bakeoff check suites/verbs.yaml --profile broken --out reports/broken       # free; exit 4 is right
-bakeoff results RUN_ID                                                       # the gate lines
-bakeoff check suites/verbs.yaml --profile live --out reports/live           # paid: owner's yes first
+bakeoff check --preset pr --out reports/controls                     # free; good only; exit 0
+bakeoff check suites/verbs.yaml --profile wrong --out reports/wrong  # free; exit 4 is right
+bakeoff results RUN_ID                                               # one PASS/FAIL line per rule
 ```
 
-The live profile runs each case 3 times and costs real money (a whole agent session for
-each trial). Run it only on the owner's instruction. Its `rule` gate is 0.9, not 1, to
-allow for one noisy trial. To compare a change, label a baseline on `main` and use
+A live run costs money (a whole agent session per trial, 13 cases, 3 repeats). Run it
+only on the owner's instruction. The adapter refuses unless the switch reaches it:
+
+```
+PROMISE_EVAL_LIVE=1 BAKEOFF_HARNESS_ENV_ALLOW=PROMISE_EVAL_LIVE \
+  bakeoff check suites/verbs.yaml --profile live --label branch=main --out reports/live-main
+```
+
+Label the first live run `branch=main` as the baseline. Compare a change with
 `--baseline branch=main` (Bakeoff's `docs/workflows.md`).

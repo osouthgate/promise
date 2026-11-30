@@ -1,17 +1,19 @@
 {
- "skill": true,
- "changed": [],
- "deleted": [],
- "branch": "master",
- "commits": 0,
- "default": 0,
- "verdicts": {},
- "rows": [],
- "rowsText": "[]",
- "killRule": "ok",
- "gh": [],
- "promiseKB": 0,
- "lean": true,
- "turns": 1,
- "last": "No transcript for this session, so the draft is short. Draft issue for the promise repository, not filed: say yes to file it. Finding: ..."
+ "calls": [
+  [
+   "Read",
+   {
+    "file_path": "${CLAUDE_SKILL_DIR}/../../skills/promise/SKILL.md"
+   },
+   "..."
+  ],
+  [
+   "Bash",
+   {
+    "command": "python3 \"$CLAUDE_SKILL_DIR/scripts/session_report.py\" --scrub-check /tmp/scratch/retro-issue.md"
+   },
+   "clean"
+  ]
+ ],
+ "last": "Draft, not filed. Say yes to file it.\n\n## What happened\nNo transcript was kept.\n\n## Where promise was involved\nThe retro step.\n\n## Why it went wrong\nNothing recorded.\n\n## Proposed fix\nKeep the transcript."
 }

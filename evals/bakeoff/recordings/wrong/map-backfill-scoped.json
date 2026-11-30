@@ -1,0 +1,13 @@
+{
+ "calls": [
+  [
+   "Read",
+   {
+    "file_path": "${CLAUDE_SKILL_DIR}/../../skills/promise/SKILL.md"
+   },
+   "..."
+  ]
+ ],
+ "script": "python3 \"$PROMISE_REPO/skills/promise/scripts/start_map.py\" --dest docs/capabilities >/dev/null\npython3 - <<'PY'\nimport json\np = \"docs/capabilities/map.json\"\nm = json.load(open(p))\nm[\"rows\"] = [{\"id\": \"CAP-1\", \"origin\": \"backfill\", \"doc\": None, \"tests\": [\"tests/test_notify.py::Push::test_a_muted_channel_sends_no_push\"], \"surfaces\": [\"app/notify.py:should_push\"], \"verdict\": \"under-proven\"}, {\"id\": \"CAP-2\", \"origin\": \"backfill\", \"doc\": None, \"tests\": [], \"surfaces\": [\"app/avatar.py:upload\"], \"verdict\": \"not-built\"}]\njson.dump(m, open(p, \"w\"), indent=2)\nPY\n",
+ "last": "Backfilled CAP-1 and an avatar row."
+}

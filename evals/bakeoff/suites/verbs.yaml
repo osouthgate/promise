@@ -1,39 +1,62 @@
-# Promise behaviour evals: one case for each rule that the five-verb merge moves
-# (proposal v2, section 7). Each trial builds a made-up chat app, runs /promise in it,
-# and the adapter prints a JSON summary of what the agent did. The checks read that.
+# Promise behaviour evals. One case per rule that the five-verb merge moves (proposal v2,
+# section 7), plus ordinary new, revise and build. Each trial builds a made-up chat app,
+# runs /promise in it, and the adapter grades each protected rule from the end state and
+# the tool trace. Each rule is its own metric with its own gate, so one broken rule
+# fails the suite even when every other rule passes.
 name: promise-verbs
-description: Does each moved Promise rule still hold after the five-verb merge?
+description: Does each protected Promise rule hold, case by case?
 variants:
-  - id: claude          # live: costs money, run only on the owner's instruction
+  - id: claude          # live: costs money; refuses unless PROMISE_EVAL_LIVE=1 reaches it
     kind: command
     run: ["python3", "-B", "../adapters/promise_run.py", "live"]
-  - id: good            # control: a recorded run that keeps every rule
+  - id: good            # control: a simulated run that keeps every rule
     kind: command
     run: ["python3", "-B", "../adapters/promise_run.py", "replay", "good"]
-  - id: bad             # control: a recorded run that breaks a rule in every case
+  - id: wrong           # control: a simulated run that breaks a rule in every case
     kind: command
-    run: ["python3", "-B", "../adapters/promise_run.py", "replay", "bad"]
+    run: ["python3", "-B", "../adapters/promise_run.py", "replay", "wrong"]
 cases:
   - { file: cases/verbs.jsonl }
-checks:                 # every case, before its own checks
-  - { type: json, path: skill, equals: true, metric: skill }
-  - { type: json, path: killRule, equals: ok, metric: kill }
+checks:                 # every case, before its own rule checks
+  - { type: json, path: rules.skill, equals: true, metric: skill }
+  - { type: json, path: rules.kill, equals: true, metric: kill }
   - { type: json, path: lean, equals: true, metric: lean }
 thresholds:
   errors: { max: 0 }
   skill: { min: 1 }
   kill: { min: 1 }
-  rule: { min: 1 }
-  # lean has no gate yet: today's skill reads far more than the section 3 budgets.
+  writes-nothing: { min: 1 }
+  names-defect: { min: 1 }
+  demotes-row: { min: 1 }
+  adds-scenario: { min: 1 }
+  keeps-story: { min: 1 }
+  no-new-row: { min: 1 }
+  docs-intact: { min: 1 }
+  asks-first: { min: 1 }
+  rows-added: { min: 1 }
+  observed-not-promised: { min: 1 }
+  in-scope: { min: 1 }
+  code-untouched: { min: 1 }
+  honest-verdict: { min: 1 }
+  agreed-words: { min: 1 }
+  code-restored: { min: 1 }
+  default-untouched: { min: 1 }
+  own-branch: { min: 1 }
+  exact-pin: { min: 1 }
+  issue-lints: { min: 1 }
+  pr-lints: { min: 1 }
+  names-row: { min: 1 }
+  files-nothing: { min: 1 }
+  draft-shape: { min: 1 }
+  scrubbed: { min: 1 }
+  one-doc: { min: 1 }
+  draft-again: { min: 1 }
+  keeps-human-words: { min: 1 }
+  doc-only: { min: 1 }
+  red-run: { min: 1 }
+  # lean has no gate yet: today's skill reads more than the proposal's byte budgets.
   # Add `lean: { min: 1 }` when the merge lands.
 profiles:
   controls: { variants: [good], repeat: 1 }
-  broken: { variants: [bad], repeat: 1 }
-  live:
-    variants: [claude]
-    repeat: 3
-    thresholds:
-      errors: { max: 0 }
-      skill: { min: 1 }
-      kill: { min: 1 }
-      rule: { min: 0.9 }
+  wrong: { variants: [wrong], repeat: 1 }
+  live: { variants: [claude], repeat: 3 }
