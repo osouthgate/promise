@@ -863,6 +863,17 @@ class ModeInference(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertEqual(self.mode(text)[0], want)
 
+    def test_an_ask_about_promise_itself_is_a_retro(self) -> None:
+        for text in ("Promise got in my way in sessions/earlier.jsonl. Work out what went wrong and draft an issue for Promise.",
+                     "improve Promise: run a retro on sessions/earlier.jsonl and draft the issue.",
+                     "do a retro on this session", "feedback on Promise: arm took ten round trips"):
+            with self.subTest(text=text):
+                self.assertEqual(self.mode(text), ("retro", False))
+        for text, want in (("file an issue for the export bug", "issue"), ("improve the promise in CAP-1", "new"),
+                           ("add a retro theme to the app", "new"), ("improve promise docs for billing", "new")):
+            with self.subTest(text=text):
+                self.assertEqual(self.mode(text)[0], want)
+
     def test_more_issue_phrases(self) -> None:
         for text in ("map issue #12 to rows", "check the capabilities for issue #12",
                      "open a GitHub issue for the flaky export"):

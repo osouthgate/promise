@@ -428,6 +428,17 @@ ONBOARD_PHRASE_RE = re.compile(
     r"|guide me (?:through|into) promise\b|(?:start using|roll out) promise\b"
     r"|interview me (?:about|for) promise\b)", re.I
 )
+# Retro: an ask about Promise itself, not about the project. It outranks an issue
+# phrase, because "draft an issue for Promise" is retro's draft, not issue text.
+# "promise" must be the tool: never "the promise", a promise doc, row or section.
+RETRO_PHRASE_RE = re.compile(
+    r"\bimprove\s+promise\b(?!\s+(?:docs?|rows?|sections?|text|wording)\b)"
+    r"|\b(?:run|do|draft)\s+(?:a\s+)?retro(?:spective)?\b"
+    r"|\bretro(?:spective)?\s+(?:on|of|for)\s+(?:(?:this|the|that|my|our)\s+)?(?:session|transcript|run|promise|\S+\.jsonl)\b"
+    r"|\bpromise\s+(?:got|gets|keeps\s+getting|kept\s+getting|was\s+getting|is\s+getting)\s+in\s+(?:my|our|the)\s+way\b"
+    r"|\b(?:issue|bug|feedback|complaint)s?\s+(?:for|about|on|against)\s+promise\b(?!\s+(?:docs?|rows?|sections?)\b)",
+    re.IGNORECASE,
+)
 UPGRADE_PHRASE_RE = re.compile(
     r"\b(?:upgrade|update|bump)\s+(?:the\s+|our\s+|this\s+repo'?s\s+)?promise\b(?!\s+(?:docs?|sections?|in|on|for|to say)\b)"
     r"|\bpromise(?:'s)?\s+(?:pin|plugin|version|release)s?\b(?=.{0,40}\b(?:behind|upgrade|update|bump|move|old|out of date|latest)\b)"
@@ -1615,6 +1626,11 @@ def suggest_mode(
 
     matches = _matching_docs(text_lower, existing_docs)
     candidates: List[Tuple[str, List[str]]] = []
+
+    # Retro before GitHub text: feedback on Promise drafts its issue in retro.
+    m = RETRO_PHRASE_RE.search(text)
+    if m:
+        return "retro", [f"asks about Promise itself: {m.group(0)!r}"], extra_warnings, False
 
     # GitHub text first: an issue or pull-request phrase writes no doc.
     github_start: Optional[int] = None
