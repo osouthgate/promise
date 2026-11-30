@@ -109,8 +109,15 @@ class AssignmentPilotTest(unittest.TestCase):
         self.edit(FEATURE, "# Status: agreed", "# Status: draft")
         self.assertEqual(json.loads(self.result("--row", "CAP-1"))["verdict"], "draft")
         check = self.result("--check")
-        self.assertIn("Promise verdict: draft", check)
+        self.assertIn("CAP-1: Promise verdict: draft", check)
         self.assertIn("Evidence check: active scenario watches passed", check)
+        self.assertNotIn("Watched assertion", check)  # the check prints a verdict line per Rule, not pages
+
+    def test_one_assertion_watched_by_two_mutations_is_listed_once(self):
+        page = self.result("--page", "tasks.assignment")
+        line = "Watched assertion: Ben's task list must show the task and who assigned it (2 mutations)"
+        self.assertEqual(page.count("Watched assertion: Ben's task list"), 1, page)
+        self.assertIn(line, page)
 
     def test_case_spacing_and_scenario_order_preserve_proof_and_ids(self):
         before = self.scenarios()
@@ -295,6 +302,16 @@ class AssignmentPilotTest(unittest.TestCase):
         check = self.pilot("--check")
         self.assertEqual(check.returncode, 1)
         self.assertIn("trusted git baseline unavailable", check.stderr)
+        self.assertNotIn("shallow", check.stderr)  # the fix-it hint is only for a shallow clone
+
+    def test_a_shallow_clone_is_told_how_to_get_a_baseline(self):
+        shallow = self.root.parent / "shallow"
+        subprocess.run(["git", "clone", "-q", "--depth", "1", self.root.as_uri(), str(shallow)],
+                       capture_output=True, timeout=30, check=True)
+        check = subprocess.run([sys.executable, "-B", str(READER), "--map", "map.json", "--check",
+                                "--base", "no-such-ref"], cwd=shallow, capture_output=True, text=True, timeout=15)
+        self.assertEqual(check.returncode, 1)
+        self.assertIn("This clone is shallow: run git fetch --unshallow, or pass --base <ref>", check.stderr)
 
     def test_first_opt_in_of_existing_feature_uses_the_trusted_manifest(self):
         path = self.root / "map.json"

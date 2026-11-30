@@ -502,6 +502,63 @@ class ChecksStep(Project):
         self.configure([f"{self.python} docs/capabilities/capability_find.py --check"])
         self.assertEqual(self.statuses("--no-lint", "--no-map", "--map-checks")["checks"], "ok")
 
+    def test_service_policies_are_validated_with_the_map_checks(self) -> None:
+        policy = json.loads((REPO / "examples" / "service-targets" / "map.json").read_text(encoding="utf-8"))[
+            "servicePolicies"][0]
+        path = self.write_map([dict(row(), servicePolicyRefs=[policy["id"]])])
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["servicePolicies"] = [policy]
+        path.write_text(json.dumps(data), encoding="utf-8")
+        self.configure([f"{self.python} docs/capabilities/capability_find.py --check"])
+        self.assertIn("promise check: checks: ok (1 command and the service policies from map.checks)",
+                      self.check("--no-lint").stdout)
+        self.assertNotIn("Policy validation only", self.check("--no-lint").stdout)  # a pass prints one line
+        report = self.step("checks", "--no-lint")
+        self.assertEqual(len(report["argv"]), len(report["output"]))
+        data["servicePolicies"] = [dict(policy, maxAgeSeconds=0)]
+        path.write_text(json.dumps(data), encoding="utf-8")
+        for checks in ([f"{self.python} docs/capabilities/capability_find.py --check"], [], None):
+            with self.subTest(checks=checks):
+                if checks is None:
+                    self.write_config({"version": 1, "map": MAP_CONFIG})
+                else:
+                    self.configure(checks)
+                result = self.check("--no-lint")
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertIn("service_report.py --policies-only found invalid service policies", result.stdout)
+        data["servicePolicies"] = [policy]
+        path.write_text(json.dumps(data), encoding="utf-8")
+        self.configure([])
+        self.assertIn("promise check: checks: ok (the service policies (map.checks is empty))",
+                      self.check("--no-lint").stdout)
+
+    def test_the_service_check_reads_the_map_after_map_checks_and_cannot_be_dodged(self) -> None:
+        bad = json.loads((REPO / "examples" / "service-targets" / "map.json").read_text(encoding="utf-8"))[
+            "servicePolicies"][0] | {"maxAgeSeconds": 0}
+        path = self.write_map([row()])
+        clean = path.read_text(encoding="utf-8")
+        data = json.loads(clean)
+        cases = {
+            "a byte-order mark": ("\ufeff" + json.dumps(dict(data, servicePolicies=[bad])), []),
+            "a reference left after the last policy went": (
+                json.dumps(dict(data, rows=[dict(row(), servicePolicyRefs=["gone"])])), []),
+            "a check that rewrites the map": (clean, [
+                f"{self.python} -c \"import json; p='docs/capabilities/map.json'; d=json.load(open(p)); "
+                f"d['servicePolicies']=[{{'id': 'x', 'kind': 'nope'}}]; json.dump(d, open(p, 'w'))\""]),
+        }
+        for name, (text, checks) in cases.items():
+            with self.subTest(name):
+                path.write_text(text, encoding="utf-8")
+                self.configure(checks)
+                result = self.check("--no-lint")
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertIn("service_report.py --policies-only found invalid service policies", result.stdout)
+
+    def test_a_map_file_it_cannot_find_is_named_not_skipped_in_silence(self) -> None:
+        self.write_map([row()])
+        self.write_config({"version": 1, "map": dict(MAP_CONFIG, find=f"{self.python} -c pass", checks=[])})
+        self.assertIn("service policies not checked: map.file is not set", self.check("--no-lint").stdout)
+
     def test_checks_run_in_order_as_argv_and_stop_at_the_first_failure(self) -> None:
         self.write_map([row()])
         self.configure([f"{self.python} -c \"open('first', 'w'); raise SystemExit(3)\"",

@@ -18,7 +18,10 @@ def git_output(root, *args):
                             encoding="utf-8", capture_output=True, timeout=10, check=False)
     if result.returncode:
         detail = result.stderr.strip() or "no common commit"
-        raise ValueError(f"trusted git baseline unavailable: {detail}")
+        shallow = subprocess.run(["git", "rev-parse", "--is-shallow-repository"], cwd=root, text=True,
+                                 capture_output=True, timeout=10, check=False).stdout.strip() == "true"
+        hint = ". This clone is shallow: run git fetch --unshallow, or pass --base <ref>" if shallow else ""
+        raise ValueError(f"trusted git baseline unavailable: {detail}{hint}")
     return result.stdout
 
 

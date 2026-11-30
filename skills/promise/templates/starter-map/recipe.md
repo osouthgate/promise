@@ -74,8 +74,10 @@ A test left without a row on purpose goes in the map's top-level `leftOut` list,
 
 Optional top-level `servicePolicies` define each shared service promise once.
 Rows refer to its id through `servicePolicyRefs`; a policy definition alone gives
-no capability coverage. `service_report.py` validates these separately from test
-proof. Existing maps need no policies and remain unconfigured for service assurance.
+no capability coverage. `--check` fails a row that names a policy the map does not
+define (`SERVICE_REF`) and a policy without a unique id (`SERVICE_POLICIES`);
+`service_report.py` validates the policies themselves, separately from test
+proof. `--page` names a row's policies. Existing maps need no policies and remain unconfigured for service assurance.
 
 Two more top-level lists serve a person who reads an issue or a pull request after days away: they open with the features it touches and the words it uses (the promise skill's `references/first-screen.md`).
 
