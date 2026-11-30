@@ -1,0 +1,7 @@
+{
+  "name": "promise-vitest-v4",
+  "private": true,
+  "devDependencies": {
+    "vitest": "4.1.9"
+  }
+}

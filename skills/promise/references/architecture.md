@@ -127,7 +127,7 @@ promise/                                  ← the repo root: the plugin and its 
     test_scripts.py  test_shape.py  test_lint_hardening.py  test_acceptance_columns.py
     test_status_authority.py  test_followups.py  test_intake_phrases.py  test_prototype_door.py  test_kill_record.py
     test_lookup_budget.py
-    test_feature_agreement.py  test_assignment_pilot.py
+    test_feature_agreement.py  test_assignment_pilot.py  test_vitest_trial.py
     test_adapter_render.py  test_orient_render.py  test_bridge_validate.py  test_examples.py
     test_adopt_hardening.py  test_packaging.py  test_start_map.py  test_thin_draft.py
     test_service_report.py  test_simulation_replay.py  test_render_view.py  test_render_map.py  test_doctor.py
