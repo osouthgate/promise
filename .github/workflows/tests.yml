@@ -27,7 +27,6 @@ jobs:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PUSH_BEFORE: ${{ github.event.before }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-        working-directory: examples/feature-tree/pilot
         run: |
           if [[ -n "$PR_BASE" ]]; then
             base="$PR_BASE"
@@ -38,7 +37,8 @@ jobs:
           else
             base="HEAD^"
           fi
-          PROMISE_BASE_REF="$base" python3 pilot.py --replay-watches
+          python3 skills/promise/templates/starter-map/capability_find.py \
+            --map examples/feature-tree/pilot/map.json --base "$base" --replay-watches
 
   mod:
     # hooks/decisions-pane.js: the manifest and module as Claude Code reads them, and the
