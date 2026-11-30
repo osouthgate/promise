@@ -141,6 +141,8 @@ only those: `python3 "${CLAUDE_SKILL_DIR}/scripts/framework_section.py" "The con
 - Change only what the ask needs. When Promise writes code (tiny, build first, `arm`'s tests and stubs), write the
   least code that does it: no option, layer or abstraction the ask does not name. Do not change nearby code, tests or
   docs on the way; put what you saw under **Decided for you** as a follow-up.
+- A non-functional requirement (how well: speed, uptime, load, accessibility, security, data residency) is a Rule when a
+  test can show it, else a service policy with `requirementRefs` to its source line (`references/service-targets.md`).
 - Every mode that writes a doc closes out by pasting §0 inline, verbatim, and says what it could not check. Never
   require syntax: a mode word is a shortcut; the input decides (`/promise fix the doc` gets `revise`).
 
