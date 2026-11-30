@@ -61,6 +61,50 @@ jobs:
       - name: Run the mod's tests
         run: tests/fixtures/node-ci/mod/node_modules/.bin/claude plugin test
 
+  action:
+    # Runs this repository's Action as a project uses it. A clean map must pass. A map
+    # whose row names a service policy the map does not define must fail.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: promise
+          persist-credentials: false
+      - name: Make a project with a clean map
+        run: |
+          git init -q .
+          echo /promise/ >> .git/info/exclude
+          bash promise/evals/_fixture/make-project.sh --map
+      - name: The Action passes the clean map
+        uses: ./promise
+        with:
+          base-ref: HEAD
+          lint: "false"
+          map-checks: "true"
+      - name: Make the row name a missing service policy
+        run: |
+          python3 - <<'PY'
+          import json
+          p = "docs/capabilities/map.json"
+          d = json.load(open(p))
+          d["rows"][0]["servicePolicyRefs"] = ["gone"]
+          json.dump(d, open(p, "w"), indent=2)
+          PY
+          git commit -qam "a row names a missing service policy"
+      - name: The Action fails the missing policy
+        id: missing
+        uses: ./promise
+        continue-on-error: true
+        with:
+          base-ref: HEAD
+          lint: "false"
+          map-checks: "true"
+      - name: Check that it failed
+        env:
+          OUTCOME: ${{ steps.missing.outcome }}
+        run: test "$OUTCOME" = failure
+
   vitest-witness:
     runs-on: ubuntu-latest
     timeout-minutes: 10
