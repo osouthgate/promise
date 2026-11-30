@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Git pre-commit checks for promise, for any agent or person that commits.
 
-    precommit.py section0 <file.md> ...   # §0 of a ratified doc changed? compare the staged file with HEAD
+    precommit.py section0 --staged       # compare staged changes with HEAD
+    precommit.py section0 <file.md> ...   # compare the named docs and scan staged feature changes
     precommit.py lint <file.md> ...       # the outcome-doc shape lint, on the outcome docs among the files
 
 Claude Code runs the §0 check before each edit (hooks/guard_section0.py);
@@ -15,7 +16,8 @@ only the rule tags and the ``Scenarios:`` count may change, unless the same
 change sets ``Status: draft``. Files that are not outcome docs, new files and
 drafts pass. ``lint`` runs ``lint_outcome.py`` on the files that hold a
 ``## 0. TLDR`` heading. Exit 0 when every file passes, 1 when one does not,
-2 on a usage error. Stdlib only.
+2 on a usage error. Opted-in Gherkin agreements are checked directly against
+the index on every commit, including deletions and renames. Stdlib only.
 """
 
 from __future__ import annotations
@@ -23,12 +25,14 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPTS = os.path.normpath(os.path.join(HERE, "..", "skills", "promise", "scripts"))
 sys.path.insert(0, SCRIPTS)
 
 import diff_outcome  # noqa: E402
+import feature_agreement  # noqa: E402
 import lint_outcome  # noqa: E402
 
 
@@ -63,6 +67,25 @@ def section0(paths) -> int:
     return failed
 
 
+def agreements(paths) -> int:
+    cwd = Path.cwd()
+    try:
+        if paths == ["--staged"]:
+            changed = feature_agreement.git(
+                cwd, "diff", "--cached", "--name-only", "--diff-filter=M", "-z", "--", "*.md"
+            )
+            paths = [os.fsdecode(path) for path in changed.stdout.split(b"\0") if path]
+        results = feature_agreement.git_results(cwd)
+    except (subprocess.CalledProcessError, OSError) as exc:
+        detail = os.fsdecode(exc.stderr).strip() if isinstance(exc, subprocess.CalledProcessError) else str(exc)
+        print(f"promise: cannot check staged agreements: {detail}", file=sys.stderr)
+        return 2
+    if results:
+        print(diff_outcome.format_human(results), file=sys.stderr)
+    docs_failed = section0(paths)
+    return int(docs_failed or any(result["stats"]["errors"] for result in results))
+
+
 def lint(paths) -> int:
     failed = 0
     for path in paths:
@@ -79,10 +102,10 @@ def lint(paths) -> int:
 
 def main(argv) -> int:
     if not argv or argv[0] not in ("section0", "lint"):
-        print("usage: precommit.py section0|lint <file.md> ...", file=sys.stderr)
+        print("usage: precommit.py section0 --staged | section0 <file.md> ... | lint <file.md> ...", file=sys.stderr)
         return 2
     command, paths = argv[0], argv[1:]
-    return section0(paths) if command == "section0" else lint(paths)
+    return agreements(paths) if command == "section0" else lint(paths)
 
 
 if __name__ == "__main__":

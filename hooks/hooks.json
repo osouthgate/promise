@@ -1,5 +1,5 @@
 {
-  "description": "promise: draw the decision pane (a mod: decisions-pane.js); block the model's edits to §0 of an agreed outcome doc, and lint an issue or pull request body before it is posted",
+  "description": "promise: draw the decision pane, protect agreed outcome docs and opted-in features, and lint GitHub issue and pull request bodies before posting",
   "modules": [
     "./decisions-pane.js"
   ],

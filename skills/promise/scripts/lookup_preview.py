@@ -34,6 +34,8 @@ def search_page(ranked: List[Dict[str, Any]]) -> str:
     space = MAX_BYTES - len(candidates) - 1
     for index, row in enumerate(candidates):
         hit = {key: row.get(key) for key in ("id", "title", "subfeature", "verdict", "score", "why")}
+        if row.get("evidenceMode") == "recorded":
+            hit["evidenceMode"] = "recorded"
         hit["title"] = str(hit["title"] or row.get("story") or "")
         hit["why"] = str(hit["why"] or "")
         available = space // (len(candidates) - index) - 2

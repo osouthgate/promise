@@ -182,8 +182,9 @@ class LintAndSection0(Project):
         self.assertEqual(lint["argv"][0], sys.executable)
         self.assertEqual(lint["output"][0]["findings"], [])
         self.assertEqual(data["steps"][1]["output"][0]["stats"]["errors"], 0)
-        self.assertEqual([s["step"] for s in data["steps"]], ["lint", "§0", "gate", "checks", "surfaces", "map"])
-        self.assertIsNone(data["steps"][5]["argv"])
+        self.assertEqual([s["step"] for s in data["steps"]],
+                         ["lint", "§0", "gate", "checks", "surfaces", "map"])
+        self.assertIsNone(data["steps"][-1]["argv"])
 
     def test_github_actions_folds_each_steps_output_into_a_group(self) -> None:
         text = CONFORMING.read_text(encoding="utf-8").replace("Status: draft", "Status: someday", 1)
@@ -756,10 +757,10 @@ class ActionShell(Project):
     def action(self, docs_home: str = "docs/designs", base: str = "", lint: str = "true",
                extra_env: Optional[Dict[str, str]] = None) -> subprocess.CompletedProcess:
         text = ACTION.read_text(encoding="utf-8")
-        body = text.split("      run: |\n", 1)[1]
+        body = text.split("    - name: promise checks\n", 1)[1].split("      run: |\n", 1)[1]
         script = "\n".join(line[8:] for line in body.splitlines())
         env = dict(os.environ, DOCS_HOME=docs_home, BASE_REF=base, RUN_LINT=lint, SCRIPTS=str(SCRIPTS_DIR))
-        for key in ("GITHUB_BASE_REF", "GITHUB_ACTIONS", "GITHUB_EVENT_PATH", "RUN_TINY_CHECK"):
+        for key in ("GITHUB_BASE_REF", "GITHUB_ACTIONS", "GITHUB_EVENT_NAME", "GITHUB_EVENT_PATH", "RUN_TINY_CHECK"):
             env.pop(key, None)
         env.update(extra_env or {})
         return subprocess.run(["bash", "-c", script], cwd=str(self.root), capture_output=True,

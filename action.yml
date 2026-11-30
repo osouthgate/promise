@@ -1,5 +1,5 @@
 name: promise
-description: Lint outcome docs, fail when §0 of an agreed doc changed without going back to draft, and fail a shipped doc with a line no red run, kill or proven row covers.
+description: Lint outcome docs, guard agreed outcome docs and opted-in features, and check shipped outcome evidence.
 author: Oliver Southgate
 branding:
   icon: check-square
@@ -11,11 +11,11 @@ inputs:
     required: false
     default: ""
   base-ref:
-    description: The git ref to compare §0 against. Default on a pull request is its base branch; elsewhere the §0 check is skipped.
+    description: The git ref for local comparison and map checks. Defaults to the pull request's base commit.
     required: false
     default: ""
   lint:
-    description: Set to "false" to skip the shape lint. The §0 check and the red-gate check still run.
+    description: Set to "false" to skip the shape lint. The agreement checks and the red-gate check still run.
     required: false
     default: "true"
   map-checks:
@@ -39,6 +39,7 @@ runs:
         RUN_MAP_CHECKS: ${{ inputs.map-checks }}
         RUN_TINY_CHECK: ${{ inputs.tiny-check }}
         SCRIPTS: ${{ github.action_path }}/skills/promise/scripts
+        EVENT_BASE_SHA: ${{ github.event.pull_request.base.sha }}
       run: |
         set -euo pipefail
         # The checks themselves live in check.py, so a team that cannot run
@@ -56,7 +57,7 @@ runs:
         # the map's own checks (map.checks, the same trust as map.row) need none.
         args=(--no-map)
         if [ "${RUN_MAP_CHECKS:-false}" = "true" ]; then
-          args+=(--map-checks)
+          args+=(--map-checks --ci-checks)
         fi
         if [ -n "$DOCS_HOME" ]; then
           args+=(--docs-home "$DOCS_HOME")
@@ -65,15 +66,26 @@ runs:
           args+=(--no-lint)
         fi
         base="$BASE_REF"
-        if [ -z "$base" ] && [ -n "${GITHUB_BASE_REF:-}" ] && { [ -z "$DOCS_HOME" ] || [ -d "$DOCS_HOME" ]; }; then
-          # --depth=1 only on a clone that is already shallow: on a full one it would cut the
-          # history the map check needs to find the merge base
+        if [ -z "$base" ] && [ -n "${EVENT_BASE_SHA:-}" ]; then
+          base="$EVENT_BASE_SHA"
+          if ! git cat-file -e "$base^{commit}"; then
+            depth=()
+            if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then depth=(--depth=1); fi
+            git fetch --no-tags --quiet "${depth[@]}" origin "$base"
+          fi
+        fi
+        if [ -z "$base" ] && [ -n "${GITHUB_BASE_REF:-}" ]; then
           depth=()
           if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then depth=(--depth=1); fi
           git fetch --no-tags --quiet ${depth[@]+"${depth[@]}"} origin "+refs/heads/$GITHUB_BASE_REF:refs/remotes/origin/$GITHUB_BASE_REF"
           base="origin/$GITHUB_BASE_REF"
         fi
         if [ -n "$base" ]; then
+          if [ "$(git rev-parse --is-shallow-repository)" = "true" ] &&
+             git cat-file -e "$base:.promise-reviewers" 2>/dev/null &&
+             [ "$(python3 "$SCRIPTS/feature_agreement.py" --base "$base" --needs-history)" = yes ]; then
+            git fetch --no-tags --quiet --unshallow origin "$(git rev-parse HEAD)" "$(git rev-parse "$base^{commit}")"
+          fi
           args+=(--base "$base")
         fi
         python3 "$SCRIPTS/check.py" "${args[@]}"

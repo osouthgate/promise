@@ -2,7 +2,7 @@
 """Start a capability map in an adopted project, from the starter template.
 
     python3 start_map.py --cwd /path/to/project --dry-run
-    python3 start_map.py --cwd /path/to/project [--dest docs/capabilities]
+    python3 start_map.py --cwd /path/to/project [--dest docs/capabilities] [--scenario-evidence]
 
 Installs the starter map and its reader helper into ``--dest`` (default
 ``docs/capabilities``) — ``map.json`` with no rows, ``capability_find.py``
@@ -12,6 +12,7 @@ them: the ``map`` object gets ``recipe``,
 ``find``, ``row``, ``nextId``, ``rowIdPattern``, ``lanes`` and ``checks``,
 so ``orient.py`` reports ``mapUsable: true`` straight after. From then on
 those files are the project's own: the skill never rewrites them.
+``--scenario-evidence`` also installs the helpers for Python scenario watches.
 
 Refuses (exit 2, nothing written) when the project has no loaded config
 (run ``adopt.py`` first), when the config already carries a ``map`` object
@@ -50,6 +51,7 @@ DEFAULT_DEST = "docs/capabilities"
 TEMPLATE_DIR = os.path.join(os.path.dirname(_SCRIPTS_DIR), "templates", "starter-map")
 PREVIEW_MODULE = "lookup_preview.py"
 FILES = ("map.json", "capability_find.py", "recipe.md", PREVIEW_MODULE)
+EVIDENCE_FILES = ("capability_evidence.py", "capability_baseline.py")
 LANES = {
     "data": "tests[]",
     "response": "tests[]",
@@ -79,14 +81,14 @@ def map_config(dest: str) -> Dict[str, Any]:
     }
 
 
-def render_files(dest: str) -> Dict[str, str]:
+def render_files(dest: str, names: tuple[str, ...] = FILES) -> Dict[str, str]:
     """Each starter file's text, with its placeholders filled for ``dest``:
     ``{dir}`` in the recipe is the destination, ``{docRoot}`` in the map is
     the project root relative to the map, so a row's ``doc`` is its
     project-relative path."""
     doc_root = "/".join([".."] * len(dest.split("/")))
     out: Dict[str, str] = {}
-    for name in FILES:
+    for name in names:
         source_dir = _SCRIPTS_DIR if name == PREVIEW_MODULE else TEMPLATE_DIR
         with open(os.path.join(source_dir, name), encoding="utf-8") as fh:
             text = fh.read()
@@ -123,15 +125,18 @@ def main(argv: Optional[List[str]] = None) -> int:
     )
     parser.add_argument("--cwd", default=None, help="project root (default: current directory)")
     parser.add_argument("--dest", default=DEFAULT_DEST, help=f"folder for the map, project-relative (default: {DEFAULT_DEST})")
+    parser.add_argument("--scenario-evidence", action="store_true",
+                        help="also install the helpers for Python scenario watches")
     parser.add_argument("--dry-run", action="store_true", help="write nothing; print what would be written to stderr")
     args = parser.parse_args(argv)
 
     cwd = os.path.abspath(args.cwd) if args.cwd else os.path.abspath(os.getcwd())
     dest = posixpath.normpath(args.dest.replace("\\", "/")) if args.dest.strip() else ""
+    names = FILES + EVIDENCE_FILES if args.scenario_evidence else FILES
     result: Dict[str, Any] = {
         "dest": dest,
         "configPath": None,
-        "files": [f"{dest}/{name}" for name in FILES],
+        "files": [f"{dest}/{name}" for name in names],
         "filesWritten": [],
         "configWritten": False,
         "changed": False,
@@ -167,7 +172,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         return _refused(result, f"{dest} exists but is not a directory")
     if os.path.isdir(dest_abs) and os.listdir(dest_abs):
         return _refused(result, f"{dest} already holds files; pick an empty or new folder with --dest")
-    for name in FILES:
+    for name in names:
         reason = adopt._unwritable_reason(os.path.join(dest_abs, name), name)
         if reason:
             return _refused(result, reason)
@@ -175,7 +180,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     if reason:
         return _refused(result, reason)
 
-    files = render_files(dest)
+    files = render_files(dest, names)
     new_config = dict(config)
     new_config["map"] = map_config(dest)
     if new_config.get("$comment") == adopt.NULL_MAP_COMMENT:
@@ -186,8 +191,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     new_config_text = json.dumps(new_config, indent=2, ensure_ascii=False) + "\n"
 
     if args.dry_run:
-        for name in FILES:
-            print(f"--- would write {dest}/{name} ({len(files[name].splitlines())} lines)", file=sys.stderr)
+        for name, text in files.items():
+            print(f"--- would write {dest}/{name} ({len(text.splitlines())} lines)", file=sys.stderr)
         rel = os.path.relpath(config_path, cwd).replace(os.sep, "/")
         sys.stderr.writelines(
             difflib.unified_diff(
@@ -200,8 +205,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(json.dumps(result, indent=2, ensure_ascii=False))
         return 0
 
-    for name in FILES:
-        adopt._atomic_write_bytes(os.path.join(dest_abs, name), files[name].encode("utf-8"))
+    for name, text in files.items():
+        adopt._atomic_write_bytes(os.path.join(dest_abs, name), text.encode("utf-8"))
         result["filesWritten"].append(f"{dest}/{name}")
     adopt._atomic_write_bytes(config_path, new_config_text.encode("utf-8"))
     result["configWritten"] = True

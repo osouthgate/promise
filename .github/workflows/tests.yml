@@ -22,6 +22,23 @@ jobs:
           python-version: "3.12"
       - name: Run the promise test suite
         run: python3 -m unittest discover -s tests -v
+      - name: Replay the checked-in scenario watches
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if [[ -n "$PR_BASE" ]]; then
+            base="$PR_BASE"
+          elif [[ "$GITHUB_REF" != "refs/heads/$DEFAULT_BRANCH" ]]; then
+            base="refs/remotes/origin/$DEFAULT_BRANCH"
+          elif [[ -n "$PUSH_BEFORE" && "$PUSH_BEFORE" != "0000000000000000000000000000000000000000" ]]; then
+            base="$PUSH_BEFORE"
+          else
+            base="HEAD^"
+          fi
+          python3 skills/promise/templates/starter-map/capability_find.py \
+            --map examples/feature-tree/pilot/map.json --base "$base" --replay-watches
 
   mod:
     # hooks/decisions-pane.js: the manifest and module as Claude Code reads them, and the
@@ -37,8 +54,39 @@ jobs:
           node-version: "22"
           package-manager-cache: false
       - name: Install Claude Code
-        run: npm install -g @anthropic-ai/claude-code
+        working-directory: tests/fixtures/node-ci
+        run: corepack pnpm --filter promise-claude-mod --fail-if-no-match install --frozen-lockfile
       - name: Validate the plugin and its mod
-        run: claude plugin validate --strict .claude-plugin/plugin.json
+        run: tests/fixtures/node-ci/mod/node_modules/.bin/claude plugin validate --strict .claude-plugin/plugin.json
       - name: Run the mod's tests
-        run: claude plugin test
+        run: tests/fixtures/node-ci/mod/node_modules/.bin/claude plugin test
+
+  vitest-witness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        vitest: [v3, v4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          package-manager-cache: false
+      - name: Install the Vitest witness runner
+        working-directory: tests/fixtures/node-ci
+        env:
+          VITEST: ${{ matrix.vitest }}
+        run: corepack pnpm --filter "promise-vitest-$VITEST" --fail-if-no-match install --frozen-lockfile
+      - name: Exercise the native Vitest witness
+        env:
+          VITEST: ${{ matrix.vitest }}
+        run: |
+          PROMISE_TEST_VITEST="$PWD/tests/fixtures/node-ci/$VITEST/node_modules/.bin/vitest" \
+            python3 -m unittest discover -s tests -p test_vitest_trial.py -v

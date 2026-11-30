@@ -108,6 +108,9 @@ first and one reason.
 | **prove** | names a PR, branch, commit or test ("we shipped X", "update the map"), brings feedback ("which capability covers X"), or asks to file or check an issue or write a PR description | `modes/reconcile.md` (default: what is owed), `modes/intake.md`, `modes/issue.md`, `modes/pr.md` |
 | **setup** | wants Promise set up, checked, upgraded, or improved ("promise doctor", "set this project up", "upgrade promise", "retro") | `modes/doctor.md` (default), `modes/adopt.md`, `modes/upgrade.md`, `modes/retro.md` |
 
+For a named scenario in a map with `scenarioEvidence`, **prove** opens its row or
+page and follows [reconcile](modes/reconcile.md).
+
 Inference uses Phase 0 too (architecture.md § 4 has every signal): a doc named in the input
 plus a change leans `revise`, plus a critique verb `review`; a row id leans `intake` or
 `reconcile`; a test file or commit leans `reconcile`; observed behaviour in a whole product or

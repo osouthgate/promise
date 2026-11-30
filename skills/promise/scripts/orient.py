@@ -168,7 +168,7 @@ KNOWN_COMMANDS_KEYS = {"$schema", "$comment", "typeCheck", "test", "lint"}
 
 KNOWN_MAP_KEYS = {
     "$schema", "$comment", "recipe", "index", "find", "row", "nextId",
-    "rowIdPattern", "lanes", "checks", "issueTracker", "file", "junit",
+    "rowIdPattern", "lanes", "checks", "ciChecks", "issueTracker", "file", "junit",
     "surfaces", "requireHomes", "learn", "refsSync", "code",
 }
 
@@ -1065,11 +1065,12 @@ def resolve_map(
                                 "so words such as GPT-4o read as rows: use "
                                 "^CAP-(\\d+|[ip]\\d+[a-z]{1,2}|[A-Z][A-Z0-9]+-\\d+[a-z]{1,2})$ (references/config.md)")
 
-    checks = raw_map.get("checks")
-    if "checks" in raw_map and not (
-        isinstance(checks, list) and all(isinstance(c, str) for c in checks)
-    ):
-        warnings.append("map.checks is not an array of strings")
+    for key in ("checks", "ciChecks"):
+        commands = raw_map.get(key)
+        if key in raw_map and not (
+            isinstance(commands, list) and all(isinstance(c, str) for c in commands)
+        ):
+            warnings.append(f"map.{key} is not an array of strings")
 
     for key in MAP_OPTIONAL_COMMANDS:
         if key in raw_map and raw_map[key] is not None and not (isinstance(raw_map[key], str) and raw_map[key].strip()):

@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "scenarios": {
+    "CAP-1.a": {
+      "proof": {
+        "scenarioId": "CAP-1.a",
+        "wordsHash": "6b864697409ba13a",
+        "altitude": "perception",
+        "test": "assignment_tests.AssignmentTest.test_ben_sees_a_task_assigned_by_ana",
+        "watchedOn": "2026-11-29",
+        "mutationsKilled": 2,
+        "witnesses": [
+          {
+            "mutation": "c8299fc0913d8cdf",
+            "assertion": "efd011efb49a779d",
+            "failure": "Ben's task list must show the task and who assigned it"
+          },
+          {
+            "mutation": "53dea06b23a34b36",
+            "assertion": "efd011efb49a779d",
+            "failure": "Ben's task list must show the task and who assigned it"
+          }
+        ]
+      },
+      "spec": {
+        "code": "assignment.py",
+        "testFile": "assignment_tests.py",
+        "test": "assignment_tests.AssignmentTest.test_ben_sees_a_task_assigned_by_ana",
+        "watches": [
+          [
+            "self.assignments[title] = (assignee, actor)",
+            "pass",
+            "Ben's task list must show the task and who assigned it"
+          ],
+          [
+            "f\"{title} (from {actor})\"",
+            "title",
+            "Ben's task list must show the task and who assigned it"
+          ]
+        ]
+      }
+    },
+    "CAP-1.b": {
+      "proof": {
+        "scenarioId": "CAP-1.b",
+        "wordsHash": "e24b931899654d56",
+        "altitude": "response",
+        "test": "assignment_tests.AssignmentTest.test_ana_is_told_why_an_outsider_cannot_be_assigned",
+        "watchedOn": "2026-11-29",
+        "mutationsKilled": 2,
+        "witnesses": [
+          {
+            "mutation": "976bf00b1136f0bc",
+            "assertion": "84d35aa535a7c4db",
+            "failure": "Ana must see the reason"
+          },
+          {
+            "mutation": "151049a548f52395",
+            "assertion": "ba84143e489ef12d",
+            "failure": "The task must stay unassigned"
+          }
+        ]
+      },
+      "spec": {
+        "code": "assignment.py",
+        "testFile": "assignment_tests.py",
+        "test": "assignment_tests.AssignmentTest.test_ana_is_told_why_an_outsider_cannot_be_assigned",
+        "watches": [
+          [
+            "return \"Assignee must be a team member\"",
+            "return \"Assignment refused\"",
+            "Ana must see the reason"
+          ],
+          [
+            "return \"Assignee must be a team member\"",
+            "self.assignments[title] = (assignee, actor)\n            return \"Assignee must be a team member\"",
+            "The task must stay unassigned"
+          ]
+        ]
+      }
+    },
+    "CAP-2.a": {
+      "spec": {
+        "code": "task_pages/page.py",
+        "testFile": "task_pages/page_tests.py",
+        "test": "task_pages.page_tests.TaskPageTest.test_description_below_title",
+        "watches": [
+          [
+            "f\"{title}\\n{description}\"",
+            "title",
+            "The description appears below the title"
+          ]
+        ]
+      },
+      "proof": {
+        "scenarioId": "CAP-2.a",
+        "wordsHash": "65a9f2155975ca07",
+        "altitude": "perception",
+        "test": "task_pages.page_tests.TaskPageTest.test_description_below_title",
+        "watchedOn": "2026-11-29",
+        "mutationsKilled": 1,
+        "witnesses": [
+          {
+            "mutation": "891cf942d18d0103",
+            "assertion": "b5d96d78f397cbcd",
+            "failure": "The description appears below the title"
+          }
+        ]
+      }
+    }
+  }
+}

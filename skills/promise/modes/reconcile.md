@@ -45,6 +45,10 @@ to the user as a finding; never edit §6 or the row's altitude to make them agre
 **"watch it die before believing."** A passing test nobody cited is a claim about
 the row, not evidence for it, until you have seen it fail under a named mutation.
 
+For a map with `scenarioEvidence`, find the tagged scenario and follow
+`map.recipe` to renew and check its proof. For review and status, follow
+[Agreeing a Rule](../references/feature-tree.md#agreeing-a-rule).
+
 ## Find the promise
 
 There is no direct lookup by file. Take the union of three probes:
@@ -118,7 +122,10 @@ could not watch here, or an altitude the `Then` leaves unclear.
 
 ## Apply, in lockstep
 
-Everything the recipe's lockstep names (with a tree, a verdict tag on the `Rule:` moves with the verdict), plus what is specific to this direction:
+Apply the recipe's lockstep changes. In a legacy unmanaged tree, its verdict
+tag on the `Rule:` moves with the verdict. In an opted-in pilot, the reader
+derives the verdict from the agreement marker and the evidence. Also apply
+these changes specific to reconcile:
 
 - **A dated finding, appended** in every place the recipe names — what landed, what
   it now proves, and what it still does not. Never touch the lede.

@@ -1,0 +1,40 @@
+name: feature agreement
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review, edited, closed]
+  workflow_run:
+    workflows: [feature agreement review signal]
+    types: [completed]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+  statuses: write
+
+# Every run reconciles all open PRs. A replacement pending run sees the
+# current reviews even when GitHub drops an older queued event.
+concurrency:
+  group: promise-feature-agreement-status
+  cancel-in-progress: false
+
+jobs:
+  agreement:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'pull_request_review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/main
+          fetch-depth: 1
+      - name: Refresh agreement statuses on open PR heads
+        env:
+          PROMISE_BASE_BRANCH: main
+          PROMISE_REVIEW_TOKEN: ${{ github.token }}
+        run: |
+          # The base checkout supplies the verifier. No PR artifacts or commands enter this job.
+          python3 -E skills/promise/scripts/github_agreement_status.py

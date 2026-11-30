@@ -230,3 +230,10 @@ Code landed and a test now proves a scenario:
    mutation of the production behaviour. One scenario short, or one citation at
    a lower altitude, is `under-proven`.
 4. `python3 {dir}/capability_find.py --check`.
+
+## Python scenario evidence
+
+For a fresh map, add `--scenario-evidence` to `start_map.py`. For an existing
+map, use the reader from the pinned skill with `--map {dir}/map.json`.
+Follow `${CLAUDE_SKILL_DIR}/references/feature-tree.md` § Python scenario evidence
+for setup and proof commands.

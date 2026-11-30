@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PreToolUse hook: stop the model editing §0 of an agreed outcome doc.
+"""PreToolUse hook: protect agreed outcome docs and opted-in features.
 
 Claude Code runs this before every Edit, MultiEdit and Write (hooks/hooks.json).
 It reads the tool call from stdin, works out the file's text after the call,
@@ -9,13 +9,13 @@ and compares §0 before and after with diff_outcome.py's rule: on a doc that is
 draft``. A call that breaks the rule is blocked: exit 2, with the reason on
 stderr, which Claude Code shows to the model.
 
-Everything else passes: a file that is not Markdown, not an outcome doc, not
-yet on disk, or not ratified; an edit whose ``old_string`` is not in the file
+Everything else passes: files other than outcome docs or opted-in features,
+files not yet on disk, drafts and edits whose ``old_string`` is not in the file
 (the tool itself will refuse it). The hook fails open: any error of its own
 exits 0, so a bug here never stops unrelated work. It sees only the model's
 own Edit, MultiEdit and Write calls -- a person's edits in an editor, and a
 shell command that writes the file, are not checked here; CI
-(``diff_outcome.py --dir … --base …``) checks every change on the pull request.
+(``check.py --base …``) checks changes on the pull request.
 """
 
 from __future__ import annotations
@@ -80,19 +80,38 @@ def main() -> int:
             return 0
         sys.path.insert(0, os.path.normpath(SCRIPTS))
         import diff_outcome  # noqa: E402
+        import feature_agreement  # noqa: E402
 
+        originals = {}
+        planned = {}
+        features = set()
         for path, after_of in planned_writes(tool, tool_input):
-            if not path.lower().endswith(".md"):
-                continue
             if not os.path.isabs(path):
                 path = os.path.join(event.get("cwd") or os.getcwd(), path)
-            if not os.path.isfile(path):
+            resolved = os.path.realpath(path)
+            if path.endswith(".feature") or resolved.endswith(".feature"):
+                features.add(resolved)
+            elif not path.lower().endswith(".md"):
                 continue
-            before = diff_outcome.read_file(path)
-            if before is None or "## 0. TLDR" not in before:
+            path = resolved
+            if path not in originals:
+                originals[path] = diff_outcome.read_file(path)
+            before = planned.get(path, originals[path])
+            if before is None:
                 continue
             after = after_of(before)
             if after is None:
+                continue
+            planned[path] = after
+        for path, after in planned.items():
+            before = originals[path]
+            if path in features:
+                for finding in feature_agreement.compare(before, after):
+                    if finding["severity"] == "error":
+                        print(f"promise: blocked edit to {path}. {finding['message']}", file=sys.stderr)
+                        return 2
+                continue
+            if "## 0. TLDR" not in before:
                 continue
             blocking = [f for f in diff_outcome.compare(before, after) if f["severity"] == "error"]
             if blocking:

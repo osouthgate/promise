@@ -42,6 +42,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shlex
 import shutil
 import stat
 import sys
@@ -93,6 +94,15 @@ def hook_script() -> str:
     return (
         "#!/bin/sh\n"
         f"{HOOK_MARKER}\n"
+        "# Protect agreed outcome docs and opted-in features in the Git index.\n"
+        f"exec python3 {shlex.quote(PRECOMMIT)} section0 --staged\n"
+    )
+
+
+def previous_hook_script() -> str:
+    return (
+        "#!/bin/sh\n"
+        f"{HOOK_MARKER}\n"
         "# Fails the commit when §0 of an agreed, building or shipped outcome doc changed\n"
         "# in anything but its rule tags and Scenarios: count without going back to draft.\n"
         f'exec python3 "{PRECOMMIT}" section0 $(git diff --cached --name-only --diff-filter=M -- "*.md")\n'
@@ -113,10 +123,11 @@ def install_git_hook(project: str, dry_run: bool) -> Dict[str, Any]:
             existing = fh.read()
         if existing == script:
             entry["result"] = "already-installed"
-        else:
+            return entry
+        if existing != previous_hook_script():
             entry["result"] = "refused"
             entry["reason"] = "a pre-commit hook already exists; add this line to it: " + script.splitlines()[-1]
-        return entry
+            return entry
     entry["result"] = "would-install" if dry_run else "installed"
     if not dry_run:
         os.makedirs(os.path.dirname(target), exist_ok=True)

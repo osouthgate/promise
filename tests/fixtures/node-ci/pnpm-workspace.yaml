@@ -1,0 +1,14 @@
+packages:
+  - mod
+  - v3
+  - v4
+onlyBuiltDependencies:
+  - '@anthropic-ai/claude-code'
+# The Node jobs run on Ubuntu x64 with glibc. Keep their native binaries
+# and the platform-independent optional peers used by Vitest and Vite.
+ignoredOptionalDependencies:
+  - '!@anthropic-ai/claude-code-linux-x64'
+  - '!@esbuild/linux-x64'
+  - '!@rollup/rollup-linux-x64-gnu'
+  - '!picomatch'
+  - '!vite'

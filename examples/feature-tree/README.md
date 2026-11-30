@@ -15,3 +15,7 @@ python3 $CF --map examples/feature-tree/map.json --coverage
 
 The coverage report shows Task page as a sub-feature with no row: a visible gap,
 not a missing doc. The rules are in `skills/promise/references/feature-tree.md`.
+
+## Opt-in assignment pilot
+
+The [assignment pilot](pilot/README.md) shows scoped lookup, the assignment page and live scenario proof with a watched renewal.

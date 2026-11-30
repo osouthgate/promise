@@ -19,6 +19,8 @@ shell string:
 2. **§0** -- ``diff_outcome.py --dir <docsHome> --base <REF>``: §0 of a
    ratified doc changed only in its tags and count, or went back to draft.
    Skipped without ``--base``, or when the docs folder does not exist.
+   With a base, a separate feature agreement step protects opted-in Gherkin
+   across the repository, including when there is no outcome-doc folder.
 3. **gate** -- ``bridge_validate.py <doc>`` for each outcome doc at
    ``shipped`` with a §6 line that no red run and no ``Kill:`` line covers
    (a line went red when the doc has a real ``Red gate:`` line and the line
@@ -40,7 +42,8 @@ shell string:
    commit the starter reader also finds a row or ``leftOut`` entry the merge
    lost. Skipped with ``--no-map`` (unless ``--map-checks``, as the Action
    passes: these checks need no test run), with no usable map, or when ``map.checks`` is absent or
-   empty; a ``map.checks`` that is not a list fails. A config that sets
+   empty; a ``map.checks`` that is not a list fails. When passed, ``--base``
+   is available to those commands as ``PROMISE_BASE_REF``. A config that sets
    ``"map": false`` (no map, on purpose) skips this step and the map step
    with that reason.
 5. **surfaces** -- the command that prints the code's entry points, one
@@ -108,9 +111,9 @@ of entry points.
 
 Exit 0 when every step passed or was skipped; 1 when any failed; 2 on a
 usage error -- an unknown flag, a ``--cwd`` that is not a directory, or a
-``--config`` that cannot be read or is not a JSON object. Stdlib only; no
-network (the §0 check reads the base ref from the local git repository, so
-fetch it first).
+``--config`` that cannot be read or is not a JSON object. Stdlib only. The
+check reads Git refs locally. The protected agreement workflow verifies
+GitHub approvals separately.
 """
 
 from __future__ import annotations
@@ -200,10 +203,12 @@ def config_junit(map_value: Optional[dict]) -> List[str]:
             if isinstance(e, str) and e and not orient._path_escapes(e) and not orient._path_unsafe(e)]
 
 
-def run_script(script: str, args: List[str], cwd: str, as_json: bool) -> Dict[str, Any]:
+def run_script(script: str, args: List[str], cwd: str, as_json: bool,
+               extra_env: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
     """Run one sibling script from the project root; never raises."""
     argv = [sys.executable, os.path.join(_SCRIPTS_DIR, script), *args] + (["--json"] if as_json else [])
     env = dict(os.environ, PYTHONIOENCODING="utf-8")
+    env.update(extra_env or {})
     try:
         proc = subprocess.run(
             argv, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env
@@ -351,6 +356,27 @@ def section0_step(args: argparse.Namespace, cwd: str, docs_home: Optional[str]) 
     return ran("§0", f"{docs_home} against {args.base}", run)
 
 
+def feature_agreement_step(args: argparse.Namespace, cwd: str) -> Dict[str, Any]:
+    run = run_script("feature_agreement.py", ["--base", args.base], cwd, args.json)
+    return ran("feature agreement", f"opted-in features against {args.base}", run)
+
+
+def has_feature_agreements(cwd: str, base: str) -> bool:
+    import feature_agreement
+    from pathlib import Path
+
+    project = Path(cwd)
+    position = feature_agreement.git(project, "rev-parse", "--show-toplevel", check=False)
+    if position.returncode:
+        return False
+    root = Path(os.fsdecode(position.stdout.rstrip(b"\n")))
+    baseline = feature_agreement.merge_base(root, base, "HEAD") or base
+    try:
+        return feature_agreement.has_agreement_changes(root, baseline)
+    except (OSError, subprocess.CalledProcessError):
+        return True  # Report the failure through the agreement step.
+
+
 def gate_skipped_docs(cwd: str, docs_home: str) -> List[str]:
     """The outcome docs under ``docs_home`` at ``shipped`` with a §6 line no
     red run and no ``Kill:`` line covers, project-relative: the docs whose
@@ -422,15 +448,28 @@ def checks_step(args: argparse.Namespace, cwd: str, map_value: Optional[dict], m
         return step("checks", SKIPPED, "no map configured" if map_value is None else NO_MAP_ON_PURPOSE)
     if not map_usable:
         return step("checks", SKIPPED, next((w for w in warnings if w.startswith("map incomplete")), "map incomplete"))
-    checks = map_value.get("checks")
+    key = "checks"
+    if args.ci_checks and args.base and "ciChecks" in map_value:
+        from pathlib import Path
+        from feature_agreement import REVIEW_POLICY, committed_feature, git
+
+        position = git(Path(cwd), "rev-parse", "--show-toplevel", check=False)
+        if position.returncode == 0:
+            root = Path(os.fsdecode(position.stdout.rstrip(b"\n")))
+            if committed_feature(root, args.base, REVIEW_POLICY) is not None:
+                key = "ciChecks"
+    checks = map_value.get(key)
     if checks is None:
-        return step("checks", SKIPPED, "map.checks is not configured")
+        return step("checks", SKIPPED, f"map.{key} is not configured")
     if not isinstance(checks, list):
-        return step("checks", FAILED, "map.checks is not a list of commands")
-    commands = [(f"map.checks[{i}]", c) for i, c in enumerate(checks) if c not in (None, "")]
+        return step("checks", FAILED, f"map.{key} is not a list of commands")
+    commands = [(f"map.{key}[{i}]", c) for i, c in enumerate(checks) if c not in (None, "")]
     if not commands:
-        return step("checks", SKIPPED, "map.checks is empty")
-    results, code = adapter.run_sequence(commands, cwd, as_json=True)
+        return step("checks", SKIPPED, f"map.{key} is empty")
+    env = dict(os.environ)
+    if args.base:
+        env["PROMISE_BASE_REF"] = args.base
+    results, code = adapter.run_sequence(commands, cwd, as_json=True, env=env)
     run = {
         "argv": [r["argv"] for r in results],
         "exit": code,
@@ -440,7 +479,7 @@ def checks_step(args: argparse.Namespace, cwd: str, map_value: Optional[dict], m
     }
     if code == 0:
         count = "1 command" if len(results) == 1 else f"{len(results)} commands"
-        return step("checks", OK, f"{count} from map.checks", run)
+        return step("checks", OK, f"{count} from map.{key}", run)
     return step("checks", FAILED, f"{results[-1]['op']} exited {code}", run)
 
 
@@ -578,12 +617,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(
         prog="check.py",
         description="Run what the promise GitHub Action checks, locally: lint the outcome docs, "
-                    "check §0 against a base ref, check each shipped line no red run or kill covers, run the "
+                    "check §0 and feature agreements against a base ref, check each shipped line no red run or kill covers, run the "
                     "map's own checks, and join the map to a test run and the code's entry points.",
     )
     parser.add_argument("--cwd", default=None, help="project root (default: current directory)")
     parser.add_argument("--docs-home", default=None, help="the outcome-doc folder (default: the config's docsHome, else detection)")
-    parser.add_argument("--base", default=None, help="git ref to check §0 against (without it the §0 check is skipped)")
+    parser.add_argument("--base", default=None, help="git ref to check §0 and feature agreements against")
     parser.add_argument("--junit", action="append", default=[],
                         help="a JUnit XML file or folder for the map step, relative to the project root "
                              "(repeatable; default: map.junit)")
@@ -601,8 +640,11 @@ def main(argv: Optional[List[str]] = None) -> int:
                         help="skip the checks, surfaces and map steps (the gate step still runs)")
     parser.add_argument("--map-checks", action="store_true",
                         help="with --no-map, still run the checks step: the map's own checks need no test run")
+    parser.add_argument("--ci-checks", action="store_true",
+                        help="use map.ciChecks for unprivileged replay when the base opts into protected review")
     parser.add_argument("--json", action="store_true", help="print one JSON object instead")
     args = parser.parse_args(argv)
+    os.environ.pop("PROMISE_REVIEW_TOKEN", None)
 
     cwd = os.path.abspath(args.cwd) if args.cwd else os.path.abspath(os.getcwd())
     if not os.path.isdir(cwd):
@@ -641,6 +683,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         for make in (
             lambda: lint_step(args, cwd, docs_home),
             lambda: section0_step(args, cwd, docs_home),
+            *((lambda: feature_agreement_step(args, cwd),)
+              if args.base and has_feature_agreements(cwd, args.base) else ()),
             lambda: gate_step(args, cwd, docs_home, config_path, map_value, map_usable, warnings),
             lambda: checks_step(args, cwd, map_value, map_usable, warnings),
             run_surfaces,

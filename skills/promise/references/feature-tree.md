@@ -38,9 +38,9 @@ Feature: Assignment
 - A `Rule:` is one capability. Its row tag (`@CAP-i12a`) links it to the map row. Its
   scenarios are the row's scenarios, in order, word for word. A `Rule:` with no row tag is
   a capability not on the map yet.
-- A verdict tag (`@proven`, `@under-proven`, `@not-built`) is optional. When present it
-  must be the map's verdict, so a change of verdict changes the tag too. Leave it off
-  unless a reader needs it. The map holds the proof.
+- Legacy map readers allow an optional verdict tag (`@proven`, `@under-proven`,
+  `@not-built`). It must match the map's verdict. The opted-in pilot derives its
+  verdict from the rule status and watched evidence.
 - A scenario is always under a `Rule:`.
 - The feature README holds the sub-feature list between `<!-- promise:subfeatures -->`
   and `<!-- /promise:subfeatures -->`. `capability_find.py --render` writes it, and adds
@@ -89,6 +89,95 @@ are skipped. Keywords are English and capitalised; `# language:` is not read.
 `Background:` is refused, because its steps would not be on the row: write each
 scenario's steps in full. A `# not a user job: <reason>` line in a file takes that
 sub-feature off the "no row" list.
+
+## Agreeing a Rule
+
+Indent `# Status: draft` below the `Rule:` heading and before its first scenario.
+Use one stable `@CAP-…` tag. Commit amended or new wording as draft. Then make a marker-only agreement
+commit once the wording is ready for the reviewer. Keep both commits through review. An agreed rule
+protects its words, scenarios, tags, altitude, step data and shared feature wording.
+Draft siblings can change. The edit and staged hooks check wording locally.
+The base check uses the merge base, including for GitHub's test merge.
+
+A legacy file marker applies to the file until rules gain their own markers,
+then becomes the default for unmarked siblings. To migrate, give each managed
+rule the same status and remove the file marker in one commit.
+
+Opt in with `.promise-reviewers` on the protected base branch. Use one GitHub
+login per line, with optional `#` comments. Existing numeric IDs still work.
+Open the PR from the bot account so `osouthgate` can submit a distinct human
+**Approve** review with a line reading `Promise agreement`. A push needs
+fresh approval on the new head.
+
+### Installing the optional head status
+
+Install the [status workflow](../../../.github/workflows/feature-agreement.yml),
+[review signal](../../../.github/workflows/feature-agreement-review-signal.yml)
+and verifier on the protected default branch. Set the workflow's target branch.
+The verifier checks for the policy before fetching history or calling GitHub.
+Review submissions, edits and dismissals wake the agreement check. It reads live
+open PRs, including forks, and posts `promise/feature-agreement` to each head.
+
+For scenario evidence, require both the CI watch replay and
+`promise/feature-agreement`. Run `--replay-watches` in the unprivileged
+test job. In the adopted workflow, keep the Action's `map-checks` input set
+to `"true"`. Add `map.ciChecks` to the Promise config. Copy the commands from
+`map.checks` in order and change only the installed reader command from
+`--check` to `--replay-watches`. For the default map location, that command
+is `python3 docs/capabilities/capability_find.py --replay-watches`. The Action
+uses `map.ciChecks` when the base contains `.promise-reviewers` and passes the
+base SHA to the reader. Keep full checkout history so the reader can find the
+baseline. Local checks continue to use `map.checks`.
+
+The verifier displays wording before and after each confirmation, including
+ledger-only changes. Local `--check` requires review until the confirmation
+is in the trusted baseline.
+
+For an independent merge gate, require the status from a dedicated GitHub App
+and restrict its credential to trusted code. The sample uses the shared
+`GITHUB_TOKEN` identity. Keep native code-owner review and stale-approval
+dismissal for feature words, policy and workflows. This covers queued refreshes
+and changes to the wake-up workflow. A maintainer can rerun the status workflow
+if the signal is unavailable.
+
+On other hosts, run `check.py --base <ref>` to verify the words and draft
+sequence and use your protected review process to verify the person and final
+revision. An offline check cannot authenticate a human agreement.
+
+[GitHub review API](https://docs.github.com/en/rest/pulls/reviews) ·
+[GitHub base-side workflow security](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target) ·
+[GitHub protected branch reviews](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
+
+## Python scenario evidence
+
+For a fresh map, run `python3 "${CLAUDE_SKILL_DIR}/scripts/start_map.py" --scenario-evidence`
+from the project root. For an existing map, leave its files in place and use the
+pinned skill reader in the project's map commands. Substitute the project's
+installed skill path for `${CLAUDE_SKILL_DIR}` outside Claude Code.
+
+```sh
+python3 "${CLAUDE_SKILL_DIR}/templates/starter-map/capability_find.py" --map docs/capabilities/map.json --check
+```
+
+Set `tree` in the map and add `"scenarioEvidence": {"ledger": "evidence.json",
+"subfeatures": ["tasks.assignment"]}`. Paths start at `docRoot`. A sub-feature
+can mix Rules backed by the ledger with legacy Rules backed by `rows`.
+
+Tag each Rule with its capability ID and each scenario with a stable suffix such
+as `@CAP-1.a`. Give each scenario one Given, When, Then and `# Altitude: …`.
+The ledger has `"version": 1` and a `scenarios` object keyed by scenario ID.
+For each test, set `spec.code`, `spec.testFile`, the dotted unittest `spec.test`,
+and `spec.watches`. Each watch is an array of source text to replace once, its
+replacement, and the expected assertion message. Decorate the test with
+`@covers("CAP-1.a")`. Set `spec.files` for any extra project-relative dependencies.
+
+Open `--row <id>` or `--page <sub-feature>` to see the cited test. Use
+`--renew <scenario-id>` to record proof and `--check` to replay it against
+the merge base with `origin/main` or the reviewed ref passed to `--base`.
+Recheck proof before agreeing the Rule. For a wording-only proposal, use
+`--confirm-wording <scenario-id> --owner <name> --date YYYY-MM-DD` and follow
+[Agreeing a Rule](#agreeing-a-rule). To retire a scenario, remove it from the
+feature and keep its ledger ID with `"retired": "YYYY-MM-DD"`.
 
 ## The reading surface
 

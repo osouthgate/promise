@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "tree": "features",
+  "rows": [],
+  "scenarioEvidence": {
+    "ledger": "evidence.json",
+    "subfeatures": ["tasks.assignment", "tasks.task-page"]
+  }
+}
