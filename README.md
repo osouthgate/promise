@@ -500,15 +500,11 @@ on:
   pull_request:
 permissions:
   contents: read
-  pull-requests: read
 jobs:
   promise:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          persist-credentials: false
       - uses: osouthgate/promise@v1
 ```
 

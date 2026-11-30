@@ -181,9 +181,12 @@ def rule_findings(old_rules, new_rules):
 
 
 def compare(before: str | None, after: str | None):
-    old, new = parsed(before), parsed(after)
+    return compare_parsed(parsed(before), parsed(after), after is None)
+
+
+def compare_parsed(old, new, removed):
     if not (old.per_rule() or new.per_rule()):
-        return compare_file(old, new, after is None)
+        return compare_file(old, new, removed)
     try:
         return rule_findings(agreements(old, True), agreements(new, True))
     except ValueError as exc:
@@ -237,22 +240,18 @@ def reviewed_versions(root: Path, path: str, history: list[str], per_rule: bool)
     accepted = {}
     invalid = set()
     for commit in history[1:]:
-        text = committed_feature(root, commit, path)
-        current = agreements(parsed(text), per_rule)
-        for identity, prior in previous.items():
-            candidate = current.get(identity)
-            if prior.status == "agreed" and (not candidate or
+        current = agreements(parsed(committed_feature(root, commit, path)), per_rule)
+        for identity in previous.keys() | current.keys():
+            prior, candidate = previous.get(identity), current.get(identity)
+            if prior and prior.status == "agreed" and (not candidate or
                     (candidate.status == "agreed" and candidate.words != prior.words)):
                 invalid.add(identity)
-        for identity, candidate in current.items():
-            prior = previous.get(identity)
-            if (prior and prior.status == "draft" and candidate.status == "agreed"
-                    and prior.words == candidate.words):
-                accepted[identity] = candidate.words
-            elif candidate.status != "agreed" or accepted.get(identity) != candidate.words:
+            if not candidate or candidate.status != "agreed":
                 accepted.pop(identity, None)
-        for identity in previous.keys() - current.keys():
-            accepted.pop(identity, None)
+            elif prior and prior.status == "draft" and prior.words == candidate.words:
+                accepted[identity] = candidate.words
+            elif accepted.get(identity) != candidate.words:
+                accepted.pop(identity, None)
         previous = current
     return {identity: words for identity, words in accepted.items() if identity not in invalid}
 
@@ -271,15 +270,24 @@ def wording_changes(before: Agreement | None, after: Agreement):
     )) or "(wording unchanged)"
 
 
+def changed_paths(root, *args):
+    # Disable rename detection so a disappeared source keeps its original identity.
+    changed = git(root, "diff", "--name-only", "--no-renames", "-z", *args, "--", "*.feature")
+    return filter(None, map(os.fsdecode, changed.stdout.split(b"\0")))
+
+
+def worktree_feature(root, path):
+    file = root / path
+    if not file.is_symlink() and file.is_file():
+        return file.read_text(encoding="utf-8", errors="replace")
+    return None
+
+
 def has_agreement_changes(root: Path, base: str, *, committed=False):
     """Find changed Gherkin agreements, excluding ordinary feature files."""
     args = [base, "HEAD"] if committed else [base]
-    changed = git(root, "diff", "--name-only", "--no-renames", "-z", *args, "--", "*.feature")
-    for path in filter(None, map(os.fsdecode, changed.stdout.split(b"\0"))):
-        file = root / path
-        current = (committed_feature(root, "HEAD", path) if committed else
-                   file.read_text(encoding="utf-8", errors="replace")
-                   if not file.is_symlink() and file.is_file() else None)
+    for path in changed_paths(root, *args):
+        current = committed_feature(root, "HEAD", path) if committed else worktree_feature(root, path)
         for text in (committed_feature(root, base, path), current):
             feature = parsed(text)
             if feature.markers or feature.per_rule():
@@ -310,18 +318,11 @@ def git_results(cwd: Path, base: str | None = None, *, head: str | None = None,
                 parents = git(root, "show", "-s", "--format=%P", "HEAD").stdout.decode().split()
                 if len(parents) == 2 and parents[0] == fork:
                     tip = parents[1]  # Local test merge, base side is already in HEAD.
-    # Disable rename detection so a disappeared source keeps its original identity.
-    args = ["--cached"] if staged else [baseline]
-    if head:
-        args.append(head)
-    changed = git(root, "diff", "--name-only", "--no-renames", "-z", *args, "--", "*.feature")
+    args = ["--cached"] if staged else [baseline, head] if head else [baseline]
     results = []
     history = None
     approval = None
-    for raw_path in changed.stdout.split(b"\0"):
-        if not raw_path:
-            continue
-        path = os.fsdecode(raw_path)
+    for path in changed_paths(root, *args):
         before = committed_feature(root, baseline, path)
         if staged:
             entry = git(root, "ls-files", "--stage", "--", f":(literal){path}").stdout
@@ -329,11 +330,9 @@ def git_results(cwd: Path, base: str | None = None, *, head: str | None = None,
         elif head:
             after = committed_feature(root, head, path)
         else:
-            target = root / path
-            after = (target.read_text(encoding="utf-8", errors="replace")
-                     if not target.is_symlink() and target.is_file() else None)
-        findings = compare(before, after)
+            after = worktree_feature(root, path)
         old, new = parsed(before), parsed(after)
+        findings = compare_parsed(old, new, after is None)
         per_rule = old.per_rule() or new.per_rule()
         if not staged and (old.markers or new.markers or per_rule):
             if history is None:

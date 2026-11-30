@@ -88,6 +88,23 @@ class FeatureAgreement(unittest.TestCase):
     def check(self, base):
         return self.run_command(sys.executable, SCRIPTS / "check.py", "--base", base, "--no-map")
 
+    def stage_policy(self, reviewer):
+        (self.project / ".promise-reviewers").write_text(reviewer + "\n", encoding="utf-8")
+        self.git("add", ".promise-reviewers")
+
+    def added_rule(self):
+        self.commit_feature(RULE_FEATURE + DRAFT_RULE, "propose a new rule")
+        self.commit_feature(RULE_FEATURE + DRAFT_RULE.replace("draft", "agreed"), "accept its words")
+
+    def review_fixture(self, login="osouthgate"):
+        repo = "example/repo"
+        head, base = self.git("rev-parse", "HEAD", "main").stdout.split()
+        pr = {"state": "open", "base": {"sha": base, "repo": {"full_name": repo}},
+              "head": {"sha": head}, "user": {"id": 9, "login": "worker-bot"}, "number": 1}
+        approval = {"state": "APPROVED", "commit_id": head, "body": "Promise agreement",
+                    "user": {"type": "User", "id": 314, "login": login}}
+        return (repo, pr), approval
+
     def action(self, project, **options):
         action = (ROOT / "action.yml").read_text(encoding="utf-8")
         body = action.split("    - name: promise checks\n", 1)[1].split("      run: |\n", 1)[1]
@@ -199,8 +216,7 @@ class FeatureAgreement(unittest.TestCase):
         self.assertEqual(shallow.stdout.strip(), "true")
 
     def test_ci_allows_reopening_and_marker_only_reagreement_in_one_pr(self):
-        (self.project / ".promise-reviewers").write_text("osouthgate\n", encoding="utf-8")
-        self.git("add", ".promise-reviewers")
+        self.stage_policy("osouthgate")
         self.git("commit", "-m", "Enable the protected agreement check")
         self.git("checkout", "-b", "work")
         amended = FEATURE.replace("Only an owner", "Only the ticket owner")
@@ -298,22 +314,14 @@ class FeatureAgreement(unittest.TestCase):
         self.assertIn("FEATURE_REAGREED", checked.stdout)
 
     def test_exact_head_review_from_base_policy_required_for_new_rule(self):
-        policy = self.project / ".promise-reviewers"
-        policy.write_text("osouthgate # Product owner\n", encoding="utf-8")
-        self.git("add", ".promise-reviewers")
+        self.stage_policy("osouthgate # Product owner")
         self.git("commit", "-m", "authorise the product owner on base")
         self.git("checkout", "-b", "work")
-        self.commit_feature(RULE_FEATURE + DRAFT_RULE, "propose a new rule")
-        self.commit_feature(RULE_FEATURE + DRAFT_RULE.replace("draft", "agreed"), "accept its words")
-        head = self.git("rev-parse", "HEAD").stdout.strip()
-        base = self.git("rev-parse", "main").stdout.strip()
-        pr = {"base": {"sha": base}, "head": {"sha": head},
-              "user": {"id": 9, "login": "worker-bot"}, "number": 1}
-        review = {"state": "APPROVED", "commit_id": head, "body": "Promise agreement",
-                  "user": {"type": "User", "id": 314, "login": "OSouthgate"}}
+        self.added_rule()
+        (repo, pr), review = self.review_fixture(login="OSouthgate")
         for reviews, allowed in (
             ([], False),
-            ([dict(review, commit_id=base)], False),
+            ([dict(review, commit_id=pr["base"]["sha"])], False),
             ([dict(review, user={"type": "User", "id": 9})], False),
             ([dict(review, user={"type": "User", "id": 271})], False),
             ([dict(review, user={"type": "Bot", "id": 314, "login": "osouthgate"})], False),
@@ -323,7 +331,7 @@ class FeatureAgreement(unittest.TestCase):
         ):
             with self.subTest(reviews=reviews):
                 with patch.object(github_agreement_status, "github_get", side_effect=[pr, reviews]) as api:
-                    results = github_agreement_status.inspect_pr(self.project, ("example/repo", pr))
+                    results = github_agreement_status.inspect_pr(self.project, (repo, pr))
                 self.assertEqual(api.call_count, 2)
                 self.assertEqual(not any(result["stats"]["errors"] for result in results), allowed)
                 messages = "\n".join(finding["message"] for result in results for finding in result["findings"])
@@ -332,9 +340,9 @@ class FeatureAgreement(unittest.TestCase):
 
         self_authored = dict(pr, user=review["user"])
         with patch.object(github_agreement_status, "github_get") as api:
-            self.assertFalse(github_agreement_status.approved_review(self.project, ("example/repo", self_authored)))
+            self.assertFalse(github_agreement_status.approved_review(self.project, (repo, self_authored)))
             self.assertIn("Open the PR from the bot account",
-                          github_agreement_status.review_instructions(self.project, ("example/repo", self_authored)))
+                          github_agreement_status.review_instructions(self.project, (repo, self_authored)))
         api.assert_not_called()
 
     def test_unmanaged_feature_stays_shallow_in_basic_action(self):
@@ -353,35 +361,24 @@ class FeatureAgreement(unittest.TestCase):
 
     def test_pr_policy_edit_does_not_authorise_same_pr(self):
         self.git("checkout", "-b", "work")
-        (self.project / ".promise-reviewers").write_text("314\n", encoding="utf-8")
-        self.git("add", ".promise-reviewers")
-        self.commit_feature(RULE_FEATURE + DRAFT_RULE, "propose policy and draft rule")
-        self.commit_feature(RULE_FEATURE + DRAFT_RULE.replace("draft", "agreed"), "agree")
-        head = self.git("rev-parse", "HEAD").stdout.strip()
-        base = self.git("rev-parse", "main").stdout.strip()
-        pr = {"base": {"sha": base}, "head": {"sha": head}, "user": {"id": 9}, "number": 1}
+        self.stage_policy("314")
+        self.added_rule()
+        event, _ = self.review_fixture()
         with patch.object(github_agreement_status, "github_get") as api:
-            results = github_agreement_status.inspect_pr(self.project, ("example/repo", pr))
+            results = github_agreement_status.inspect_pr(self.project, event)
         api.assert_not_called()
         self.assertEqual(results[0]["findings"][0]["rule"], "FEATURE_REVIEW_REQUIRED")
 
     def test_trusted_status_refreshes_after_approval_and_dismissal_on_same_head(self):
-        (self.project / ".promise-reviewers").write_text("314\n", encoding="utf-8")
-        self.git("add", ".promise-reviewers")
+        self.stage_policy("314")
         self.git("commit", "-m", "authorise reviewer on base")
         self.git("checkout", "-b", "work")
-        self.commit_feature(RULE_FEATURE + DRAFT_RULE, "propose")
-        self.commit_feature(RULE_FEATURE + DRAFT_RULE.replace("draft", "agreed"), "advance agreement")
-        head = self.git("rev-parse", "HEAD").stdout.strip()
-        base = self.git("rev-parse", "main").stdout.strip()
+        self.added_rule()
+        (repo, pr), approval = self.review_fixture()
+        head, base = pr["head"]["sha"], pr["base"]["sha"]
         self.git("update-ref", "refs/pull/1/head", head)
         self.git("remote", "add", "origin", str(self.project))
         self.git("checkout", "main")
-        repo = "example/repo"
-        pr = {"state": "open", "base": {"sha": base, "repo": {"full_name": repo}},
-              "head": {"sha": head}, "user": {"id": 9}, "number": 1}
-        approval = {"state": "APPROVED", "commit_id": head, "body": "Promise agreement",
-                    "user": {"type": "User", "id": 314}}
 
         def verify(reviews):
             def get(path):
@@ -420,8 +417,8 @@ class FeatureAgreement(unittest.TestCase):
         installed["docRoot"] = "../.."
         (pilot / "map.json").unlink()
         manifest.write_text(json.dumps(installed), encoding="utf-8")
-        (self.project / ".promise-reviewers").write_text("osouthgate\n", encoding="utf-8")
-        self.git("add", ".promise-reviewers", str(location))
+        self.stage_policy("osouthgate")
+        self.git("add", str(location))
         self.git("commit", "-m", "Protect the evidence baseline")
         base = self.git("rev-parse", "HEAD").stdout.strip()
         self.git("checkout", "-b", "work")
@@ -464,21 +461,7 @@ class FeatureAgreement(unittest.TestCase):
         unopted = self.action(self.project, BASE_REF=no_policy, RUN_MAP_CHECKS="true")
         self.assertEqual(unopted.returncode, 1, unopted.stdout + unopted.stderr)
         self.assertIn("map.checks[1] exited 1", unopted.stdout)
-        repo = "example/repo"
-
-        def fixture():
-            head = self.git("rev-parse", "HEAD").stdout.strip()
-            pr = {"state": "open", "base": {"sha": base, "repo": {"full_name": repo}},
-                  "head": {"sha": head}, "user": {"id": 9, "login": "worker-bot"}, "number": 1}
-            approval = {"state": "APPROVED", "commit_id": head, "body": "Promise agreement",
-                        "user": {"type": "User", "id": 314, "login": "osouthgate"}}
-            event_path = self.project / "review-event.json"
-            event_path.write_text(json.dumps({"pull_request": pr, "review": approval}), encoding="utf-8")
-            with patch.dict(os.environ, GITHUB_EVENT_NAME="pull_request_review",
-                            GITHUB_REPOSITORY=repo, GITHUB_EVENT_PATH=str(event_path)):
-                return github_agreement_status.github_pr(), approval
-
-        event, approval = fixture()
+        event, approval = self.review_fixture()
         for reviews, verified in (
             ([], False),
             ([dict(approval, commit_id=base)], False),
@@ -513,7 +496,7 @@ class FeatureAgreement(unittest.TestCase):
                 self.assertIn(f"+Then {new_words}", result.stdout)
         self.git("add", str(ledger.relative_to(self.project)))
         self.git("commit", "-m", "Try a hand-written confirmation without a date")
-        malformed_event, _ = fixture()
+        malformed_event, _ = self.review_fixture()
         findings = github_agreement_status.evidence_results(self.project, malformed_event, self.fail)
         report = feature_agreement.format_results(findings)
         self.assertIn("INVALID_EVIDENCE_CONFIRMATION", report)
@@ -525,7 +508,7 @@ class FeatureAgreement(unittest.TestCase):
         self.git("restore", "--source", base, "--", str(feature.relative_to(self.project)))
         self.git("add", str(feature.relative_to(self.project)))
         self.git("commit", "-m", "Leave only the ledger change against base")
-        event, _ = fixture()
+        event, _ = self.review_fixture()
         findings = github_agreement_status.evidence_results(self.project, event, self.fail)
         report = feature_agreement.format_results(findings)
         self.assertIn("INVALID_EVIDENCE_CONFIRMATION", report)

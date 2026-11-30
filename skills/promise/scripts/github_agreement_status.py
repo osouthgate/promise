@@ -6,13 +6,13 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import posixpath
 import re
 import subprocess
 import sys
 from collections import defaultdict
 from functools import cache
-from pathlib import Path, PurePosixPath
+from itertools import count
+from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
@@ -21,15 +21,6 @@ import feature_agreement as guard
 import lint_outcome
 
 CONTEXT = "promise/feature-agreement"
-
-
-def github_pr():
-    """Read the Actions event supplied by GitHub."""
-    if os.environ.get("GITHUB_EVENT_NAME") not in {"pull_request", "pull_request_review", "pull_request_target"}:
-        raise ValueError("the GitHub agreement check requires a pull request event")
-    with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as event:
-        pr = json.load(event)["pull_request"]
-    return validate_pr(os.environ["GITHUB_REPOSITORY"], pr)
 
 
 def validate_pr(repo, pr):
@@ -58,13 +49,11 @@ def github_get(path: str):
 
 def github_pages(path: str):
     separator = "&" if "?" in path else "?"
-    page = 1
-    while True:
+    for page in count(1):
         entries = github_get(f"{path}{separator}per_page=100&page={page}")
         yield from entries
         if len(entries) < 100:
             break
-        page += 1
 
 
 def reviewers(root: Path, base: str):
@@ -80,7 +69,8 @@ def identity(user):
 def approved_review(root: Path, event):
     repo, pr = event
     base, head = pr["base"]["sha"], pr["head"]["sha"]
-    allowed = reviewers(root, base) - identity(pr["user"])
+    author = identity(pr["user"])
+    allowed = reviewers(root, base) - author
     if not allowed:
         return False
     path = f"/repos/{repo}/pulls/{pr['number']}"
@@ -91,9 +81,8 @@ def approved_review(root: Path, event):
     latest = {}
     for review in github_pages(f"{path}/reviews"):
         user = review.get("user") or {}
-        if (user.get("type") == "User" and identity(user) & allowed
-                and user["id"] != pr["user"]["id"]
-                and not (identity(user) & identity(pr["user"]))
+        account = identity(user)
+        if (user.get("type") == "User" and account & allowed and not account & author
                 and review.get("state") in {"APPROVED", "CHANGES_REQUESTED", "DISMISSED"}):
             latest[user["id"]] = review
     return any(review["state"] == "APPROVED" and review["commit_id"] == head
@@ -112,13 +101,12 @@ def review_instructions(root, event):
             f"an Approve review on {head} with a line reading Promise agreement.")
 
 
-def committed_evidence_scopes(root, ref):
-    """Discover manifest paths from commits without importing project code."""
-    paths = {os.fsdecode(path) for path in
-             guard.git(root, "ls-tree", "-rz", "--name-only", ref).stdout.split(b"\0") if path}
-    for path in sorted(paths):
-        manifest = PurePosixPath(path)
-        if manifest.name != "map.json":
+def evidence_manifests(root, ref):
+    """Read manifest data from commits without importing project code."""
+    listing = guard.git(root, "ls-tree", "-rz", "--name-only", ref).stdout
+    paths = sorted(os.fsdecode(path) for path in listing.split(b"\0") if path)
+    for path in paths:
+        if Path(path).name != "map.json":
             continue
         text = guard.committed_feature(root, ref, path)
         if text is None:
@@ -127,38 +115,8 @@ def committed_evidence_scopes(root, ref):
             value = json.loads(text)
         except ValueError:
             continue
-        if not isinstance(value, dict) or "scenarioEvidence" not in value:
-            continue
-        config = value["scenarioEvidence"]
-
-        def within_repo(*parts):
-            location = posixpath.normpath(posixpath.join(str(manifest.parent), *parts))
-            if location == ".." or location.startswith(("../", "/")):
-                raise ValueError(f"{path}: evidence paths must stay inside the repository")
-            return location
-
-        tree = PurePosixPath(within_repo(value.get("docRoot", "."), value["tree"]))
-        ledger = within_repo(value.get("docRoot", "."), config["ledger"])
-        wanted = set(config["subfeatures"])
-        selected = {}
-        for feature in sorted(paths):
-            file = PurePosixPath(feature)
-            if not file.is_relative_to(tree) or file.suffix != ".feature":
-                continue
-            parts = file.relative_to(tree).parts
-            if len(parts) != 2:
-                continue
-            key = ".".join(re.sub(r"^\d+-", "", part) for part in (parts[0], file.stem))
-            if key not in wanted:
-                continue
-            if key in selected:
-                raise ValueError(f"{path}: duplicate evidence sub-feature {key}")
-            selected[key] = feature
-        if wanted != selected.keys() or not wanted:
-            raise ValueError(f"{path}: evidence scope needs its committed sub-feature files")
-        legacy_ids = [row["id"] for row in value.get("rows", [])
-                      if isinstance(row, dict) and isinstance(row.get("id"), str)]
-        yield path, (ledger, list(selected.values()), legacy_ids)
+        if isinstance(value, dict) and "scenarioEvidence" in value:
+            yield path, (value, paths)
 
 
 def evidence_results(root, event, approved):
@@ -168,24 +126,24 @@ def evidence_results(root, event, approved):
     fork = guard.merge_base(root, base, head)
     if not fork:
         raise ValueError("scenario evidence needs an unambiguous merge base")
-    previous = dict(committed_evidence_scopes(root, fork))
-    current = dict(committed_evidence_scopes(root, head))
+    previous = dict(evidence_manifests(root, fork))
+    current = dict(evidence_manifests(root, head))
     if not (previous or current):
         return []
     # This code comes from the protected verifier checkout, not the PR.
     scripts = Path(__file__).resolve().parents[1] / "templates" / "starter-map"
     sys.path.insert(0, str(scripts))
     try:
-        from capability_baseline import committed_evidence, confirmation_changes, validate_proposal
+        from capability_baseline import committed_evidence, committed_scope, confirmation_changes, validate_proposal
     finally:
         sys.path.remove(str(scripts))
     results = []
     for manifest in sorted(previous.keys() | current.keys()):
         if manifest not in current:
             raise ValueError(f"{manifest}: existing scenario evidence scope cannot be removed")
-        ledger, features, legacy_ids = current[manifest]
+        ledger, features, legacy_ids = committed_scope(manifest, *current[manifest])
         if manifest in previous:
-            prior_ledger, prior_features, prior_ids = previous[manifest]
+            prior_ledger, prior_features, prior_ids = committed_scope(manifest, *previous[manifest])
             old_words, old_records = committed_evidence(root, fork, prior_features, prior_ledger,
                                                        legacy_ids=prior_ids)
         else:
@@ -211,7 +169,7 @@ def evidence_results(root, event, approved):
                 f"{'Approved on this PR head.' if accepted else review_instructions(root, event)}\n{difference}",
                 "warn" if accepted else "error",
             ))
-        results.append(diff_outcome.result(ledger, findings))
+        results.append(diff_outcome.result(str(ledger), findings))
     return results
 
 
@@ -262,11 +220,9 @@ def refresh(root: Path, repo: str, branch: str):
             except (subprocess.CalledProcessError, OSError, KeyError, TypeError, ValueError) as exc:
                 verified = False
                 print(f"PR #{number} at {head}: agreement verification failed ({type(exc).__name__}).", file=sys.stderr)
-        if verified:
-            publish(repo, head, "success", "Feature agreement verified")
-        else:
-            failed = True
-            publish(repo, head, "failure", "Feature agreement or current review needs attention")
+        failed |= not verified
+        publish(repo, head, "success" if verified else "failure",
+                "Feature agreement verified" if verified else "Feature agreement or current review needs attention")
     return int(failed)
 
 

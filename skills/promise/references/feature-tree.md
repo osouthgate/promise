@@ -92,50 +92,31 @@ sub-feature off the "no row" list.
 
 ## Agreeing a Rule
 
-Put `# Status: draft` on an indented line immediately below a tagged `Rule:`
-heading, before its first scenario. The rule needs one stable `@CAP-…` tag.
-After agreement, its marker reads `# Status: agreed`. The guard follows the rule
-tag and protects its wording, scenarios, scenario tags, altitude and step data.
-It also protects shared feature wording on which agreed rules depend. Adding
-a draft rule leaves the neighbouring agreements in place.
+Indent `# Status: draft` below the `Rule:` heading and before its first scenario.
+Use one stable `@CAP-…` tag. Commit the draft wording, then commit a marker-only
+change to `# Status: agreed`. Keep both commits through review. An agreed rule
+protects its words, scenarios, tags, altitude, step data and shared feature wording.
+Draft siblings can change. The edit and staged hooks check wording locally.
+The base check uses the merge base, including for GitHub's test merge.
 
-A feature without status markers keeps its existing behaviour. A legacy
-standalone status marker before `Feature:` applies to the file when it has
-no rule markers. When any rule has a marker, the file marker supplies the default
-for siblings that have no marker. To migrate without changing the agreement,
-give each managed rule its own marker with the same status and remove the file
-marker in the same commit.
+A legacy file marker applies to the file until rules gain their own markers,
+then becomes the default for unmarked siblings. To migrate, give each managed
+rule the same status and remove the file marker in one commit.
 
-Commit amended or new wording as draft. Then make a marker-only agreement
-commit once the wording is ready for the reviewer. Keep both commits until CI
-has checked them. The edit and staged hooks compare wording locally. For a
-divergent branch, the local base check compares against the merge base. On
-GitHub, the Action also checks the result of GitHub's test merge when that is
-the checkout.
-
-On GitHub, a person authorised by the base branch submits an **Approve** review
-on the final PR head. Include a line reading `Promise agreement` in the review
-body. The verifier reads GitHub's review API and checks the reviewer, review
-state and exact commit. A push requires a fresh approval at the new head.
-The repository owner opts in by committing `.promise-reviewers` on the
-protected base branch, with one GitHub login per line. A trailing `#` comment
-is allowed. Existing numeric user IDs still work. This repository lists
-`osouthgate`. Open the PR from the bot account so Oliver can approve it
-from his own account. GitHub requires the approving reviewer to be distinct
-from the PR author.
+Opt in with `.promise-reviewers` on the protected base branch. Use one GitHub
+login per line, with optional `#` comments. Existing numeric IDs still work.
+Open the PR from the bot account so `osouthgate` can submit a distinct human
+**Approve** review with a line reading `Promise agreement`. A push needs
+fresh approval on the new head.
 
 ### Installing the optional head status
 
-The normal Promise CI template runs the project's checks without a review
-token. For repositories opting in, install the
-[base-side status workflow](../../../.github/workflows/feature-agreement.yml),
-its [review signal](../../../.github/workflows/feature-agreement-review-signal.yml)
-and the verifier on the protected default branch. Set the target branch in
-the workflow. The verifier looks for the policy before fetching history or
-calling GitHub. It checks open PRs and posts `promise/feature-agreement`
-directly to each live head SHA. A review submission, edit or dismissal runs
-the signal and agreement verifier only. Live API data lets the verifier
-refresh a fork PR when GitHub supplies no PR metadata in the signal.
+Install the [status workflow](../../../.github/workflows/feature-agreement.yml),
+[review signal](../../../.github/workflows/feature-agreement-review-signal.yml)
+and verifier on the protected default branch. Set the workflow's target branch.
+The verifier checks for the policy before fetching history or calling GitHub.
+Review submissions, edits and dismissals wake the agreement check. It reads live
+open PRs, including forks, and posts `promise/feature-agreement` to each head.
 
 For scenario evidence, require both the CI watch replay and
 `promise/feature-agreement`. Run `--replay-watches` in the unprivileged
@@ -148,26 +129,16 @@ uses `map.ciChecks` when the base contains `.promise-reviewers` and passes the
 base SHA to the reader. Keep full checkout history so the reader can find the
 baseline. Local checks continue to use `map.checks`.
 
-The protected verifier reads committed feature words and the
-evidence ledger declared in `map.json`, including changes confined to the
-ledger. It displays the words before and after the change and checks approval
-for that head.
-Locally, `--check` reports a proposed wording confirmation as requiring
-review until it is part of the trusted baseline.
+The verifier displays wording before and after each confirmation, including
+ledger-only changes. Local `--check` requires review until the confirmation
+is in the trusted baseline.
 
-To use the status as an independent merge gate, require
-`promise/feature-agreement` from a dedicated GitHub App with write access to
-commit statuses. Run the verifier through that externally managed publisher
-and restrict its credential to trusted code. The sample uses `GITHUB_TOKEN`
-to try the workflow. This token shares the GitHub Actions identity with
-other workflows in the repository.
-
-Keep native review protection for feature words, reviewer policy and workflow
-files. Require approval from the authorised code owner and dismiss stale
-approvals. Review-triggered status refresh runs asynchronously and a PR can
-alter the wake-up workflow. Native review protection handles a dismissal
-while the status refresh is queued. A maintainer can rerun the latest
-base-side status workflow if the signal was unavailable.
+For an independent merge gate, require the status from a dedicated GitHub App
+and restrict its credential to trusted code. The sample uses the shared
+`GITHUB_TOKEN` identity. Keep native code-owner review and stale-approval
+dismissal for feature words, policy and workflows. This covers queued refreshes
+and changes to the wake-up workflow. A maintainer can rerun the status workflow
+if the signal is unavailable.
 
 On other hosts, run `check.py --base <ref>` to verify the words and draft
 sequence and use your protected review process to verify the person and final
