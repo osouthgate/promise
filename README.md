@@ -528,8 +528,10 @@ docs/designs/channel-muting.md:18: S0_CHANGED §0 changed while Status: is agree
 The check cannot tell who made a change: a person's edit to an agreed §0 fails the
 same way, and the fix is the same — set `Status: draft` and agree it again.
 
-Opted-in feature rules additionally check approval by an authorised reviewer on
-the exact PR head. [Feature Rule agreement](skills/promise/references/feature-tree.md#agreeing-a-rule)
+Projects with `.promise-reviewers` and managed Rules need full history to verify
+the draft and agreement commits. Set `fetch-depth: 0` and keep
+`persist-credentials: false`. The protected workflow verifies approval on the
+exact PR head. [Feature Rule agreement](skills/promise/references/feature-tree.md#agreeing-a-rule)
 
 With no `docs-home` input, the Action reads `docsHome` from the project's config,
 as a local `check.py` with no flag does, so the two lint the same folder. Set
