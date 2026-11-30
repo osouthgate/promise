@@ -23,7 +23,8 @@ inputs:
     required: false
     default: "false"
   tiny-check:
-    description: Set to "true" to also check a pull request whose body says "Size: tiny" against its diff (changed_rows.py --body; references/sizing.md) — it fails when the change touches a row's scenarios, a doc's §0 or §6, a migration or schema file, or a path the config's protectedPaths lists, as read at the merge base. Needs the merge base, so check out full history (fetch-depth 0). Off by default; the workflow adopt writes turns it on.
+    description: >-
+      Set to "true" to also check a pull request whose body says "Size: tiny" against its diff (changed_rows.py --body; references/sizing.md) — it fails when the change touches a row's scenarios, a doc's §0 or §6, a migration or schema file, or a path the config's protectedPaths lists, as read at the merge base. Needs the merge base, so check out full history (fetch-depth 0). Off by default; the workflow adopt writes turns it on.
     required: false
     default: "false"
 

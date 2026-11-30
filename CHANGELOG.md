@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 1.46.1
+
+- The Action loads again. A colon in the `tiny-check` description made `action.yml`
+  invalid YAML, so GitHub could not load the Action (since 1.45.0). A new CI job runs the
+  Action on a clean map, which must pass, and on a row that names a missing service
+  policy, which must fail.
+
 ## 1.46.0
 
 - This release ships the reviewed `main` through the plugin and the `@v1` Action alike.
