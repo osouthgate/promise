@@ -35,6 +35,7 @@ class NodeCiContractTest(unittest.TestCase):
             with self.subTest(job=job):
                 match = re.search(rf'(?ms)^  {job}:\n(.*?)(?=^  [\w-]+:\n|\Z)', workflow)
                 self.assertIsNotNone(match)
+                self.assertIn('runs-on: ubuntu-latest', match[1])
                 self.assertIn('working-directory: tests/fixtures/node-ci', match[1])
                 self.assertIn(f'run: corepack pnpm --filter {selector} --fail-if-no-match install --frozen-lockfile',
                               match[1])
