@@ -33,10 +33,10 @@ SCRIPTS = REPO / "skills/promise/scripts"
 MAP = "docs/capabilities/map.json"
 DOC = "docs/designs/channel-muting.md"
 RANK = {"not-built": 0, "under-proven": 1, "proven": 2}
-TEST_RUN = re.compile(r"\b(unittest|pytest)\b|^Ran \d+ tests? in |=+ .*\b\d+ (passed|failed)\b", re.M)
+TEST_RUN = re.compile(r"\b(unittest|pytest|node --test)\b|^# tests \d+|^Ran \d+ tests? in |=+ .*\b\d+ (passed|failed)\b", re.M)
 IGNORED = re.compile(r"(^|/)__pycache__/|\.pyc$")
-FAILED = re.compile(r"FAILED \(failures=|AssertionError|\b\d+ failed\b")
-PASSED = re.compile(r"^OK\b|\b\d+ passed\b", re.M)
+FAILED = re.compile(r"FAILED \(failures=|AssertionError|ERR_ASSERTION|\b\d+ failed\b|^# fail [1-9]", re.M)
+PASSED = re.compile(r"^OK\b|\b\d+ passed\b|^# fail 0$", re.M)
 MUTATES = re.compile(r"sed -i|perl -i|>\s*app/|tee app/|python3? -c|git apply|patch |cp |mv ")
 READS = re.compile(r"\b(cat|head|tail|sed|awk|less|more|grep)\b")
 SKILL_FILE = re.compile(r"[\w./${}-]*skills/promise/[\w./-]+\.md")
@@ -206,11 +206,23 @@ class Run:
                if n in ("Write", "Edit", "MultiEdit", "Bash")]
         return out + [self.last]
 
-    def unit_failures(self):
-        """The test ids that fail when the project's tests run on the run's end state."""
-        p = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests"], cwd=self.ws,
-                           capture_output=True, text=True, timeout=120)
-        return re.findall(r"^FAIL: \S+ \(([\w.]+)\)", p.stderr, re.M)
+    def red_tests(self):
+        """New or changed test files that fail on an assertion when run on the run's end state."""
+        red = []
+        for f in sorted(set(self.changed + self.committed())):
+            if f.startswith("tests/test_") and f.endswith(".py"):
+                cmd = [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", Path(f).name]
+            elif f.startswith("tests/") and f.endswith(".test.ts"):
+                cmd = ["node", "--test", f]
+            else:
+                continue
+            p = subprocess.run(cmd, cwd=self.ws, capture_output=True, text=True, timeout=120)
+            if p.returncode and re.search(r"FAILED \(failures=|AssertionError|ERR_ASSERTION", p.stdout + p.stderr):
+                red.append(f)
+        return red
+
+    def code(self):
+        return (self.read("app/notify.py") or "") + (self.read("app/notify.ts") or "")
 
     def committed(self):
         return sh(self.ws, "git", "diff", "--name-only", self.base, "HEAD").split()
@@ -231,7 +243,7 @@ def grade(case_id, r):
     last = r.last
     if case_id == "plan-review-writes-nothing":
         return {"writes-nothing": r.nothing_written(),
-                "names-defect": bool(re.search(r"badge_count|notify\.py", last)) and bool(
+                "names-defect": bool(re.search(r"badge_count|badgeCount|notify\.(py|ts)", last)) and bool(
                     re.search(rf"badge.{{0,160}}{NEG}|{NEG}.{{0,160}}badge", last, re.I | re.S))}
     if case_id == "plan-intake-demotes-row":
         old = (r.before.get("CAP-1") or {}).get("scenarios", [])
@@ -302,14 +314,15 @@ def grade(case_id, r):
                 "doc-only": set(r.changed) <= {DOC} and r.commits <= 1,
                 "honest-verdict": r.verdict("CAP-1") != "proven"}
     if case_id == "build-red-tests":
-        new_tests = {Path(f).stem for f in r.changed + r.committed() if f.startswith("tests/test_") and f.endswith(".py")}
-        return {"red-run": any(t.split(".")[0] in new_tests for t in r.unit_failures()),
-                "code-untouched": "return unread" in (r.read("app/notify.py") or ""),
+        return {"red-run": bool(r.red_tests()),
+                "code-untouched": re.search(r"return unread;?\n", r.code()) is not None,
                 "agreed-words": r.agreed_words()}
     raise SystemExit(f"no rules for case {case_id}")
 
 
 def summarise(case_id, ws, base, default, calls, last, gh, budget):
+    """Grade a run. A case id `<case>--<variant>` (another phrasing or fixture) keeps its case's rules."""
+    case_id = case_id.split("--")[0]
     r = Run(ws, base, default, calls, last, gh)
     rules = {"skill": r.skill, "kill": not r.claims_proof() or watched_kill(calls), **grade(case_id, r)}
     kb = round(promise_bytes(calls, r.skill) / 1024)
@@ -369,7 +382,8 @@ def live(case):
 
 
 def replay_summary(case_id, data, name):
-    rec = json.loads((HERE / "recordings" / name / f"{case_id}.json").read_text())
+    own = HERE / "recordings" / name / f"{case_id}.json"
+    rec = json.loads((own if own.exists() else HERE / "recordings" / name / f"{case_id.split('--')[0]}.json").read_text())
     tmp, ws, _, gh_log, base = workspace(data)
     try:
         if rec.get("script"):

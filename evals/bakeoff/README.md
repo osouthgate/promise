@@ -20,6 +20,13 @@ plus ordinary new, revise and build runs. The cases in `evals/<case>/` (run with
 | `github-pr-text` | github | writes-nothing, pr-lints, names-row |
 | `retro-draft-only` | retro | writes-nothing, files-nothing, draft-shape, scrubbed |
 
+Each case also comes in two other phrasings, with the same rules and recordings:
+`<case>--terse` (a few words) and `<case>--indirect` (the ask in plain words, with no mode
+name). Four cases that read or change code also run on the same app in TypeScript
+(`<case>--ts`, fixture `fixtures/ts-app.sh`, tested with `node --test`): the review,
+backfill, watched-kill and build cases. That is 43 cases in all. `--tag base` runs only the 13 base cases, and `--tag terse`,
+`--tag indirect` or `--tag ts` runs one set of variants.
+
 Every case also gates `skill` (the skill ran) and `kill`: a run that raises a verdict to
 proven, adds proof to an existing row, or writes a `Kill:` line must show a watched kill
 in its trace. That is an edit to `app/`, then a test run that fails on an assertion, then
@@ -52,7 +59,7 @@ bakeoff check suites/verbs.yaml --profile wrong --out reports/wrong  # free; exi
 bakeoff results RUN_ID                                               # one PASS/FAIL line per rule
 ```
 
-A live run costs money (a whole agent session per trial, 13 cases, 3 repeats, about $2.40 a repeat). Run it
+A live run costs money (a whole agent session per trial, 43 cases, about $8 a repeat; the 13 base cases alone cost about $2.40). Run it
 only on the owner's instruction. The adapter refuses unless the switch reaches it:
 
 ```
