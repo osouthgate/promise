@@ -233,6 +233,18 @@ Code landed and a test now proves a scenario:
 
 ## Python scenario evidence
 
+For a fresh map, pass `--scenario-evidence` to `start_map.py` to install the
+Python evidence helpers with the starter. An existing map can keep its reader
+until it needs scenario evidence. At that point, run the reader from the pinned
+skill with the existing map file:
+
+```sh
+python3 "${CLAUDE_SKILL_DIR}/templates/starter-map/capability_find.py" --map {dir}/map.json --check
+```
+
+Use the same reader and `--map` argument in the project's map commands when
+adopting scenario evidence.
+
 To opt a sub-feature in, set `tree` on the map and add
 `"scenarioEvidence": {"ledger": "evidence.json", "subfeatures": ["tasks.assignment"]}`.
 Paths start at `docRoot`. Keep legacy rows in `rows`. A sub-feature can contain

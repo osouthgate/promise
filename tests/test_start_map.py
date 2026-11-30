@@ -137,8 +137,7 @@ class StartMapTests(unittest.TestCase):
         self.assertEqual(
             result["filesWritten"],
             ["docs/capabilities/map.json", "docs/capabilities/capability_find.py", "docs/capabilities/recipe.md",
-             "docs/capabilities/lookup_preview.py", "docs/capabilities/capability_evidence.py",
-             "docs/capabilities/capability_baseline.py"],
+             "docs/capabilities/lookup_preview.py"],
         )
 
         config = self.config()
@@ -156,6 +155,21 @@ class StartMapTests(unittest.TestCase):
         recipe = (self.project / "docs" / "capabilities" / "recipe.md").read_text(encoding="utf-8")
         self.assertNotIn("{dir}", recipe)
         self.assertIn("python3 docs/capabilities/capability_find.py --check", recipe)
+
+    def test_scenario_evidence_helpers_require_an_explicit_opt_in(self) -> None:
+        self.adopt()
+        before = snapshot(self.project)
+        helpers = ["docs/capabilities/capability_evidence.py", "docs/capabilities/capability_baseline.py"]
+        dry_run = run(START_MAP, "--cwd", str(self.project), "--scenario-evidence", "--dry-run")
+        self.assertEqual(dry_run.returncode, 0, dry_run.stderr)
+        self.assertEqual(json.loads(dry_run.stdout)["files"][-2:], helpers)
+        self.assertEqual(snapshot(self.project), before)
+
+        installed = run(START_MAP, "--cwd", str(self.project), "--scenario-evidence")
+        self.assertEqual(installed.returncode, 0, installed.stderr)
+        self.assertEqual(json.loads(installed.stdout)["filesWritten"][-2:], helpers)
+        for helper in helpers:
+            self.assertTrue((self.project / helper).is_file())
 
     def test_installed_reader_searches_with_no_plugin_import_path(self) -> None:
         self.adopt()
@@ -225,10 +239,12 @@ class StartMapTests(unittest.TestCase):
         config["map"] = {"recipe": "docs/testing/recipe.md"}
         config_path.write_text(json.dumps(config, indent=2), encoding="utf-8")
         before = snapshot(self.project)
-        proc = run(START_MAP, "--cwd", str(self.project))
-        self.assertEqual(proc.returncode, 2)
-        self.assertIn("never replaced", proc.stderr)
-        self.assertEqual(snapshot(self.project), before)
+        for args in ((), ("--scenario-evidence",)):
+            with self.subTest(args=args):
+                proc = run(START_MAP, "--cwd", str(self.project), *args)
+                self.assertEqual(proc.returncode, 2)
+                self.assertIn("never replaced", proc.stderr)
+                self.assertEqual(snapshot(self.project), before)
 
     def test_refuses_a_map_set_to_false(self) -> None:
         self.adopt()

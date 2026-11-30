@@ -88,7 +88,7 @@ promise/                                  ← the repo root: the plugin and its 
       decision-sheet.html                 ← the decision sheet page: decisions.py embeds the sheet; saves to an Artifact's db, or copies answers
       promise-ci.yml                      ← the workflow `adopt` offers: runs action.yml on pull requests
       github/                             ← ISSUE_TEMPLATE/capability.md and pull_request_template.md: what `adopt` offers for .github/, each with an empty promise block
-      starter-map/                        ← map.json, capability_find.py, capability_evidence.py, capability_baseline.py, recipe.md — what start_map.py installs (§13)
+      starter-map/                        ← map.json, capability_find.py, recipe.md and optional capability_evidence.py, capability_baseline.py (§13)
     agents/
       openai.yaml                         ← Codex skill metadata (same skill, second host)
     scripts/                              ← Python 3, stdlib only (S5)
@@ -927,11 +927,12 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/adopt.py" [--cwd <path>] [--dry-run] [--doc
 ### `start_map.py` — the starter capability map
 
 ```
-python3 "${CLAUDE_SKILL_DIR}/scripts/start_map.py" [--cwd <path>] [--dest <folder>] [--dry-run]
+python3 "${CLAUDE_SKILL_DIR}/scripts/start_map.py" [--cwd <path>] [--dest <folder>] [--scenario-evidence] [--dry-run]
 ```
 
-Installs `templates/starter-map/` and `scripts/lookup_preview.py` into `--dest`
-(default `docs/capabilities`), filling
+Installs `map.json`, `capability_find.py`, `recipe.md` and `lookup_preview.py`
+into `--dest` (default `docs/capabilities`). `--scenario-evidence` includes the
+two Python witness helpers on a fresh install. The installer fills
 `{dir}` in the recipe with the destination and `{docRoot}` in `map.json` with the path
 back to the project root, so a row's `doc` is its project-relative path. Then sets the
 loaded config's `map` object — `recipe`, `find`, `row`, `nextId`, `rowIdPattern`

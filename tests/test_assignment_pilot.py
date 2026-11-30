@@ -398,7 +398,7 @@ class AssignmentTest""")
 
     def test_installed_reader_opens_legacy_and_thin_rows_without_test_imports(self):
         (self.root / "promise.config.json").write_text('{"version": 1, "map": null}', encoding="utf-8")
-        installed = self.through(START, "--cwd", str(self.root))
+        installed = self.through(START, "--cwd", str(self.root), "--scenario-evidence")
         self.assertEqual(installed.returncode, 0, installed.stderr)
         folder = self.root / "docs" / "capabilities"
         map_data = json.loads((self.root / "map.json").read_bytes())
