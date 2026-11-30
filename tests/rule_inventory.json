@@ -1,0 +1,1230 @@
+{
+ "about": "Each rule and write boundary in the mode files, with its home. A move changes home; a removal sets home to \"removed\" with a reason the owner approved. See reviews/promise-modes-proposal-v2.md section 4.",
+ "rules": [
+  {
+   "id": "adopt-1",
+   "kind": "writes",
+   "source": "modes/adopt.md:3",
+   "home": "modes/adopt.md",
+   "text": "Writes: `.claude/promise.config.json` (only if absent) and the `<!-- promise:begin -->…<!-- promise:end -->` section of `CLAUDE.md` (created if absent, else replaced in place) — both only through `scripts/adopt.py`, never by hand; and, when the human takes the starter-map option, the starter map and the config's `map` object, only through `scripts/start_map.py`; and, when the human takes the CI option, `.github/workflows/promise.yml`, copied from `templates/promise-ci.yml`; and, when the human takes the GitHub text option, `.github/ISSUE_TEMPLATE/capability.md` and `.github/pull_request_template.md`, each only if absent, only through `scripts/adopt.py --github-templates`; and, on the human's yes to stamping the open docs with no policy line, that line and a §8 row in each, only through `scripts/decisions.py policy --open`."
+  },
+  {
+   "id": "adopt-2",
+   "kind": "rule",
+   "source": "modes/adopt.md:22",
+   "home": "modes/adopt.md",
+   "text": "never rewritten (§ Show the current state says what to do about its missing keys)."
+  },
+  {
+   "id": "adopt-3",
+   "kind": "rule",
+   "source": "modes/adopt.md:32",
+   "home": "modes/adopt.md",
+   "text": "not write is kept: `movedAboveBlock`; text it cannot place is refused with its lines)."
+  },
+  {
+   "id": "adopt-4",
+   "kind": "rule",
+   "source": "modes/adopt.md:42",
+   "home": "modes/adopt.md",
+   "text": "`adopt.py` has written the config. On the human's yes, and never before the config"
+  },
+  {
+   "id": "adopt-5",
+   "kind": "rule",
+   "source": "modes/adopt.md:52",
+   "home": "modes/adopt.md",
+   "text": "is never asked again. One standalone ask (`references/decision-sheet.md`, the"
+  },
+  {
+   "id": "adopt-6",
+   "kind": "rule",
+   "source": "modes/adopt.md:76",
+   "home": "modes/adopt.md",
+   "text": "`adopt.py` that would name the foreign folder refuses (exit 2): the dry run, the"
+  },
+  {
+   "id": "adopt-7",
+   "kind": "rule",
+   "source": "modes/adopt.md:84",
+   "home": "modes/adopt.md",
+   "text": "never creates one unprompted. Pass it as `--docs-home <dir>` so the config pins it; `new` creates"
+  },
+  {
+   "id": "adopt-8",
+   "kind": "rule",
+   "source": "modes/adopt.md:131",
+   "home": "modes/adopt.md",
+   "text": "config, a `--docs-home` that disagrees with its `docsHome` is refused (exit 2):"
+  },
+  {
+   "id": "adopt-9",
+   "kind": "rule",
+   "source": "modes/adopt.md:132",
+   "home": "modes/adopt.md",
+   "text": "change the config, not the flag, so `CLAUDE.md` and the config never name"
+  },
+  {
+   "id": "adopt-10",
+   "kind": "rule",
+   "source": "modes/adopt.md:133",
+   "home": "modes/adopt.md",
+   "text": "different folders. The block holds a section the template never wrote → the script"
+  },
+  {
+   "id": "adopt-11",
+   "kind": "rule",
+   "source": "modes/adopt.md:145",
+   "home": "modes/adopt.md",
+   "text": "there, never a second copy in `CLAUDE.md`. To move a section that is in `CLAUDE.md`"
+  },
+  {
+   "id": "adopt-12",
+   "kind": "rule",
+   "source": "modes/adopt.md:157",
+   "home": "modes/adopt.md",
+   "text": "`docsHome` from the config, as a local `check.py` does, so the two never lint"
+  },
+  {
+   "id": "adopt-13",
+   "kind": "rule",
+   "source": "modes/adopt.md:164",
+   "home": "modes/adopt.md",
+   "text": "and write nothing. Never write it without the yes."
+  },
+  {
+   "id": "adopt-14",
+   "kind": "rule",
+   "source": "modes/adopt.md:179",
+   "home": "modes/adopt.md",
+   "text": "through its scripts. Never write the templates without the yes."
+  },
+  {
+   "id": "adopt-15",
+   "kind": "rule",
+   "source": "modes/adopt.md:188",
+   "home": "modes/adopt.md",
+   "text": "(`adopt` never writes `branch`: `references/config.md`), so `arm` does not cut"
+  },
+  {
+   "id": "adopt-16",
+   "kind": "rule",
+   "source": "modes/adopt.md:193",
+   "home": "modes/adopt.md",
+   "text": "refuses. Once a map exists, name the flag orient's `testRunners` gives for each"
+  },
+  {
+   "id": "adopt-17",
+   "kind": "rule",
+   "source": "modes/adopt.md:207",
+   "home": "modes/adopt.md",
+   "text": "- **Never overwrite an existing config.** `adopt.py` refuses to; a config is"
+  },
+  {
+   "id": "adopt-18",
+   "kind": "rule",
+   "source": "modes/adopt.md:209",
+   "home": "modes/adopt.md",
+   "text": "- **Never edit `CLAUDE.md` outside the `<!-- promise:begin` / `<!-- promise:end"
+  },
+  {
+   "id": "adopt-19",
+   "kind": "rule",
+   "source": "modes/adopt.md:211",
+   "home": "modes/adopt.md",
+   "text": "- **The block is rendered from `templates/claude-md-section.md`, never"
+  },
+  {
+   "id": "adopt-20",
+   "kind": "rule",
+   "source": "modes/adopt.md:219",
+   "home": "modes/adopt.md",
+   "text": "will offer the starter map when the first doc is agreed (never with `map: false`) —"
+  },
+  {
+   "id": "arm-1",
+   "kind": "writes",
+   "source": "modes/arm.md:4",
+   "home": "modes/arm.md",
+   "text": "Writes: the work branch (`feat/<capability>` by default; none is cut under `branch: current`), red tests and the stubs they import, the `Red run:` and `Filed without red run:` lines in §6, the header (`Red gate:` line) and `Status:` in the doc, committed by explicit path as the doc commit, after the red-gate commit; with a map, also each group's not-built row per the recipe and the §6 `Row` column, or, when every §6 line links a backfilled row, the bridge alone in one commit with no red gate; when the human takes the starter-map offer, also the three starter files and the config's `map` object; `commands.test` (and, with a map, `map.junit`) in the config when step 1 takes one."
+  },
+  {
+   "id": "arm-2",
+   "kind": "rule",
+   "source": "modes/arm.md:34",
+   "home": "modes/arm.md",
+   "text": "work branch from the branch the session is on, and refuse if it already exists."
+  },
+  {
+   "id": "arm-3",
+   "kind": "rule",
+   "source": "modes/arm.md:40",
+   "home": "modes/arm.md",
+   "text": "Refuse if it is the project's default branch. The setting is committed, so it"
+  },
+  {
+   "id": "arm-4",
+   "kind": "rule",
+   "source": "modes/arm.md:46",
+   "home": "modes/arm.md",
+   "text": "it, ask the user once; never guess. Either way, refuse and say why if HEAD is"
+  },
+  {
+   "id": "arm-5",
+   "kind": "rule",
+   "source": "modes/arm.md:72",
+   "home": "modes/arm.md",
+   "text": "in progress: never offer the starter over it (`start_map.py` refuses it too) — say"
+  },
+  {
+   "id": "arm-6",
+   "kind": "rule",
+   "source": "modes/arm.md:76",
+   "home": "modes/arm.md",
+   "text": "§ Without a map): never offer the starter. Say \"no map, on purpose\" in one line and"
+  },
+  {
+   "id": "arm-7",
+   "kind": "rule",
+   "source": "modes/arm.md:94",
+   "home": "modes/arm.md",
+   "text": "its §6 was copied from. Anything less is a new row, never a link."
+  },
+  {
+   "id": "arm-8",
+   "kind": "rule",
+   "source": "modes/arm.md:110",
+   "home": "modes/arm.md",
+   "text": "either call exiting non-zero (2 = refused, 127 = executable not found, anything"
+  },
+  {
+   "id": "arm-9",
+   "kind": "rule",
+   "source": "modes/arm.md:115",
+   "home": "modes/arm.md",
+   "text": "that can. Fix the config, never the doc; never invent a row id."
+  },
+  {
+   "id": "arm-10",
+   "kind": "rule",
+   "source": "modes/arm.md:124",
+   "home": "modes/arm.md",
+   "text": "map, never §6."
+  },
+  {
+   "id": "arm-11",
+   "kind": "rule",
+   "source": "modes/arm.md:133",
+   "home": "modes/arm.md",
+   "text": "| `ROW_ID_FORMAT` | the id written is not one the map issues | re-read it from `next-id` or the recipe and correct the `Row` cell; **never edit `map.rowIdPattern` to admit it** |"
+  },
+  {
+   "id": "arm-12",
+   "kind": "rule",
+   "source": "modes/arm.md:137",
+   "home": "modes/arm.md",
+   "text": "| `THEN_NOT_IN_MAP`, `ALTITUDE_NOT_IN_MAP` (errors under `--linking`) | the §6 `Then` is not one of the row's scenarios, or that scenario has another altitude | from this run's own bridge: a row or a link this run made is wrong — fix the row this run filed, or unlink and file a new row, before the commit; never edit §6. On a later run (no `--linking`, a warning): drift — name it in the close-out; never edit §6, which is now a snapshot |"
+  },
+  {
+   "id": "arm-13",
+   "kind": "rule",
+   "source": "modes/arm.md:139",
+   "home": "modes/arm.md",
+   "text": "| `ALTITUDE_MISSING` (error under `--linking`) | a §6 line with no `Altitude` has the `Then` of a scenario that has one | never link it: a link needs the same altitude. Ask the human for the altitude, then link or file the line. On a later run (info): name it in the close-out |"
+  },
+  {
+   "id": "arm-14",
+   "kind": "rule",
+   "source": "modes/arm.md:142",
+   "home": "modes/arm.md",
+   "text": "`bridge_validate.py` or `map.checks` pass is never a fix — as in `intake` and `reconcile`."
+  },
+  {
+   "id": "arm-15",
+   "kind": "rule",
+   "source": "modes/arm.md:148",
+   "home": "modes/arm.md",
+   "text": "at once, and nothing can be stubbed without breaking that code: never stub or break"
+  },
+  {
+   "id": "arm-16",
+   "kind": "rule",
+   "source": "modes/arm.md:169",
+   "home": "modes/arm.md",
+   "text": "`typeCheck` is `null`, say so and rely on the tests alone — never invent a"
+  },
+  {
+   "id": "arm-17",
+   "kind": "rule",
+   "source": "modes/arm.md:171",
+   "home": "modes/arm.md",
+   "text": "(`raise NotImplementedError`, `throw new Error(\"not built\")`), never a value that"
+  },
+  {
+   "id": "arm-18",
+   "kind": "rule",
+   "source": "modes/arm.md:182",
+   "home": "modes/arm.md",
+   "text": "never substitute or invent a command; a pre-existing `typeCheck` failure that would"
+  },
+  {
+   "id": "arm-19",
+   "kind": "rule",
+   "source": "modes/arm.md:204",
+   "home": "modes/arm.md",
+   "text": "from the project's own commands; name it in the close-out, never add it."
+  },
+  {
+   "id": "arm-20",
+   "kind": "rule",
+   "source": "modes/arm.md:207",
+   "home": "modes/arm.md",
+   "text": "(`Red run: not witnessed here; prove with <command>`) — never silently skip it."
+  },
+  {
+   "id": "arm-21",
+   "kind": "rule",
+   "source": "modes/arm.md:209",
+   "home": "modes/arm.md",
+   "text": "map is configured and `map.checks` is set (the adapter refuses with exit 2"
+  },
+  {
+   "id": "backfill-1",
+   "kind": "writes",
+   "source": "modes/backfill.md:4",
+   "home": "modes/backfill.md",
+   "text": "Writes: map rows per the recipe, each sized by `references/sizing.md` § How big a row is, which a recipe never overrides (`origin: backfill`, `doc: null`), in lockstep, one commit per feature. With the user's yes: `map.junit` and `map.surfaces` in the config's existing `map` object; outcome docs at `draft` under `docsHome` that replace legacy design docs, each with the `git rm` of the replaced doc in the same commit (or, on a no to the delete, its cut to one pointer line that names the new doc) and the links that pointed at it; and the `git rm` of each register the map absorbed, or its cut to one pointer line."
+  },
+  {
+   "id": "backfill-2",
+   "kind": "rule",
+   "source": "modes/backfill.md:14",
+   "home": "modes/backfill.md",
+   "text": "## Invariants — state them, never trade them for speed"
+  },
+  {
+   "id": "backfill-3",
+   "kind": "rule",
+   "source": "modes/backfill.md:21",
+   "home": "modes/backfill.md",
+   "text": "matches one test exactly: its full `<file>::<name>`, never a describe block, a file"
+  },
+  {
+   "id": "backfill-4",
+   "kind": "rule",
+   "source": "modes/backfill.md:29",
+   "home": "modes/backfill.md",
+   "text": "4. **The recorded verdict never goes above the run.** Record the verdict"
+  },
+  {
+   "id": "backfill-5",
+   "kind": "rule",
+   "source": "modes/backfill.md:34",
+   "home": "modes/backfill.md",
+   "text": "5. **The writer never verifies its own rows.** Pass 2 is a different agent or person."
+  },
+  {
+   "id": "backfill-6",
+   "kind": "rule",
+   "source": "modes/backfill.md:38",
+   "home": "modes/backfill.md",
+   "text": "names the outcome doc: never two homes. §0 holds verbatim quotes only (rule 1)."
+  },
+  {
+   "id": "backfill-7",
+   "kind": "rule",
+   "source": "modes/backfill.md:39",
+   "home": "modes/backfill.md",
+   "text": "7. **Delegate enumeration, never decisions** (`modes/intake.md`, invariant 7). What"
+  },
+  {
+   "id": "backfill-8",
+   "kind": "rule",
+   "source": "modes/backfill.md:66",
+   "home": "modes/backfill.md",
+   "text": "candidate rows to a scratch file for its feature (quickstart § The backfill verifier), never to the map."
+  },
+  {
+   "id": "backfill-9",
+   "kind": "rule",
+   "source": "modes/backfill.md:74",
+   "home": "modes/backfill.md",
+   "text": "`Then`, never from the test that happens to exist: a lower-altitude test is cited,"
+  },
+  {
+   "id": "backfill-10",
+   "kind": "rule",
+   "source": "modes/backfill.md:81",
+   "home": "modes/backfill.md",
+   "text": "shell and writes the entry points, one per line. Never type the configured command"
+  },
+  {
+   "id": "backfill-11",
+   "kind": "rule",
+   "source": "modes/backfill.md:89",
+   "home": "modes/backfill.md",
+   "text": "computed verdict cannot see it (invariant 4), so the hand-off names it."
+  },
+  {
+   "id": "backfill-12",
+   "kind": "rule",
+   "source": "modes/backfill.md:93",
+   "home": "modes/backfill.md",
+   "text": "`aliases`, never as row ids, and its pass criteria are candidate scenarios that the"
+  },
+  {
+   "id": "backfill-13",
+   "kind": "rule",
+   "source": "modes/backfill.md:104",
+   "home": "modes/backfill.md",
+   "text": "The outcome doc is a full draft, never a thin one: `revise` fills a thin draft from"
+  },
+  {
+   "id": "backfill-14",
+   "kind": "rule",
+   "source": "modes/backfill.md:115",
+   "home": "modes/backfill.md",
+   "text": "doc past `draft` that still holds it. A field it never"
+  },
+  {
+   "id": "backfill-15",
+   "kind": "rule",
+   "source": "modes/backfill.md:140",
+   "home": "modes/backfill.md",
+   "text": "`bad-citation` or `never-ran`, and a citation the report marks `ambiguous` is a"
+  },
+  {
+   "id": "backfill-16",
+   "kind": "rule",
+   "source": "modes/backfill.md:162",
+   "home": "modes/backfill.md",
+   "text": "rounds at most: what is still disputed goes to the user as a list, never filed."
+  },
+  {
+   "id": "backfill-17",
+   "kind": "rule",
+   "source": "modes/backfill.md:202",
+   "home": "modes/backfill.md",
+   "text": "- A linked row describes code that exists, so `arm` never arms it red; only a §6 line"
+  },
+  {
+   "id": "backfill-18",
+   "kind": "rule",
+   "source": "modes/backfill.md:209",
+   "home": "modes/backfill.md",
+   "text": "## What this mode refuses to do"
+  },
+  {
+   "id": "backfill-19",
+   "kind": "rule",
+   "source": "modes/backfill.md:220",
+   "home": "modes/backfill.md",
+   "text": "run through `adapter.py surfaces`, never typed into a shell line."
+  },
+  {
+   "id": "doctor-1",
+   "kind": "writes",
+   "source": "modes/doctor.md:3",
+   "home": "modes/doctor.md",
+   "text": "Writes: nothing. Report local evidence and ask before adopting or changing anything."
+  },
+  {
+   "id": "intake-1",
+   "kind": "writes",
+   "source": "modes/intake.md:4",
+   "home": "modes/intake.md",
+   "text": "Writes: per the recipe when a map is configured; else the outcome docs' §6 (Acceptance) and §9 (Open questions); nothing with a sibling map (§ Match each item)."
+  },
+  {
+   "id": "intake-2",
+   "kind": "rule",
+   "source": "modes/intake.md:11",
+   "home": "modes/intake.md",
+   "text": "## Invariants — state them, never trade them for speed"
+  },
+  {
+   "id": "intake-3",
+   "kind": "rule",
+   "source": "modes/intake.md:14",
+   "home": "modes/intake.md",
+   "text": "new promises are appended as scenarios, and the story is never rewritten to fit"
+  },
+  {
+   "id": "intake-4",
+   "kind": "rule",
+   "source": "modes/intake.md:19",
+   "home": "modes/intake.md",
+   "text": "3. **The recipe's lockstep rule is never traded for speed, and no ceiling or ratchet"
+  },
+  {
+   "id": "intake-5",
+   "kind": "rule",
+   "source": "modes/intake.md:22",
+   "home": "modes/intake.md",
+   "text": "4. **Findings are dated append-logs, never rewritten.** The oldest line is the"
+  },
+  {
+   "id": "intake-6",
+   "kind": "rule",
+   "source": "modes/intake.md:27",
+   "home": "modes/intake.md",
+   "text": "7. **Delegate enumeration, never decisions.** Sub-agents may rank, read and draft;"
+  },
+  {
+   "id": "intake-7",
+   "kind": "rule",
+   "source": "modes/intake.md:52",
+   "home": "modes/intake.md",
+   "text": "The item never appears on a command line — the"
+  },
+  {
+   "id": "intake-8",
+   "kind": "rule",
+   "source": "modes/intake.md:61",
+   "home": "modes/intake.md",
+   "text": "deciding. A low score is where to start reading, never a licence to file a"
+  },
+  {
+   "id": "intake-9",
+   "kind": "rule",
+   "source": "modes/intake.md:72",
+   "home": "modes/intake.md",
+   "text": "| KEEPS | Changes how, not what — a refactor, config, a speed or cost fix no caller sees → nothing to file; name the rows whose tests must still pass. A promised `Then` the product breaks is DEFECT, never KEEPS |"
+  },
+  {
+   "id": "intake-10",
+   "kind": "rule",
+   "source": "modes/intake.md:77",
+   "home": "modes/intake.md",
+   "text": "path, a permission or an undo of the row's job is a scenario, never a row of its"
+  },
+  {
+   "id": "intake-11",
+   "kind": "rule",
+   "source": "modes/intake.md:91",
+   "home": "modes/intake.md",
+   "text": "(the adapter refuses them). No checkout at `sibling.path` → step 3, and say under"
+  },
+  {
+   "id": "intake-12",
+   "kind": "rule",
+   "source": "modes/intake.md:108",
+   "home": "modes/intake.md",
+   "text": "work item's words go in, never a paraphrase or a synonym you made up. Say which asks"
+  },
+  {
+   "id": "intake-13",
+   "kind": "rule",
+   "source": "modes/intake.md:120",
+   "home": "modes/intake.md",
+   "text": "\"so that\", and the story is never rewritten to fit it."
+  },
+  {
+   "id": "intake-14",
+   "kind": "rule",
+   "source": "modes/intake.md:174",
+   "home": "modes/intake.md",
+   "text": "| DEFECT | a dated §8 entry naming the AT row broken, plus a non-blocking §9 note — the promise stands, only the product is wrong, so the lint stays green; whether the doc drops back to `draft` stays the human's call, under Needs you |"
+  },
+  {
+   "id": "intake-15",
+   "kind": "rule",
+   "source": "modes/intake.md:176",
+   "home": "modes/intake.md",
+   "text": "| NEW-ROW | a new outcome doc through the `new` procedure — never a row bolted onto a doc with a different story |"
+  },
+  {
+   "id": "intake-16",
+   "kind": "rule",
+   "source": "modes/intake.md:185",
+   "home": "modes/intake.md",
+   "text": "and `map.checks` is set (the adapter refuses with exit 2 otherwise — that is not a"
+  },
+  {
+   "id": "intake-17",
+   "kind": "rule",
+   "source": "modes/intake.md:188",
+   "home": "modes/intake.md",
+   "text": "configured)\", never as a pass, and list the `op`s that actually ran; then"
+  },
+  {
+   "id": "issue-1",
+   "kind": "writes",
+   "source": "modes/issue.md:4",
+   "home": "modes/issue.md",
+   "text": "Writes: the `<!-- promise:intro -->` and `<!-- promise:issue -->` blocks of one issue — through the host's GitHub tool, or handed back as text when there is none. Never the map, an outcome doc or code."
+  },
+  {
+   "id": "issue-2",
+   "kind": "rule",
+   "source": "modes/issue.md:20",
+   "home": "modes/issue.md",
+   "text": "written to a file by a script — never retyped from a tool's JSON. A"
+  },
+  {
+   "id": "issue-3",
+   "kind": "rule",
+   "source": "modes/issue.md:38",
+   "home": "modes/issue.md",
+   "text": "never rewritten."
+  },
+  {
+   "id": "issue-4",
+   "kind": "rule",
+   "source": "modes/issue.md:71",
+   "home": "modes/issue.md",
+   "text": "- the code the ask is about, with `file:line` read this run (`intake`'s invariant 6:"
+  },
+  {
+   "id": "issue-5",
+   "kind": "rule",
+   "source": "modes/issue.md:120",
+   "home": "modes/issue.md",
+   "text": "<n>`. Never a second block, never a change to text outside the markers; check that the"
+  },
+  {
+   "id": "merge-1",
+   "kind": "writes",
+   "source": "modes/merge.md:4",
+   "home": "modes/merge.md",
+   "text": "Writes: the survivor doc under `docsHome`; `git rm`s the folded docs and commits both together once the user says yes; `Status: superseded-by <survivor>` on a folded doc the user chose to keep instead; with a map, the folded docs' rows re-pointed or retired per the recipe."
+  },
+  {
+   "id": "merge-2",
+   "kind": "rule",
+   "source": "modes/merge.md:47",
+   "home": "modes/merge.md",
+   "text": "never slated\" applies here too; a rule doesn't lose that protection for"
+  },
+  {
+   "id": "merge-3",
+   "kind": "rule",
+   "source": "modes/merge.md:74",
+   "home": "modes/merge.md",
+   "text": "survivor; never hand-delete a row file."
+  },
+  {
+   "id": "merge-4",
+   "kind": "rule",
+   "source": "modes/merge.md:93",
+   "home": "modes/merge.md",
+   "text": "user (keep for cherry-pick, or delete) — never delete it without a yes — and"
+  },
+  {
+   "id": "merge-5",
+   "kind": "rule",
+   "source": "modes/merge.md:94",
+   "home": "modes/merge.md",
+   "text": "say that `arm` refuses the survivor's slug while a branch of that name exists."
+  },
+  {
+   "id": "merge-6",
+   "kind": "rule",
+   "source": "modes/merge.md:104",
+   "home": "modes/merge.md",
+   "text": "unmarked in the tree. Refuse and say why if HEAD is detached, or staged"
+  },
+  {
+   "id": "merge-7",
+   "kind": "rule",
+   "source": "modes/merge.md:107",
+   "home": "modes/merge.md",
+   "text": "committing there. Never `git rm` a file the user did not name in the yes."
+  },
+  {
+   "id": "new-1",
+   "kind": "writes",
+   "source": "modes/new.md:3",
+   "home": "modes/new.md",
+   "text": "Writes: one new doc under `docsHome`, or under the `--docs-home` folder the user named when `docsHome` is null."
+  },
+  {
+   "id": "new-2",
+   "kind": "rule",
+   "source": "modes/new.md:13",
+   "home": "modes/new.md",
+   "text": "(framework § Decision policy). Never ask it. The user's own words for this doc"
+  },
+  {
+   "id": "new-3",
+   "kind": "rule",
+   "source": "modes/new.md:22",
+   "home": "modes/new.md",
+   "text": "Never skip this, never draft ahead of it. The human half is §0 TLDR, §1"
+  },
+  {
+   "id": "new-4",
+   "kind": "rule",
+   "source": "modes/new.md:32",
+   "home": "modes/new.md",
+   "text": "expanded in §2), *why do we need it* (§2), *what must always / never be"
+  },
+  {
+   "id": "new-5",
+   "kind": "rule",
+   "source": "modes/new.md:33",
+   "home": "modes/new.md",
+   "text": "true* (§0 rules), *how will we know* (§0 — the user's decision; never fill"
+  },
+  {
+   "id": "new-6",
+   "kind": "rule",
+   "source": "modes/new.md:35",
+   "home": "modes/new.md",
+   "text": "actors, concrete state, expected outcome; you extend it later, never"
+  },
+  {
+   "id": "new-7",
+   "kind": "rule",
+   "source": "modes/new.md:37",
+   "home": "modes/new.md",
+   "text": "words. Ask only for the ones missing, all in one turn — never one prompt"
+  },
+  {
+   "id": "new-8",
+   "kind": "rule",
+   "source": "modes/new.md:45",
+   "home": "modes/new.md",
+   "text": "- **The outcome line and how-we'll-know are forced choices, never blanks.**"
+  },
+  {
+   "id": "new-9",
+   "kind": "rule",
+   "source": "modes/new.md:48",
+   "home": "modes/new.md",
+   "text": "references/slates.md. **Rules are never slated:** a rule the user typed"
+  },
+  {
+   "id": "new-10",
+   "kind": "rule",
+   "source": "modes/new.md:58",
+   "home": "modes/new.md",
+   "text": "the block, never edits inside it."
+  },
+  {
+   "id": "new-11",
+   "kind": "rule",
+   "source": "modes/new.md:66",
+   "home": "modes/new.md",
+   "text": "(never the full sheet again) at the next natural decision point. Only"
+  },
+  {
+   "id": "new-12",
+   "kind": "rule",
+   "source": "modes/new.md:83",
+   "home": "modes/new.md",
+   "text": "is never a sibling doc. Check the map hits and Phase 0's matching `existingDocs`."
+  },
+  {
+   "id": "new-13",
+   "kind": "rule",
+   "source": "modes/new.md:106",
+   "home": "modes/new.md",
+   "text": "a place to start, never a place to agree."
+  },
+  {
+   "id": "new-14",
+   "kind": "rule",
+   "source": "modes/new.md:115",
+   "home": "modes/new.md",
+   "text": "- **How-we'll-know is never guessed.** Not decided → write `Open — Qn"
+  },
+  {
+   "id": "new-15",
+   "kind": "rule",
+   "source": "modes/new.md:130",
+   "home": "modes/new.md",
+   "text": "— it writes `<docsHome>/<slug>.md`, refuses to overwrite, and leaves every"
+  },
+  {
+   "id": "new-16",
+   "kind": "rule",
+   "source": "modes/new.md:136",
+   "home": "modes/new.md",
+   "text": "carries file:line evidence, verified this run — never remembered from an"
+  },
+  {
+   "id": "new-17",
+   "kind": "rule",
+   "source": "modes/new.md:143",
+   "home": "modes/new.md",
+   "text": "- **§4 Invariants:** if an invariants-analysis skill is available this"
+  },
+  {
+   "id": "new-18",
+   "kind": "rule",
+   "source": "modes/new.md:145",
+   "home": "modes/new.md",
+   "text": "asks — never auto-invoke it. Otherwise derive §4"
+  },
+  {
+   "id": "new-19",
+   "kind": "rule",
+   "source": "modes/new.md:148",
+   "home": "modes/new.md",
+   "text": "same shape: standing + new invariants, one line each, enforcement point"
+  },
+  {
+   "id": "new-20",
+   "kind": "rule",
+   "source": "modes/new.md:173",
+   "home": "modes/new.md",
+   "text": "\"<question>\" | Then answered / refused / partially answered`. Each row's"
+  },
+  {
+   "id": "new-21",
+   "kind": "rule",
+   "source": "modes/new.md:193",
+   "home": "modes/new.md",
+   "text": "invariants name an enforcement point or UNENFORCED, that `Last decision:`"
+  },
+  {
+   "id": "new-22",
+   "kind": "rule",
+   "source": "modes/new.md:204",
+   "home": "modes/new.md",
+   "text": "invariants at stake in each option. Record it (only when the policy allows"
+  },
+  {
+   "id": "new-23",
+   "kind": "rule",
+   "source": "modes/new.md:213",
+   "home": "modes/new.md",
+   "text": "- Set `Status: draft`. Moving to `agreed` is a human act — never do it"
+  },
+  {
+   "id": "onboard-1",
+   "kind": "writes",
+   "source": "modes/onboard.md:3",
+   "home": "modes/onboard.md",
+   "text": "Writes: scratch interview notes, a decision sheet, and, with the person's yes on each entry, the feature tree (`references/feature-tree.md`). Project writes follow the selected mode after the user chooses its scope and next action."
+  },
+  {
+   "id": "onboard-2",
+   "kind": "rule",
+   "source": "modes/onboard.md:13",
+   "home": "modes/onboard.md",
+   "text": "Use orientation's context, never infer product maturity from the presence of a"
+  },
+  {
+   "id": "onboard-3",
+   "kind": "rule",
+   "source": "modes/onboard.md:54",
+   "home": "modes/onboard.md",
+   "text": "question about coverage, never a score for the team."
+  },
+  {
+   "id": "pr-1",
+   "kind": "writes",
+   "source": "modes/pr.md:4",
+   "home": "modes/pr.md",
+   "text": "Writes: the `<!-- promise:pr -->` block of one pull request's description — through the host's GitHub tool, or handed back as text when there is none. Never the map, an outcome doc or code."
+  },
+  {
+   "id": "pr-2",
+   "kind": "rule",
+   "source": "modes/pr.md:20",
+   "home": "modes/pr.md",
+   "text": "ref to fetch) and run it again; never guess the row list."
+  },
+  {
+   "id": "pr-3",
+   "kind": "rule",
+   "source": "modes/pr.md:64",
+   "home": "modes/pr.md",
+   "text": "a row it moves that the issue never named, gets one line saying why."
+  },
+  {
+   "id": "reconcile-1",
+   "kind": "writes",
+   "source": "modes/reconcile.md:4",
+   "home": "modes/reconcile.md",
+   "text": "Writes: per the recipe's lockstep files when a map is configured (a dated finding, the evidence array, a kill witness); else the outcome doc's §0 tags, `Scenarios:` count and a dated §8 entry; with or without a map, one `Kill:` line under §6 per kill watched."
+  },
+  {
+   "id": "reconcile-2",
+   "kind": "rule",
+   "source": "modes/reconcile.md:14",
+   "home": "modes/reconcile.md",
+   "text": "covered by X?\" — never a feedback list. A feedback list is `modes/intake.md`."
+  },
+  {
+   "id": "reconcile-3",
+   "kind": "rule",
+   "source": "modes/reconcile.md:36",
+   "home": "modes/reconcile.md",
+   "text": "(`adapter.py row <id>`), never §6, for what a scenario asserts now, and say so"
+  },
+  {
+   "id": "reconcile-4",
+   "kind": "rule",
+   "source": "modes/reconcile.md:40",
+   "home": "modes/reconcile.md",
+   "text": "to the user as a finding; never edit §6 or the row's altitude to make them agree."
+  },
+  {
+   "id": "reconcile-5",
+   "kind": "rule",
+   "source": "modes/reconcile.md:42",
+   "home": "modes/reconcile.md",
+   "text": "## Invariant inversion"
+  },
+  {
+   "id": "reconcile-6",
+   "kind": "rule",
+   "source": "modes/reconcile.md:44",
+   "home": "modes/reconcile.md",
+   "text": "`intake`'s invariant 6 — reproduce before believing — inverts here:"
+  },
+  {
+   "id": "reconcile-7",
+   "kind": "rule",
+   "source": "modes/reconcile.md:60",
+   "home": "modes/reconcile.md",
+   "text": "The text never appears on a command line."
+  },
+  {
+   "id": "reconcile-8",
+   "kind": "rule",
+   "source": "modes/reconcile.md:80",
+   "home": "modes/reconcile.md",
+   "text": "(add `--observations <export>` when available). Use the real clock, never replay. Record source,"
+  },
+  {
+   "id": "reconcile-9",
+   "kind": "rule",
+   "source": "modes/reconcile.md:95",
+   "home": "modes/reconcile.md",
+   "text": "`Then` claims. For anything already-included — a test that exists but was never"
+  },
+  {
+   "id": "reconcile-10",
+   "kind": "rule",
+   "source": "modes/reconcile.md:131",
+   "home": "modes/reconcile.md",
+   "text": "it now proves, and what it still does not. Never touch the lede."
+  },
+  {
+   "id": "reconcile-11",
+   "kind": "rule",
+   "source": "modes/reconcile.md:135",
+   "home": "modes/reconcile.md",
+   "text": "promotion — this mode refuses to record one otherwise."
+  },
+  {
+   "id": "reconcile-12",
+   "kind": "rule",
+   "source": "modes/reconcile.md:140",
+   "home": "modes/reconcile.md",
+   "text": "never went red (framework § Lifecycle); never write one for a kill you did"
+  },
+  {
+   "id": "reconcile-13",
+   "kind": "rule",
+   "source": "modes/reconcile.md:157",
+   "home": "modes/reconcile.md",
+   "text": "(framework § Lifecycle). **The human flips `Status: shipped`, never this mode.**"
+  },
+  {
+   "id": "reconcile-14",
+   "kind": "rule",
+   "source": "modes/reconcile.md:175",
+   "home": "modes/reconcile.md",
+   "text": "and `map.checks` is set (the adapter refuses with exit 2 otherwise — that is not a"
+  },
+  {
+   "id": "reconcile-15",
+   "kind": "rule",
+   "source": "modes/reconcile.md:178",
+   "home": "modes/reconcile.md",
+   "text": "ad-hoc mutation runs above; `[]` means nothing was verified: say so, never report"
+  },
+  {
+   "id": "reconcile-16",
+   "kind": "rule",
+   "source": "modes/reconcile.md:184",
+   "home": "modes/reconcile.md",
+   "text": "## What this mode refuses to do"
+  },
+  {
+   "id": "reconcile-17",
+   "kind": "rule",
+   "source": "modes/reconcile.md:188",
+   "home": "modes/reconcile.md",
+   "text": "evidence honestly. Never use `--now` or `--replay` for production reconciliation."
+  },
+  {
+   "id": "reconcile-18",
+   "kind": "rule",
+   "source": "modes/reconcile.md:195",
+   "home": "modes/reconcile.md",
+   "text": "nothing else does. A scenario moves on a test that asserts its own `Then`, never"
+  },
+  {
+   "id": "retro-1",
+   "kind": "writes",
+   "source": "modes/retro.md:4",
+   "home": "modes/retro.md",
+   "text": "Writes: nothing in the project. A draft issue for the promise repository, in scratch, filed only on the human's yes."
+  },
+  {
+   "id": "retro-2",
+   "kind": "rule",
+   "source": "modes/retro.md:20",
+   "home": "modes/retro.md",
+   "text": "or pass `.jsonl` paths). It prints facts only: the promise files read and never read,"
+  },
+  {
+   "id": "retro-3",
+   "kind": "rule",
+   "source": "modes/retro.md:46",
+   "home": "modes/retro.md",
+   "text": "| `script-refused` | the refusal's text: did it name the fix, and did the agent follow it |"
+  },
+  {
+   "id": "retro-4",
+   "kind": "rule",
+   "source": "modes/retro.md:47",
+   "home": "modes/retro.md",
+   "text": "| `promise.notRead` | why the session never needed that file, or never found it |"
+  },
+  {
+   "id": "retro-5",
+   "kind": "rule",
+   "source": "modes/retro.md:52",
+   "home": "modes/retro.md",
+   "text": "sheet's Markdown file\". Never \"in <project> the billing sheet…\"."
+  },
+  {
+   "id": "retro-6",
+   "kind": "rule",
+   "source": "modes/retro.md:54",
+   "home": "modes/retro.md",
+   "text": "- **Why it went wrong**: the rule was missing, or in a file the agent never read, or a"
+  },
+  {
+   "id": "retro-7",
+   "kind": "rule",
+   "source": "modes/retro.md:56",
+   "home": "modes/retro.md",
+   "text": "- **The fix**: a script's output, a check that refuses, a flag, or one doc line. The"
+  },
+  {
+   "id": "retro-8",
+   "kind": "rule",
+   "source": "modes/retro.md:119",
+   "home": "modes/retro.md",
+   "text": "Never file without the human's yes. Never file a draft the scrub check did not pass."
+  },
+  {
+   "id": "retro-9",
+   "kind": "rule",
+   "source": "modes/retro.md:120",
+   "home": "modes/retro.md",
+   "text": "Never change the project's files in this mode."
+  },
+  {
+   "id": "review-1",
+   "kind": "writes",
+   "source": "modes/review.md:3",
+   "home": "modes/review.md",
+   "text": "Writes: nothing in the repo, unless the user asks for a file copy. Findings are delivered inline in chat."
+  },
+  {
+   "id": "review-2",
+   "kind": "rule",
+   "source": "modes/review.md:11",
+   "home": "modes/review.md",
+   "text": "read if you couldn't finish. Never review a skim. A URL is readable only"
+  },
+  {
+   "id": "review-3",
+   "kind": "rule",
+   "source": "modes/review.md:12",
+   "home": "modes/review.md",
+   "text": "when the session has a fetch tool; otherwise ask for a paste. Never review"
+  },
+  {
+   "id": "review-4",
+   "kind": "rule",
+   "source": "modes/review.md:43",
+   "home": "modes/review.md",
+   "text": "finding only when the doc never had the column (an older doc: `git log"
+  },
+  {
+   "id": "review-5",
+   "kind": "rule",
+   "source": "modes/review.md:49",
+   "home": "modes/review.md",
+   "text": "mechanically; it cannot check depth — invariants argued with mechanism"
+  },
+  {
+   "id": "revise-1",
+   "kind": "writes",
+   "source": "modes/revise.md:3",
+   "home": "modes/revise.md",
+   "text": "Writes: the existing doc named in the input, in place."
+  },
+  {
+   "id": "revise-2",
+   "kind": "rule",
+   "source": "modes/revise.md:16",
+   "home": "modes/revise.md",
+   "text": "notes, §9 answers (appended with a date, never deleted), and — inside §0"
+  },
+  {
+   "id": "revise-3",
+   "kind": "rule",
+   "source": "modes/revise.md:23",
+   "home": "modes/revise.md",
+   "text": "(framework § Lifecycle): never edit the table; propose the change as a map"
+  },
+  {
+   "id": "revise-4",
+   "kind": "rule",
+   "source": "modes/revise.md:29",
+   "home": "modes/revise.md",
+   "text": "older docs keep passing), so never delete it."
+  },
+  {
+   "id": "revise-5",
+   "kind": "rule",
+   "source": "modes/revise.md:33",
+   "home": "modes/revise.md",
+   "text": "an exact match. Add lines beside it; never re-derive it from §3. A change to what it"
+  },
+  {
+   "id": "revise-6",
+   "kind": "rule",
+   "source": "modes/revise.md:52",
+   "home": "modes/revise.md",
+   "text": "changes only when the human says so. Three cases touch it:"
+  },
+  {
+   "id": "revise-7",
+   "kind": "rule",
+   "source": "modes/revise.md:55",
+   "home": "modes/revise.md",
+   "text": "behaves as `spec`: ask every decision this revision has. Never write a policy on"
+  },
+  {
+   "id": "revise-8",
+   "kind": "rule",
+   "source": "modes/revise.md:59",
+   "home": "modes/revise.md",
+   "text": "--by \"<name>\"`. Never ask the three-choice question."
+  },
+  {
+   "id": "revise-9",
+   "kind": "rule",
+   "source": "modes/revise.md:73",
+   "home": "modes/revise.md",
+   "text": "stay open; never answer one because the policy now allows it."
+  },
+  {
+   "id": "revise-10",
+   "kind": "rule",
+   "source": "modes/revise.md:84",
+   "home": "modes/revise.md",
+   "text": "**Rules are never slated:** verbatim confirmation only, and the block stays"
+  },
+  {
+   "id": "revise-11",
+   "kind": "rule",
+   "source": "modes/revise.md:92",
+   "home": "modes/revise.md",
+   "text": "draft`; CI runs the same check (`diff_outcome.py`). Blocked → never work around it"
+  },
+  {
+   "id": "revise-12",
+   "kind": "rule",
+   "source": "modes/revise.md:102",
+   "home": "modes/revise.md",
+   "text": "will have to re-check. Never flip status forward yourself, in either"
+  },
+  {
+   "id": "revise-13",
+   "kind": "rule",
+   "source": "modes/revise.md:135",
+   "home": "modes/revise.md",
+   "text": "finding present in both runs is map drift: name it in the close-out, never"
+  },
+  {
+   "id": "revise-14",
+   "kind": "rule",
+   "source": "modes/revise.md:150",
+   "home": "modes/revise.md",
+   "text": "an owner and a BLOCKING/non-blocking flag, that §4 invariants name an"
+  },
+  {
+   "id": "upgrade-1",
+   "kind": "writes",
+   "source": "modes/upgrade.md:3",
+   "home": "modes/upgrade.md",
+   "text": "Writes: every promise pin site (`.claude/settings.json`'s promise marketplace `source.ref`, each `pinFiles` match) and the config's missing keys only through `scripts/upgrade.py`; the promise section only through the target release's `adopt.py`; this machine's plugin only through `scripts/pin_machine.py`; one branch, one commit and one pull request, all on the human's one yes. Never the default branch, never a merge."
+  },
+  {
+   "id": "upgrade-2",
+   "kind": "rule",
+   "source": "modes/upgrade.md:14",
+   "home": "modes/upgrade.md",
+   "text": "reads and merges it: the pin moves only in a pull request a human has read."
+  },
+  {
+   "id": "upgrade-3",
+   "kind": "rule",
+   "source": "modes/upgrade.md:16",
+   "home": "modes/upgrade.md",
+   "text": "`adopt` never moves a pin."
+  },
+  {
+   "id": "upgrade-4",
+   "kind": "rule",
+   "source": "modes/upgrade.md:34",
+   "home": "modes/upgrade.md",
+   "text": "- `missing-ref` → the pinned tag is not upstream (never pushed, or a branch other than"
+  },
+  {
+   "id": "upgrade-5",
+   "kind": "rule",
+   "source": "modes/upgrade.md:40",
+   "home": "modes/upgrade.md",
+   "text": "- `unreachable` → say so, and stop. Never guess a tag or a sha. A private upstream is"
+  },
+  {
+   "id": "upgrade-6",
+   "kind": "rule",
+   "source": "modes/upgrade.md:55",
+   "home": "modes/upgrade.md",
+   "text": "config's `branch` is `current` (any other value is `arm`'s pattern). Never the default branch;"
+  },
+  {
+   "id": "upgrade-7",
+   "kind": "rule",
+   "source": "modes/upgrade.md:81",
+   "home": "modes/upgrade.md",
+   "text": "with its output, never skipped, and the pull request says so."
+  },
+  {
+   "id": "upgrade-8",
+   "kind": "rule",
+   "source": "modes/upgrade.md:85",
+   "home": "modes/upgrade.md",
+   "text": "<version>`), push, and open the pull request (below). Never merge it."
+  },
+  {
+   "id": "upgrade-9",
+   "kind": "rule",
+   "source": "modes/upgrade.md:92",
+   "home": "modes/upgrade.md",
+   "text": "`\"vendored\": true`, which `upgrade.py` refuses to move alone; no such site and the skill"
+  },
+  {
+   "id": "upgrade-10",
+   "kind": "rule",
+   "source": "modes/upgrade.md:126",
+   "home": "modes/upgrade.md",
+   "text": "does not work for a project-scope plugin: uninstall is refused, and install says it is"
+  }
+ ]
+}

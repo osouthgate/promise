@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Budgets are in bytes, not lines: `tests/test_shape.py` holds a byte budget for `SKILL.md`,
+  each mode file and the references a run reads, set at today's sizes. A new
+  `tests/rule_inventory.json` lists each rule and `Writes:` line of the mode files (175)
+  with its home, and a test keeps each one word for word, so a later move cannot drop one.
+  No behaviour change.
 - Service agreements join the map check. `capability_find.py --check` fails a row
   whose `servicePolicyRefs` names a policy the map does not define, and a policy
   without a unique id. `check.py` (and so the Action's map checks) also runs

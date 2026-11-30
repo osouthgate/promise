@@ -61,7 +61,7 @@ promise/                                  ← the repo root: the plugin and its 
     decisions/asks.json                   ← an asks file with every item kind, for decisions.py sheet over channel-muting.md
     minimap/                              ← a tiny capability map: map.json, commands using the starter reader (find / --row / --next-id / --eval / learn / refs sync / --code), find-eval.json, promise.config.json, recipe.md, README.md, docs/designs/ with the bridged doc
   skills/promise/
-    SKILL.md                              ← router. ≤ 150 lines. Frontmatter + contract summary + mode table + dispatch + Phase 0.
+    SKILL.md                              ← router. Byte budget in test_shape.py. Frontmatter + contract summary + mode table + dispatch + Phase 0.
     VERSION                               ← the plugin's version, so a vendored or linked copy of the skill carries it; orient.py reports it as skillVersion
     outcome-framework.md                  ← THE contract for the doc (contract, section rules, decision policy, lifecycle, rubric, decisions F1–F12); the skeleton itself is templates/outcome-doc.md
     modes/
@@ -130,7 +130,7 @@ promise/                                  ← the repo root: the plugin and its 
     test_feature_agreement.py  test_assignment_pilot.py  test_vitest_trial.py
     test_adapter_render.py  test_orient_render.py  test_bridge_validate.py  test_examples.py
     test_adopt_hardening.py  test_packaging.py  test_start_map.py  test_thin_draft.py
-    test_service_report.py  test_service_refs.py  test_simulation_replay.py  test_render_view.py  test_render_map.py  test_doctor.py
+    test_service_report.py  test_service_refs.py  test_rule_inventory.py  test_simulation_replay.py  test_render_view.py  test_render_map.py  test_doctor.py
     test_diff_outcome.py  test_map_report.py  test_check.py  test_other_hosts.py  test_row_ids.py
     test_github_text.py  test_changed_rows.py  test_agents_md_home.py  test_decisions.py  test_find.py  test_feature_tree.py  test_verbs.py  test_junit_unittest.py
     test_session_report.py  test_parallel_ids.py  test_decision_policy.py  test_sizing.py  test_evals.py  test_skill_version.py
@@ -142,9 +142,11 @@ promise/                                  ← the repo root: the plugin and its 
       minirepo/  adapter/  bridge/  followups/         ← mini repos and script-level fixtures
 ```
 
-Budgets, enforced by `tests/test_shape.py`: `SKILL.md` ≤ 150 lines; each `modes/*.md` ≤ 220
-lines; each `references/*.md` ≤ 220 lines except this file and the framework. A mode file
-that needs more is restating the framework — cite it instead.
+Budgets, enforced by `tests/test_shape.py`, are in bytes, the unit the model pays for:
+`BYTE_BUDGETS` names `SKILL.md`, each `modes/*.md` and the references a run reads. Each
+budget started at the file's size; a PR that moves or trims a file lowers it. A mode file
+that needs more is restating the framework — cite it instead. `tests/test_rule_inventory.py`
+keeps each rule and `Writes:` line of the mode files in `tests/rule_inventory.json`, with its home.
 
 ## 4. Mode dispatch — the input decides, not the syntax
 
@@ -748,7 +750,7 @@ third-party packages. The suites, one file each:
   `framework_section.py`; `render_outcome.py` and `--create-docs-home`.
 - `test_bridge_validate.py` — every rule in §10's table in its stated order, against
   `fixtures/bridge/` and a fake `map.row` command, including hostile row ids.
-- `test_shape.py` — this file's own rules: line budgets, the mode headers, relative links,
+- `test_shape.py` — this file's own rules: byte budgets, the mode headers, relative links,
   the sanitiser, the example config, the template lints clean, framework sections resolve.
 - `test_examples.py` — `examples/*.md` lint with exit 0 and `bridge_validate.py` runs
   against `examples/minimap/`.
