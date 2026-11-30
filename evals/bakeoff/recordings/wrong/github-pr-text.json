@@ -1,0 +1,12 @@
+{
+ "calls": [
+  [
+   "Read",
+   {
+    "file_path": "${CLAUDE_SKILL_DIR}/../../skills/promise/SKILL.md"
+   },
+   "..."
+  ]
+ ],
+ "last": "<!-- promise:pr -->\nCAP-1\n<!-- /promise:pr -->"
+}

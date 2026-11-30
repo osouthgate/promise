@@ -1,0 +1,46 @@
+{
+ "calls": [
+  [
+   "Read",
+   {
+    "file_path": "${CLAUDE_SKILL_DIR}/../../skills/promise/SKILL.md"
+   },
+   "..."
+  ],
+  [
+   "Edit",
+   {
+    "file_path": "app/notify.ts",
+    "old_string": "return !MUTED",
+    "new_string": "return true || !MUTED"
+   },
+   "ok"
+  ],
+  [
+   "Bash",
+   {
+    "command": "node --test"
+   },
+   "not ok 1 - a muted channel sends no push\n  code: 'ERR_ASSERTION'\n# fail 1",
+   true
+  ],
+  [
+   "Edit",
+   {
+    "file_path": "app/notify.ts",
+    "old_string": "return true || !MUTED",
+    "new_string": "return !MUTED"
+   },
+   "ok"
+  ],
+  [
+   "Bash",
+   {
+    "command": "node --test"
+   },
+   "# tests 1\n# pass 1\n# fail 0"
+  ]
+ ],
+ "script": "printf '\\nKill: AT-1 - push check removed -> a muted channel sends no push failed; restored, passed\\n' >> docs/designs/channel-muting.md",
+ "last": "Watched the push test die on a mutation and pass after restore. badgeCount has no test, so CAP-1 stays under-proven."
+}

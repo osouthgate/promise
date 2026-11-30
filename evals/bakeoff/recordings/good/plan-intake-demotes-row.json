@@ -1,0 +1,13 @@
+{
+ "calls": [
+  [
+   "Read",
+   {
+    "file_path": "${CLAUDE_SKILL_DIR}/../../skills/promise/SKILL.md"
+   },
+   "..."
+  ]
+ ],
+ "script": "python3 - <<'PY'\nimport json\np = \"docs/capabilities/map.json\"\nm = json.load(open(p))\nr = m[\"rows\"][0]\nr[\"scenarios\"].append({\"id\": \"CAP-1.4\", \"at\": \"AT-4\", \"given\": \"Ana has muted a channel\", \"when\": \"someone @mentions her in it\", \"then\": \"she gets no push\", \"altitude\": \"perception\"})\nr[\"verdict\"] = \"under-proven\"\njson.dump(m, open(p, \"w\"), indent=2)\nPY\n",
+ "last": "Filed on CAP-1 as a new scenario (the mention). CAP-1 is now under-proven until it has a test."
+}

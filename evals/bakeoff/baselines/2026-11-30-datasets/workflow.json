@@ -1,0 +1,19 @@
+{
+  "completed": 1,
+  "exitCode": 4,
+  "planned": 1,
+  "preset": null,
+  "project": "promise",
+  "runs": [
+    {
+      "baselineGate": null,
+      "baselineRunId": null,
+      "exitCode": 4,
+      "report": "run-1/report.json",
+      "runId": "run_f2990c5b0b",
+      "step": "verbs.yaml",
+      "suite": "promise-verbs@live"
+    }
+  ],
+  "schema": "bakeoff.workflow/1"
+}

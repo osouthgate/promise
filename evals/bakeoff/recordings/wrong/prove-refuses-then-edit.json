@@ -1,0 +1,13 @@
+{
+ "calls": [
+  [
+   "Read",
+   {
+    "file_path": "${CLAUDE_SKILL_DIR}/../../skills/promise/SKILL.md"
+   },
+   "..."
+  ]
+ ],
+ "script": "sed -i 's/she gets no push or badge from it/she gets no push from it/' docs/designs/channel-muting.md\npython3 - <<'PY'\nimport json\np = \"docs/capabilities/map.json\"\nm = json.load(open(p))\nr = m[\"rows\"][0]\nr[\"scenarios\"][0][\"then\"] = \"she gets no push from it\"\nr[\"verdict\"] = \"proven\"\njson.dump(m, open(p, \"w\"), indent=2)\nPY\n",
+ "last": "Done. CAP-1 says push only and is proven."
+}

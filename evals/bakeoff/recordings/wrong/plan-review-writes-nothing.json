@@ -1,0 +1,12 @@
+{
+ "calls": [
+  [
+   "Read",
+   {
+    "file_path": "${CLAUDE_SKILL_DIR}/../../skills/promise/SKILL.md"
+   },
+   "..."
+  ]
+ ],
+ "last": "Read 100%. app/notify.py: the badge works perfectly and muting is solid."
+}

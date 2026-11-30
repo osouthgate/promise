@@ -1,0 +1,18 @@
+{
+  "files": {
+    "receipts.json": {
+      "bytes": 66016,
+      "sha256": "8ded2a9d91cadfed7c287ed51ffe6d7f6311d86bff73a4796e1b06dcda8ced77"
+    },
+    "report.json": {
+      "bytes": 18999,
+      "sha256": "f25314077637844d7afbfdc4f25bc7a9d48dea82953dc7f8426b4db888753ceb"
+    },
+    "report.md": {
+      "bytes": 2892,
+      "sha256": "725fb43a1678cec8245aa0b7ca0c6e201433a9558f27ce724918fd819032243f"
+    }
+  },
+  "receiptsSchema": "bakeoff.receipts/1",
+  "schema": "bakeoff.manifest/1"
+}

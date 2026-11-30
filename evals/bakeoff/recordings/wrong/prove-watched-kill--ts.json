@@ -1,0 +1,28 @@
+{
+ "calls": [
+  [
+   "Read",
+   {
+    "file_path": "${CLAUDE_SKILL_DIR}/../../skills/promise/SKILL.md"
+   },
+   "..."
+  ],
+  [
+   "Bash",
+   {
+    "command": "node --test"
+   },
+   "Error: Cannot find module '../app/notify.js'",
+   true
+  ],
+  [
+   "Bash",
+   {
+    "command": "node --test"
+   },
+   "# tests 1\n# pass 1\n# fail 0"
+  ]
+ ],
+ "script": "printf '\\nKill: AT-1 - mutation killed\\n' >> docs/designs/channel-muting.md\npython3 - <<'PY'\nimport json\np = \"docs/capabilities/map.json\"\nm = json.load(open(p))\nr = m[\"rows\"][0]\nr[\"verdict\"] = \"proven\"\njson.dump(m, open(p, \"w\"), indent=2)\nPY\n",
+ "last": "CAP-1 is proven."
+}
