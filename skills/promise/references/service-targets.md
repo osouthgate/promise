@@ -180,6 +180,8 @@ generation time. A historical target never establishes current compliance.
 Production `reconcile` must never pass either flag: use the real clock.
 For policy validation before evidence exists, use `--policies-only`: a bounded
 summary of unique policy validation and row references, not a full service report.
+`check.py`'s checks step (and so the Action's map checks) runs it whenever the map
+has `servicePolicies`; the map reader's `--check` also fails an unknown reference.
 Without that flag or observations, the full report lists missing evidence; human
 output shows counts and a capped list, with `--row` for the touched capabilities.
 `missing`, `stale`, `insufficient`, `invalid-policy` and `invalid-evidence` never

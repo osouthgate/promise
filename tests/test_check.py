@@ -512,11 +512,30 @@ class ChecksStep(Project):
         self.configure([f"{self.python} docs/capabilities/capability_find.py --check"])
         self.assertIn("promise check: checks: ok (1 command and the service policies from map.checks)",
                       self.check("--no-lint").stdout)
+        self.assertNotIn("Policy validation only", self.check("--no-lint").stdout)  # a pass prints one line
+        report = self.step("checks", "--no-lint")
+        self.assertEqual(len(report["argv"]), len(report["output"]))
         data["servicePolicies"] = [dict(policy, maxAgeSeconds=0)]
         path.write_text(json.dumps(data), encoding="utf-8")
-        result = self.check("--no-lint")
-        self.assertEqual(result.returncode, 1, result.stdout)
-        self.assertIn("service_report.py --policies-only found invalid service policies", result.stdout)
+        for checks in ([f"{self.python} docs/capabilities/capability_find.py --check"], [], None):
+            with self.subTest(checks=checks):
+                if checks is None:
+                    self.write_config({"version": 1, "map": MAP_CONFIG})
+                else:
+                    self.configure(checks)
+                result = self.check("--no-lint")
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertIn("service_report.py --policies-only found invalid service policies", result.stdout)
+        data["servicePolicies"] = [policy]
+        path.write_text(json.dumps(data), encoding="utf-8")
+        self.configure([])
+        self.assertIn("promise check: checks: ok (the service policies (map.checks is empty))",
+                      self.check("--no-lint").stdout)
+
+    def test_a_map_file_it_cannot_find_is_named_not_skipped_in_silence(self) -> None:
+        self.write_map([row()])
+        self.write_config({"version": 1, "map": dict(MAP_CONFIG, find=f"{self.python} -c pass", checks=[])})
+        self.assertIn("service policies not checked: map.file is not set", self.check("--no-lint").stdout)
 
     def test_checks_run_in_order_as_argv_and_stop_at_the_first_failure(self) -> None:
         self.write_map([row()])

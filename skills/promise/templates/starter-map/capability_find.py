@@ -994,9 +994,7 @@ def check_features(data: Any, rows: Any, base_dir: str = HERE) -> List[str]:
 def check_service_refs(data: Any, rows: Any) -> List[str]:
     """Each row's servicePolicyRefs names a policy in servicePolicies. The
     policies themselves are checked by the skill's service_report.py."""
-    policies = data.get("servicePolicies") if isinstance(data, dict) else None
-    if policies is None:
-        policies = []
+    policies = data.get("servicePolicies", []) if isinstance(data, dict) else []
     if not isinstance(policies, list):
         return ["SERVICE_POLICIES: servicePolicies is not a list"]
     ids: List[str] = []
@@ -1860,8 +1858,7 @@ def subfeature_page(tree: Dict[str, Any], rows: List[Dict[str, Any]], sid: str,
                 if refs:
                     kinds = {p.get("id"): p.get("kind") for p in _list(policies) if isinstance(p, dict)}
                     named = ", ".join(f"`{r}`" + (f" ({kinds[r]})" if kinds.get(r) else "") for r in refs)
-                    lines += [f"Service policies: {named}. Their evidence is reported by the skill's "
-                              f"`service_report.py --row {rid}`, not by this verdict.", ""]
+                    lines += [f"Service policies: {named}. Evidence: `service_report.py --row {rid}`.", ""]
                 if row:
                     cited = [(lane, t) for lane in ("tests", "e2eTests", "evalTests", "siblingTests")
                              for t in _list(row.get(lane))]

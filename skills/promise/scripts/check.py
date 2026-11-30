@@ -439,33 +439,53 @@ def gate_step(args: argparse.Namespace, cwd: str, docs_home: Optional[str], conf
     return step("gate", FAILED, f"{', '.join(failed)}: bridge_validate.py found an error", run)
 
 
-def service_policies_run(cwd: str, map_value: dict) -> Optional[Dict[str, Any]]:
+def service_policies_run(cwd: str, map_value: dict) -> Tuple[Optional[Dict[str, Any]], str]:
     """``service_report.py --policies-only`` when the map defines service
-    policies; ``None`` when it defines none or its file cannot be read."""
-    path, _reason = map_file(map_value)
+    policies, and ``""``; else ``None`` and why nothing ran when that is
+    worth saying (the map file is unknown or cannot be read)."""
+    path, reason = map_file(map_value)
     if path is None:
-        return None
+        return None, f"service policies not checked: {reason}"
     try:
         with open(os.path.join(cwd, path), encoding="utf-8") as handle:
             data = json.load(handle)
-    except (OSError, ValueError):
-        return None
+    except (OSError, ValueError) as exc:
+        return None, f"service policies not checked: cannot read {path}: {exc}"
     if not isinstance(data, dict) or "servicePolicies" not in data:
-        return None
-    return run_script("service_report.py", ["--map", path, "--policies-only"], cwd, as_json=False)
+        return None, ""
+    run = run_script("service_report.py", ["--map", path, "--policies-only"], cwd, as_json=False)
+    return dict(run, op="service_report.py --policies-only"), ""
 
 
 def checks_step(args: argparse.Namespace, cwd: str, map_value: Optional[dict], map_usable: bool,
                 warnings: List[str]) -> Dict[str, Any]:
     """Run ``map.checks`` -- the project's own checks of its map -- through
     adapter.py's sequence: each an argv line with no shell, in order,
-    stopping at the first that fails."""
+    stopping at the first that fails. Then, when the map defines service
+    policies, ``service_report.py --policies-only``, with or without
+    ``map.checks``."""
     if args.no_map and not getattr(args, "map_checks", False):
         return step("checks", SKIPPED, "--no-map")
     if map_value is None or map_value is False:
         return step("checks", SKIPPED, "no map configured" if map_value is None else NO_MAP_ON_PURPOSE)
     if not map_usable:
         return step("checks", SKIPPED, next((w for w in warnings if w.startswith("map incomplete")), "map incomplete"))
+    service, note = service_policies_run(cwd, map_value)
+
+    def done(status: str, reason: str, run: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        if service is None:
+            return step("checks", status, f"{reason}; {note}" if note else reason, run)
+        run = run or {"argv": [], "exit": 0, "stdout": "", "stderr": "", "output": []}
+        quiet = service["exit"] == 0  # the step line says it passed; its summary is noise
+        run = {"argv": run["argv"] + [service["argv"]], "exit": service["exit"],
+               "stdout": run["stdout"] + ("" if quiet else service["stdout"]),
+               "stderr": run["stderr"] + service["stderr"], "output": run["output"] + [service]}
+        if not quiet:
+            return step("checks", FAILED, "service_report.py --policies-only found invalid service policies", run)
+        if status == OK:
+            return step("checks", OK, reason.replace(" from map.", " and the service policies from map.", 1), run)
+        return step("checks", OK, f"the service policies ({reason})", run)
+
     key = "checks"
     if args.ci_checks and args.base and "ciChecks" in map_value:
         from pathlib import Path
@@ -478,12 +498,12 @@ def checks_step(args: argparse.Namespace, cwd: str, map_value: Optional[dict], m
                 key = "ciChecks"
     checks = map_value.get(key)
     if checks is None:
-        return step("checks", SKIPPED, f"map.{key} is not configured")
+        return done(SKIPPED, f"map.{key} is not configured")
     if not isinstance(checks, list):
         return step("checks", FAILED, f"map.{key} is not a list of commands")
     commands = [(f"map.{key}[{i}]", c) for i, c in enumerate(checks) if c not in (None, "")]
     if not commands:
-        return step("checks", SKIPPED, f"map.{key} is empty")
+        return done(SKIPPED, f"map.{key} is empty")
     env = dict(os.environ)
     if args.base:
         env["PROMISE_BASE_REF"] = args.base
@@ -497,14 +517,7 @@ def checks_step(args: argparse.Namespace, cwd: str, map_value: Optional[dict], m
     }
     if code == 0:
         count = "1 command" if len(results) == 1 else f"{len(results)} commands"
-        service = service_policies_run(cwd, map_value)
-        if service is not None:
-            run = {**run, "argv": run["argv"] + [service["argv"]], "exit": service["exit"],
-                   "stdout": run["stdout"] + service["stdout"], "stderr": run["stderr"] + service["stderr"]}
-            if service["exit"] != 0:
-                return step("checks", FAILED, "service_report.py --policies-only found invalid service policies", run)
-            count += " and the service policies"
-        return step("checks", OK, f"{count} from map.{key}", run)
+        return done(OK, f"{count} from map.{key}", run)
     return step("checks", FAILED, f"{results[-1]['op']} exited {code}", run)
 
 

@@ -5,11 +5,12 @@
 - Service agreements join the map check. `capability_find.py --check` fails a row
   whose `servicePolicyRefs` names a policy the map does not define, and a policy
   without a unique id. `check.py` (and so the Action's map checks) also runs
-  `service_report.py --policies-only` when the map has `servicePolicies`.
+  `service_report.py --policies-only` when the map has `servicePolicies`, also when
+  `map.checks` is empty or absent.
   A sub-feature page names each capability's service policies.
 - The pilot reader prints one verdict line per Rule on `--check`, not every page.
-  A watched assertion that two mutations hit shows once, with the count. A shallow
-  clone's baseline error says how to fix it.
+  A watched assertion that two mutations hit shows once, with the count. In a shallow
+  clone, the baseline error says how to fix it.
 
 ## 1.45.0
 

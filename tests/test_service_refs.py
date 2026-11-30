@@ -30,7 +30,7 @@ class ServiceRefs(unittest.TestCase):
 
     def write(self, refs, policies=(POLICY,)) -> None:
         data = json.loads(self.map.read_text(encoding="utf-8"))
-        data["servicePolicies"] = list(policies)
+        data["servicePolicies"] = None if policies is None else list(policies)
         data["rows"][0]["servicePolicyRefs"] = refs
         self.map.write_text(json.dumps(data), encoding="utf-8")
 
@@ -43,7 +43,7 @@ class ServiceRefs(unittest.TestCase):
         self.assertEqual(self.run_py(READER, "--check").returncode, 0)
         page = self.run_py(READER, "--page", "tasks.assignment").stdout
         self.assertIn(f"Service policies: `{POLICY['id']}` ({POLICY['kind']})", page)
-        self.assertIn("service_report.py --row CAP-1", page)
+        self.assertIn("Evidence: `service_report.py --row CAP-1`.", page)
 
     def test_an_unknown_reference_fails_the_map_check(self) -> None:
         self.write(["nope"])
@@ -59,6 +59,7 @@ class ServiceRefs(unittest.TestCase):
             ([POLICY["id"], POLICY["id"]], (POLICY,), "names service policy 'interactive-search' twice"),
             ([POLICY["id"]], (POLICY, POLICY), "SERVICE_POLICIES: policy id 'interactive-search' is used twice"),
             ([POLICY["id"]], ({"kind": "quantitative"},), "SERVICE_POLICIES: each service policy needs a string id"),
+            ([], None, "SERVICE_POLICIES: servicePolicies is not a list"),
         ):
             with self.subTest(code=code):
                 self.write(refs, policies)
