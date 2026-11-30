@@ -117,29 +117,41 @@ On GitHub, a person authorised by the base branch submits an **Approve** review
 on the final PR head. Include a line reading `Promise agreement` in the review
 body. The verifier reads GitHub's review API and checks the reviewer, review
 state and exact commit. A push requires a fresh approval at the new head.
-The CI template runs again on review submission, editing and dismissal.
-For a workflow that only triggers on the PR lifecycle, rerun the Action
-job after a review changes.
-
-The repository owner maintains `.promise-reviewers` on the protected base
-branch, with one numeric GitHub user ID per line. A trailing `#` comment is
-allowed. That policy must already be on the base branch when the PR runs.
-Choose an authorised reviewer distinct from the PR author, with credentials
-independent of the agent writing the PR. Pin the Action to a trusted commit
-and give it `contents: read` and `pull-requests: read`. Enforce it from a
-workflow your repository controls independently of the PR.
+The repository owner opts in by committing `.promise-reviewers` on the
+protected base branch, with one GitHub login per line. A trailing `#` comment
+is allowed. Existing numeric user IDs still work. This repository lists
+`osouthgate`. Open the PR from the bot account so Oliver can approve it
+from his own account. GitHub requires the approving reviewer to be distinct
+from the PR author.
 
 ### Installing the optional head status
 
-The repository's [base-side status workflow](../../../.github/workflows/feature-agreement.yml)
-checks open PRs to `main` from a main checkout and posts
-`promise/feature-agreement` directly to each live head SHA. Its
-[review signal](../../../.github/workflows/feature-agreement-review-signal.yml)
-only wakes it up. The verifier uses current GitHub API data even if the wake-up
-event has no PR metadata. Both jobs are off until the repository owner sets
-the Actions variable `PROMISE_AGREEMENT_STATUS` to `true`. For another
-repository, install both workflows and the trusted verifier on its protected
-default branch and set the target branch in the status workflow.
+The normal Promise CI template runs the project's checks without a review
+token. For repositories opting in, install the
+[base-side status workflow](../../../.github/workflows/feature-agreement.yml),
+its [review signal](../../../.github/workflows/feature-agreement-review-signal.yml)
+and the verifier on the protected default branch. Set the target branch in
+the workflow. The verifier looks for the policy before fetching history or
+calling GitHub. It checks open PRs and posts `promise/feature-agreement`
+directly to each live head SHA. A review submission, edit or dismissal runs
+the signal and agreement verifier only. Live API data lets the verifier
+refresh a fork PR when GitHub supplies no PR metadata in the signal.
+
+For scenario evidence, require both the CI watch replay and
+`promise/feature-agreement`. Run `--replay-watches` in the unprivileged
+test job. In the adopted workflow, set the Action's `map-checks` input to
+`"false"` and add the installed reader as a CI step. For the default map
+location, use `python3 docs/capabilities/capability_find.py --replay-watches`
+and set `PROMISE_BASE_REF` to the pull request's base SHA. Keep full checkout
+history so the reader can find the baseline. Keep `--check` in the local
+`map.checks` configuration.
+
+The protected verifier reads committed feature words and the
+evidence ledger declared in `map.json`, including changes confined to the
+ledger. It displays the words before and after the change and checks approval
+for that head.
+Locally, `--check` reports a proposed wording confirmation as requiring
+review until it is part of the trusted baseline.
 
 To use the status as an independent merge gate, require
 `promise/feature-agreement` from a dedicated GitHub App with write access to

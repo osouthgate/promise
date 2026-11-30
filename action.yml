@@ -11,7 +11,7 @@ inputs:
     required: false
     default: ""
   base-ref:
-    description: The git ref for local comparison and map checks. Defaults to the pull request's base commit. The GitHub review check always uses the base and head from GitHub's event.
+    description: The git ref for local comparison and map checks. Defaults to the pull request's base commit.
     required: false
     default: ""
   lint:
@@ -30,23 +30,6 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Verify accepted feature agreements
-      if: github.event_name == 'pull_request' || github.event_name == 'pull_request_review'
-      shell: bash
-      env:
-        BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        PROMISE_REVIEW_TOKEN: ${{ github.token }}
-        SCRIPTS: ${{ github.action_path }}/skills/promise/scripts
-      run: |
-        set -euo pipefail
-        if ! git cat-file -e "$BASE_SHA^{commit}"; then
-          git fetch --no-tags --quiet origin "$BASE_SHA"
-        fi
-        if [ "$(git rev-parse --is-shallow-repository)" = "true" ] &&
-           ! git diff --quiet --no-renames "$BASE_SHA" -- '*.feature'; then
-          git fetch --no-tags --quiet --unshallow origin "$(git rev-parse HEAD)" "$BASE_SHA"
-        fi
-        python3 -E "$SCRIPTS/feature_agreement.py" --base "$BASE_SHA" --github-review
     - name: promise checks
       shell: bash
       env:
@@ -85,6 +68,11 @@ runs:
         base="$BASE_REF"
         if [ -z "$base" ] && [ -n "${EVENT_BASE_SHA:-}" ]; then
           base="$EVENT_BASE_SHA"
+          if ! git cat-file -e "$base^{commit}"; then
+            depth=()
+            if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then depth=(--depth=1); fi
+            git fetch --no-tags --quiet "${depth[@]}" origin "$base"
+          fi
         fi
         if [ -z "$base" ] && [ -n "${GITHUB_BASE_REF:-}" ]; then
           depth=()
@@ -93,10 +81,9 @@ runs:
           base="origin/$GITHUB_BASE_REF"
         fi
         if [ -n "$base" ]; then
-          # Only feature changes can need commit history to verify an
-          # explicit draft followed by re-agreement.
           if [ "$(git rev-parse --is-shallow-repository)" = "true" ] &&
-             ! git diff --quiet --no-renames "$base" -- '*.feature'; then
+             git cat-file -e "$base:.promise-reviewers" 2>/dev/null &&
+             [ "$(python3 "$SCRIPTS/feature_agreement.py" --base "$base" --needs-history)" = yes ]; then
             git fetch --no-tags --quiet --unshallow origin "$(git rev-parse HEAD)" "$(git rev-parse "$base^{commit}")"
           fi
           args+=(--base "$base")

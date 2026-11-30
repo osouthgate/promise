@@ -13,7 +13,6 @@ import sys
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
-from urllib.request import Request, urlopen
 
 import diff_outcome
 import lint_outcome
@@ -21,6 +20,7 @@ import lint_outcome
 STATUS = re.compile(r"# Status: (agreed|draft)")
 SCENARIO = re.compile(r"(?:Scenario(?: Outline| Template)?|Example):")
 RULE_ID = re.compile(r"@CAP-[A-Za-z0-9_-]+")
+REVIEW_POLICY = ".promise-reviewers"
 REOPEN = "Revert the change, or set # Status: draft in the same change and have a human re-agree it."
 
 
@@ -271,117 +271,49 @@ def wording_changes(before: Agreement | None, after: Agreement):
     )) or "(wording unchanged)"
 
 
-def github_pr():
-    """Read the Actions event supplied by GitHub."""
-    if os.environ.get("GITHUB_EVENT_NAME") not in {"pull_request", "pull_request_review", "pull_request_target"}:
-        raise ValueError("the GitHub agreement check requires a pull request event")
-    with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as event:
-        pr = json.load(event)["pull_request"]
-    return validate_pr(os.environ["GITHUB_REPOSITORY"], pr)
+def has_agreement_changes(root: Path, base: str, *, committed=False):
+    """Find changed Gherkin agreements, excluding ordinary feature files."""
+    args = [base, "HEAD"] if committed else [base]
+    changed = git(root, "diff", "--name-only", "--no-renames", "-z", *args, "--", "*.feature")
+    for path in filter(None, map(os.fsdecode, changed.stdout.split(b"\0"))):
+        file = root / path
+        current = (committed_feature(root, "HEAD", path) if committed else
+                   file.read_text(encoding="utf-8", errors="replace")
+                   if not file.is_symlink() and file.is_file() else None)
+        for text in (committed_feature(root, base, path), current):
+            feature = parsed(text)
+            if feature.markers or feature.per_rule():
+                return True
+    return False
 
 
-def validate_pr(repo, pr):
-    head, base = pr["head"]["sha"], pr["base"]["sha"]
-    if (not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo)
-            or pr["base"]["repo"]["full_name"].casefold() != repo.casefold()
-            or not all(re.fullmatch(r"[0-9a-f]{40}", sha) for sha in (head, base))
-            or type(pr["number"]) is not int):
-        raise ValueError("invalid GitHub pull request identity")
-    return repo, pr
+def needs_history(root: Path, base: str):
+    """Only require a history fetch with policy on the base."""
+    return committed_feature(root, base, REVIEW_POLICY) is not None and has_agreement_changes(
+        root, base, committed=True)
 
 
-def github_request(path: str, payload=None):
-    request = Request(os.environ["GITHUB_API_URL"].rstrip("/") + path, headers={
-        "Authorization": f"Bearer {os.environ['PROMISE_REVIEW_TOKEN']}",
-        "Accept": "application/vnd.github+json",
-        "Content-Type": "application/json",
-    }, data=json.dumps(payload).encode() if payload is not None else None)
-    with urlopen(request, timeout=15) as response:
-        return json.load(response)
-
-
-def github_get(path: str):
-    return github_request(path)
-
-
-def github_pages(path: str):
-    separator = "&" if "?" in path else "?"
-    page = 1
-    while True:
-        entries = github_get(f"{path}{separator}per_page=100&page={page}")
-        yield from entries
-        if len(entries) < 100:
-            break
-        page += 1
-
-
-def approved_review(root: Path, event):
-    repo, pr = event
-    base, head = pr["base"]["sha"], pr["head"]["sha"]
-    policy = committed_feature(root, base, ".promise-reviewers")
-    allowed = {int(line) for raw in (policy or "").splitlines()
-               if re.fullmatch(r"[0-9]+", line := raw.partition("#")[0].strip())}
-    allowed.discard(pr["user"]["id"])
-    if not allowed:
-        return False
-    path = f"/repos/{repo}/pulls/{pr['number']}"
-    live = github_get(path)
-    if (live["head"]["sha"] != head or live["base"]["sha"] != base
-            or live["user"]["id"] != pr["user"]["id"]):
-        return False
-    latest = {}
-    for review in github_pages(f"{path}/reviews"):
-        user = review.get("user") or {}
-        if (user.get("type") == "User" and user.get("id") in allowed
-                and review.get("state") in {"APPROVED", "CHANGES_REQUESTED", "DISMISSED"}):
-            latest[user["id"]] = review
-    return any(review["state"] == "APPROVED" and review["commit_id"] == head
-               and "Promise agreement" in (review.get("body") or "").splitlines()
-               for review in latest.values())
-
-
-def git_results(cwd: Path, base: str | None = None, event=None, head_only: bool = False):
+def git_results(cwd: Path, base: str | None = None, *, head: str | None = None,
+                review=None, review_message: str = ""):
     staged = base is None
     root = Path(os.fsdecode(git(cwd, "rev-parse", "--show-toplevel").stdout.rstrip(b"\n")))
-    tip = event[1]["head"]["sha"] if event else "HEAD"
+    tip = head or "HEAD"
     baseline = base or "HEAD"
     if base:
-        if event:
-            event_base = event[1]["base"]["sha"]
-            fork = merge_base(root, event_base, tip)
-            if head_only:
-                if fork is None:
-                    raise ValueError("the GitHub agreement check needs full pull request history")
-                baseline = fork
-            else:
-                parents = git(root, "show", "-s", "--format=%P", "HEAD").stdout.decode().split()
-                if parents == [event_base, tip]:
-                    baseline = event_base
-                elif git(root, "rev-parse", "HEAD").stdout.decode().strip() == tip:
-                    if fork is None:
-                        raise ValueError("the GitHub agreement check needs full pull request history")
-                    baseline = fork
-                else:
-                    shallow = git(root, "rev-parse", "--is-shallow-repository").stdout.strip() == b"true"
-                    if shallow and git(root, "diff", "--quiet", event_base, "HEAD",
-                                       "--", "*.feature", check=False).returncode == 0:
-                        return []
-                    raise ValueError("checked out HEAD does not match the GitHub pull request")
+        fork = merge_base(root, base, tip)
+        if fork is None:
+            if head or needs_history(root, base):
+                raise ValueError("feature agreements need an unambiguous merge base; fetch full history")
         else:
-            fork = merge_base(root, base, tip)
-            if fork is None:
-                shell_diff = git(root, "diff", "--name-only", "-z", base, "--", "*.feature").stdout
-                if shell_diff:
-                    raise ValueError("feature agreements need an unambiguous merge base; fetch full history")
-                return []
-            current = git(root, "show", "-s", "--format=%P", "HEAD").stdout.decode().split()
-            if len(current) == 2 and current[0] == fork:
-                tip = current[1]  # Local test merge, base side is already in HEAD.
             baseline = fork
+            if not head:
+                parents = git(root, "show", "-s", "--format=%P", "HEAD").stdout.decode().split()
+                if len(parents) == 2 and parents[0] == fork:
+                    tip = parents[1]  # Local test merge, base side is already in HEAD.
     # Disable rename detection so a disappeared source keeps its original identity.
     args = ["--cached"] if staged else [baseline]
-    if event:
-        args.append(tip if head_only else "HEAD")
+    if head:
+        args.append(head)
     changed = git(root, "diff", "--name-only", "--no-renames", "-z", *args, "--", "*.feature")
     results = []
     history = None
@@ -394,10 +326,8 @@ def git_results(cwd: Path, base: str | None = None, event=None, head_only: bool 
         if staged:
             entry = git(root, "ls-files", "--stage", "--", f":(literal){path}").stdout
             after = blob(root, f":{path}") if entry.startswith((b"100644 ", b"100755 ")) else None
-        elif head_only:
-            after = committed_feature(root, tip, path)
-        elif event:
-            after = committed_feature(root, "HEAD", path)
+        elif head:
+            after = committed_feature(root, head, path)
         else:
             target = root / path
             after = (target.read_text(encoding="utf-8", errors="replace")
@@ -407,12 +337,10 @@ def git_results(cwd: Path, base: str | None = None, event=None, head_only: bool 
         per_rule = old.per_rule() or new.per_rule()
         if not staged and (old.markers or new.markers or per_rule):
             if history is None:
-                history = review_history(root, event[1]["base"]["sha"] if event else base, tip)
+                history = review_history(root, base, tip)
             try:
                 old_items, new_items = agreements(old, per_rule), agreements(new, per_rule)
                 reviewed = reviewed_versions(root, path, history, per_rule)
-                head_items = (agreements(parsed(committed_feature(root, tip, path)), per_rule)
-                              if event and not head_only else new_items)
             except ValueError as exc:
                 findings.append(lint_outcome.finding("FEATURE_CHANGED", None, str(exc), "error"))
             else:
@@ -432,23 +360,14 @@ def git_results(cwd: Path, base: str | None = None, event=None, head_only: bool 
                             "FEATURE_DRAFT_REQUIRED", candidate.line,
                             f"Rule {identity} needs a draft commit followed by a marker-only agreement.", "error",
                         ))
-                    head_item = head_items.get(identity)
-                    if event and (not head_item or head_item.status != "agreed" or head_item.words != candidate.words):
-                        findings.append(lint_outcome.finding(
-                            "FEATURE_REVIEW_REQUIRED", candidate.line,
-                            f"{identity} differs from the agreement on GitHub PR head {tip}. "
-                            "Update the PR and review the resulting head.", "error",
-                        ))
-                        continue
-                    if event and approval is None:
+                    if head and approval is None:
                         try:
-                            approval = approved_review(root, event)
+                            approval = bool(review and review())
                         except (OSError, KeyError, TypeError, ValueError):
                             approval = False
-                    if event and not approval:
-                        message = (f"{identity} needs a distinct authorised GitHub review for "
-                                   f"{tip}. A reviewer listed in the base branch's .promise-reviewers must "
-                                   "submit an Approve review with a line reading Promise agreement.\n"
+                    if head and not approval:
+                        message = (f"{identity} needs a distinct authorised GitHub review. "
+                                   f"{review_message}\n"
                                    f"{wording_changes(prior, candidate)}")
                         findings.append(lint_outcome.finding("FEATURE_REVIEW_REQUIRED", candidate.line, message, "error"))
                     elif via_draft:
@@ -478,14 +397,13 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base", required=True, help="Git ref holding the earlier agreement")
     parser.add_argument("--json", action="store_true", help="Print findings as JSON")
-    parser.add_argument("--github-review", action="store_true", help="Require a trusted GitHub review for acceptance")
-    parser.add_argument("--head-only", action="store_true", help="Inspect the GitHub PR head as data")
+    parser.add_argument("--needs-history", action="store_true", help="Print yes if changed features need history")
     args = parser.parse_args(argv)
-    if args.head_only and not args.github_review:
-        parser.error("--head-only needs --github-review")
     try:
-        event = github_pr() if args.github_review else None
-        results = git_results(Path.cwd(), args.base, event, args.head_only)
+        if args.needs_history:
+            print("yes" if needs_history(Path.cwd(), args.base) else "no")
+            return 0
+        results = git_results(Path.cwd(), args.base)
     except (subprocess.CalledProcessError, OSError, ValueError, KeyError, TypeError) as exc:
         detail = os.fsdecode(exc.stderr).strip() if isinstance(exc, subprocess.CalledProcessError) else str(exc)
         print(f"feature_agreement.py: {detail}", file=sys.stderr)

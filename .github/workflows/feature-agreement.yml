@@ -23,14 +23,14 @@ concurrency:
 
 jobs:
   agreement:
-    if: vars.PROMISE_AGREEMENT_STATUS == 'true' && (github.event_name != 'workflow_run' || github.event.workflow_run.event == 'pull_request_review')
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'pull_request_review'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/heads/main
-          fetch-depth: 0
+          fetch-depth: 1
       - name: Refresh agreement statuses on open PR heads
         env:
           PROMISE_BASE_BRANCH: main

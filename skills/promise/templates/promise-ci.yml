@@ -15,12 +15,8 @@ name: promise
 on:
   pull_request:
     types: [opened, synchronize, reopened, edited]  # edited: a new Size: line is checked again
-  pull_request_review:
-    types: [submitted, edited, dismissed]
-
 permissions:
   contents: read
-  pull-requests: read
 
 jobs:
   promise:
