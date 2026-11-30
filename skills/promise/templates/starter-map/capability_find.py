@@ -2000,14 +2000,11 @@ def main(argv=None) -> int:
         problems += merge_problems(args.map, rows, data.get("leftOut") if isinstance(data, dict) else None,
                                    retired_ids(data))
         if evidence is not None and not problems:
-            from capability_baseline import check_evidence, replay_watches
+            from capability_baseline import check_evidence
 
             try:
                 before = evidence.artifacts()
-                if args.replay_watches:
-                    replay_watches(evidence, ref)
-                else:
-                    check_evidence(evidence, ref)
+                check_evidence(evidence, ref, replay_only=args.replay_watches)
                 after = read_evidence()
                 if (before != after.artifacts() or evidence.config != after.config
                         or evidence.evidence != after.evidence):

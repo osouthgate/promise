@@ -3,7 +3,7 @@
 import difflib
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import posixpath
 import subprocess
 
@@ -33,20 +33,20 @@ def committed_blob(root, commit, path):
 
 def committed_scope(manifest, data, paths):
     """Resolve a manifest's evidence scope against names at the same commit."""
-    root = posixpath.join(str(Path(manifest).parent), data.get("docRoot", "."))
+    root = posixpath.join(str(PurePosixPath(manifest).parent), data.get("docRoot", "."))
     config = data["scenarioEvidence"]
 
     def within_repo(value):
         location = posixpath.normpath(posixpath.join(root, value))
         if location == ".." or location.startswith(("../", "/")):
             raise ValueError(f"{manifest}: evidence paths must stay inside the repository")
-        return Path(location)
+        return PurePosixPath(location)
 
     tree, ledger = within_repo(data["tree"]), within_repo(config["ledger"])
     wanted = set(config["subfeatures"])
     files = {}
-    for name in paths:
-        path = Path(name)
+    for name in paths(tree) if callable(paths) else paths:
+        path = PurePosixPath(name)
         if path.suffix != ".feature" or not path.is_relative_to(tree):
             continue
         parts = path.relative_to(tree).parts
@@ -60,7 +60,7 @@ def committed_scope(manifest, data, paths):
         raise ValueError(f"{manifest}: evidence scope needs its committed sub-feature files")
     legacy_ids = {row["id"] for row in data.get("rows", [])
                   if isinstance(row, dict) and isinstance(row.get("id"), str)}
-    return ledger, list(files.values()), legacy_ids
+    return Path(ledger), [Path(path) for path in files.values()], legacy_ids
 
 
 def committed_evidence(root, commit, feature_paths, ledger_path, *, allow_absent=False, legacy_ids=()):
@@ -112,7 +112,10 @@ def local_baseline(context, ref=None):
                 raise ValueError("trusted capability map must be an object")
             if "scenarioEvidence" not in data:
                 return {}, {}
-            paths = git_output(top, "ls-tree", "-rz", "--name-only", commit).split("\0")
+            def paths(tree):
+                return git_output(top, "--literal-pathspecs", "ls-tree", "-rz", "--name-only",
+                                  commit, "--", str(tree)).split("\0")
+
             ledger, files, legacy_ids = committed_scope(manifest, data, paths)
             return committed_evidence(top, commit, files, ledger, legacy_ids=legacy_ids)
     # With no committed manifest, only an explicit baseline may start a new ledger.
@@ -217,27 +220,10 @@ def trusted_confirmations(context, key, baseline):
     return [entry for entry in records.get(key, {}).get("confirmations", []) if entry["to"] == current_hash]
 
 
-def check_evidence(context, ref=None, *, review=None, report=print):
-    """Replay current proof and require trusted review for each proposed confirmation."""
-    def require_review(key):
-        if review is None or not review():
-            raise ValueError(f"{key}: wording confirmation needs an authorised GitHub Approve review "
-                             "by osouthgate on this exact PR head")
-
-    _check_watches(context, ref, require_review, report)
-
-
-def replay_watches(context, ref=None, *, report=print):
-    """Replay evidence in an unprivileged job. This operation confers no agreement."""
-    def report_pending(key):
-        report(f"{key}: replay only. Wording confirmation still needs a separate GitHub review check.")
-
-    _check_watches(context, ref, report_pending, report)
-
-
-def _check_watches(context, ref, confirm, report):
+def check_evidence(context, ref=None, *, replay_only=False, report=print):
+    """Check local proof. CI can replay watches while a separate job verifies approval."""
     old_scenarios, old_records = local_baseline(context, ref)
-    current, records = context.current, context.evidence["scenarios"]
+    current, records = context.current, context.records
     if old_records.keys() - records.keys():
         raise ValueError("evidence.json must retain every scenario ID in the trusted baseline")
     if old_scenarios.keys() - current.keys() - {
@@ -252,7 +238,9 @@ def _check_watches(context, ref, confirm, report):
             validate_confirmation(confirmation)
     for key in proposed:
         validate_proposal(key, old_scenarios.get(key), current.get(key), old_records.get(key, {}), records[key])
-        confirm(key)
+        if not replay_only:
+            raise ValueError(f"{key}: wording confirmation needs an authorised GitHub Approve review on this exact PR head")
+        report(f"{key}: replay only. Wording confirmation still needs a separate GitHub review check.")
     words_changed = {
         key for key in old_scenarios.keys() & current.keys()
         if scenario_hash(old_scenarios[key]["fields"]) != scenario_hash(current[key]["fields"])
