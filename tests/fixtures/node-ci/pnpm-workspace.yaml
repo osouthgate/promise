@@ -1,0 +1,6 @@
+packages:
+  - mod
+  - v3
+  - v4
+onlyBuiltDependencies:
+  - '@anthropic-ai/claude-code'

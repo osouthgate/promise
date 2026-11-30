@@ -54,11 +54,12 @@ jobs:
           node-version: "22"
           package-manager-cache: false
       - name: Install Claude Code
-        run: npm install -g @anthropic-ai/claude-code@2.1.332
+        working-directory: tests/fixtures/node-ci
+        run: corepack pnpm --filter promise-claude-mod --fail-if-no-match install --frozen-lockfile
       - name: Validate the plugin and its mod
-        run: claude plugin validate --strict .claude-plugin/plugin.json
+        run: tests/fixtures/node-ci/mod/node_modules/.bin/claude plugin validate --strict .claude-plugin/plugin.json
       - name: Run the mod's tests
-        run: claude plugin test
+        run: tests/fixtures/node-ci/mod/node_modules/.bin/claude plugin test
 
   vitest-witness:
     runs-on: ubuntu-latest
@@ -79,16 +80,13 @@ jobs:
           node-version: "22"
           package-manager-cache: false
       - name: Install the Vitest witness runner
+        working-directory: tests/fixtures/node-ci
         env:
           VITEST: ${{ matrix.vitest }}
-        run: |
-          runner="$RUNNER_TEMP/promise-vitest"
-          cp -R tests/fixtures/vitest-trial/runner "$runner"
-          npm exec --yes --package=pnpm@10.32.1 -- pnpm --dir "$runner" \
-            --filter "promise-vitest-$VITEST" --fail-if-no-match install --frozen-lockfile
+        run: corepack pnpm --filter "promise-vitest-$VITEST" --fail-if-no-match install --frozen-lockfile
       - name: Exercise the native Vitest witness
         env:
           VITEST: ${{ matrix.vitest }}
         run: |
-          PROMISE_TEST_VITEST="$RUNNER_TEMP/promise-vitest/$VITEST/node_modules/.bin/vitest" \
+          PROMISE_TEST_VITEST="$PWD/tests/fixtures/node-ci/$VITEST/node_modules/.bin/vitest" \
             python3 -m unittest discover -s tests -p test_vitest_trial.py -v

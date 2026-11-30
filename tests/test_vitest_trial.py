@@ -4,6 +4,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -11,6 +12,7 @@ import unittest
 
 
 TRIAL = Path(__file__).resolve().parent / 'fixtures/vitest-trial/trial.py'
+NODE_CI = TRIAL.parent.parent / 'node-ci'
 SPEC = importlib.util.spec_from_file_location('vitest_trial', TRIAL)
 assert SPEC and SPEC.loader
 trial = importlib.util.module_from_spec(SPEC)
@@ -22,6 +24,33 @@ TAG = 'CAP-1.a'
 HEADING = "import { result } from './assignment.js'\n"
 TITLE = "test('[CAP-1.a] draws the result', async (context) => {\n"
 ASSERTION = "  expect(result).toBe('normal')\n"
+
+
+class NodeCiContractTest(unittest.TestCase):
+    def test_node_jobs_install_the_pinned_lockfile(self):
+        manager = json.loads((NODE_CI / 'package.json').read_text())['packageManager']
+        self.assertRegex(manager, r'^pnpm@\d+\.\d+\.\d+$')
+        workflow = (NODE_CI.parents[2] / '.github/workflows/tests.yml').read_text()
+        for job, selector in (('mod', 'promise-claude-mod'), ('vitest-witness', '"promise-vitest-$VITEST"')):
+            with self.subTest(job=job):
+                match = re.search(rf'(?ms)^  {job}:\n(.*?)(?=^  [\w-]+:\n|\Z)', workflow)
+                self.assertIsNotNone(match)
+                self.assertIn('working-directory: tests/fixtures/node-ci', match[1])
+                self.assertIn(f'run: corepack pnpm --filter {selector} --fail-if-no-match install --frozen-lockfile',
+                              match[1])
+                self.assertNotRegex(match[1], r'\b(?:npm|npx|pnpm)\s+(?:exec|add)|\bnpm\s+install\b')
+        self.assertIn('vitest: [v3, v4]', workflow)
+        self.assertEqual(workflow.count('mod/node_modules/.bin/claude plugin '), 2)
+        lock = (NODE_CI / 'pnpm-lock.yaml').read_text()
+        for project, package in (('mod', '@anthropic-ai/claude-code'), ('v3', 'vitest'), ('v4', 'vitest')):
+            with self.subTest(project=project):
+                manifest = json.loads((NODE_CI / project / 'package.json').read_text())
+                version = manifest['devDependencies'][package]
+                self.assertRegex(version, r'^\d+\.\d+\.\d+$')
+                section = re.search(rf'(?ms)^  {project}:\n(.*?)(?=^  [\w-]+:\n|^packages:\n)', lock)
+                self.assertIsNotNone(section)
+                self.assertIn(f'specifier: {version}\n', section[1])
+                self.assertIn(f'version: {version}', section[1])
 
 
 class VitestTrialTest(unittest.TestCase):
