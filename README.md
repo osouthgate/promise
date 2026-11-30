@@ -505,6 +505,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2 # Include both parents of GitHub's pull request merge.
+          persist-credentials: false
       - uses: osouthgate/promise@v1
 ```
 
