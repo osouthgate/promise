@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Non-functional requirements can trace to their source line. A service policy can
+  list `requirementRefs` (for example, a line of a client's requirements appendix).
+  The service report adds a `requirements` array: each line, its policies, every
+  row result, and `met`. A line is met only when a capability refers to it and all
+  its evidence is target or acceptable. `SKILL.md` and the service-assurance
+  contract say where each kind of NFR goes: a Rule, a quantitative policy or an
+  assessment. No new mode.
+
 ## 1.45.0
 
 - Startup shows up to five matching documents and a count for each status.

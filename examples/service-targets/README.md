@@ -34,6 +34,10 @@ evidence becomes `stale`. Replay results never establish current compliance. Wit
 [service-assurance contract](../../skills/promise/references/service-targets.md)
 for fields, boundaries, freshness and the limits of automatic evaluation.
 
+The accessibility and availability policies carry illustrative `requirementRefs`
+(`EX-NFR-ACC-1`, `EX-NFR-AVAIL-1`). The report's `requirements` array traces each
+line to its policies and row results. A line with any missing evidence is not met.
+
 For a large availability cohort, see [the bounded bucket format](../../skills/promise/references/service-targets.md).
 The collector exports complete cohort counts and condition extrema per time bucket;
 the report does not require an object per request. Export and record limits are

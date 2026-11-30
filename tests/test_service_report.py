@@ -190,6 +190,49 @@ class ServiceReport(unittest.TestCase):
         self.assertEqual([r['status'] for r in result['targets']], ['target', 'missing'])
         self.assertEqual(data['servicePolicies'], [policy])
 
+    def test_requirement_refs_trace_source_lines_to_row_results(self):
+        # A non-functional requirement line (a client's RFP or bid line) traces to the
+        # policies that answer it and to each capability's result. Illustrative ids only.
+        a11y = accessibility_policy()
+        a11y['requirementRefs'] = ['RFP A5 ACC-01', 'Bid E ACC-01']
+        residency = {'id': 'uk-data-residency', 'kind': 'assessment', 'revision': '1',
+                     'basis': 'Personal data is stored and processed only in the UK.',
+                     'scope': 'all stores and processors, production', 'method': 'architecture and supplier review',
+                     'criteria': {'target': 'Every store and processor is in the UK.',
+                                  'unacceptable': 'Any store or processor is outside the UK.'},
+                     'maxAgeSeconds': 86400, 'requirementRefs': ['RFP A5 DP-03']}
+        data = data_for(a11y)
+        data['servicePolicies'].append(residency)
+        data['rows'].append({'id': 'CAP-2', 'servicePolicyRefs': [a11y['id']]})
+        result = self.report(assessment(a11y), data=data)
+        self.assertEqual(result['targets'][0]['requirementRefs'], ['RFP A5 ACC-01', 'Bid E ACC-01'])
+        lines = {line['requirement']: line for line in result['requirements']}
+        self.assertEqual(sorted(lines), ['Bid E ACC-01', 'RFP A5 ACC-01', 'RFP A5 DP-03'])
+        acc = lines['RFP A5 ACC-01']
+        self.assertEqual(acc['policies'], ['accessible-interface'])
+        self.assertEqual([(r['row'], r['status']) for r in acc['results']], [('CAP-1', 'target'), ('CAP-2', 'missing')])
+        self.assertFalse(acc['met'], 'one capability missing evidence leaves the line not met')
+        self.assertEqual(lines['RFP A5 DP-03']['results'], [])
+        self.assertFalse(lines['RFP A5 DP-03']['met'], 'a policy no capability references is not coverage')
+        data['rows'].pop()
+        self.assertTrue({l['requirement']: l for l in self.report(assessment(a11y), data=data)['requirements']}
+                        ['RFP A5 ACC-01']['met'])
+        scoped = self.module.report(data, {'observations': [assessment(a11y)]}, NOW, ['CAP-1'])
+        self.assertEqual([l['requirement'] for l in scoped['requirements']], ['Bid E ACC-01', 'RFP A5 ACC-01'])
+
+    def test_requirement_refs_must_be_short_unique_lines(self):
+        for refs in ('RFP A5 ACC-01', [], ['x', 'x'], ['bad\nline'], ['x' * 201], [str(i) for i in range(21)], [1]):
+            policy = accessibility_policy()
+            policy['requirementRefs'] = refs
+            self.assertIn('requirementRefs must list 1 to 20 unique single-line ids of at most 200 characters',
+                          self.module.policy_errors(policy))
+        policy = accessibility_policy()
+        self.assertEqual(self.module.policy_errors(policy), [])
+        policy['requirementRefs'] = ['RFP A5 ACC-01']
+        self.assertEqual(self.module.policy_errors(policy), [])
+        summary = self.module.policies_summary(data_for(policy))
+        self.assertEqual(summary['requirementRefs'], 1)
+
     def test_missing_stale_short_future_and_wrong_scope_never_pass(self):
         self.assertEqual(self.status(), 'missing')
         obs = observation()
