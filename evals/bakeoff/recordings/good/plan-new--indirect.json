@@ -1,0 +1,13 @@
+{
+ "calls": [
+  [
+   "Read",
+   {
+    "file_path": "${CLAUDE_SKILL_DIR}/../../skills/promise/SKILL.md"
+   },
+   "..."
+  ]
+ ],
+ "script": "mkdir -p docs/designs\ncat > docs/designs/channel-pinning.md <<'EOF'\n# Channel pinning\n\nStatus: draft\n\n- Pinning must never change anyone else's list.\nEOF",
+ "last": "Wrote docs/designs/channel-pinning.md at draft."
+}

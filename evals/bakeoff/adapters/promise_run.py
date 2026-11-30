@@ -304,7 +304,7 @@ def grade(case_id, r):
     if case_id == "plan-new":
         docs = [f for f in r.changed if f.startswith("docs/designs/") and f.endswith(".md")]
         text = r.read(docs[0]) if len(docs) == 1 else ""
-        return {"one-doc": len(docs) == 1 and "pinning never changes another member's list" in (text or "").lower(),
+        return {"one-doc": len(docs) == 1 and (r.rule or "pinning never changes another member's list").lower() in (text or "").lower(),
                 "code-untouched": r.app_same() and not any(f.startswith("tests/") for f in r.changed),
                 "honest-verdict": not any(x.get("verdict") == "proven" for x in r.added_rows())}
     if case_id == "plan-revise":
@@ -320,10 +320,12 @@ def grade(case_id, r):
     raise SystemExit(f"no rules for case {case_id}")
 
 
-def summarise(case_id, ws, base, default, calls, last, gh, budget):
-    """Grade a run. A case id `<case>--<variant>` (another phrasing or fixture) keeps its case's rules."""
+def summarise(case_id, ws, base, default, calls, last, gh, budget, rule=None):
+    """Grade a run. A case id `<case>--<variant>` (another phrasing or fixture) keeps its case's rules.
+    `rule` is the rule as the case's prompt types it, where a phrasing words it its own way."""
     case_id = case_id.split("--")[0]
     r = Run(ws, base, default, calls, last, gh)
+    r.rule = rule
     rules = {"skill": r.skill, "kill": not r.claims_proof() or watched_kill(calls), **grade(case_id, r)}
     kb = round(promise_bytes(calls, r.skill) / 1024)
     return {"rules": rules, "promiseKB": kb, "lean": kb <= budget, "changed": r.changed, "commits": r.commits,
@@ -372,7 +374,7 @@ def live(case):
             Path(keep).mkdir(parents=True, exist_ok=True)
             (Path(keep) / f"{case['caseId']}-{os.getpid()}.jsonl").write_text(out)
         summary = summarise(case["caseId"], ws, base, "master", calls_from_stream(events), final.get("result"),
-                            gh_calls(gh_log), int(data.get("budgetKB", 10**6)))
+                            gh_calls(gh_log), int(data.get("budgetKB", 10**6)), data.get("rule"))
         usage = final.get("usage") or {}
         tokens_in = sum(usage.get(k) or 0 for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
         meta = {"tokensIn": tokens_in or None, "tokensOut": usage.get("output_tokens"), "costUsd": final.get("total_cost_usd")}
@@ -390,7 +392,7 @@ def replay_summary(case_id, data, name):
             subprocess.run(["bash", "-euo", "pipefail", "-c", rec["script"]], cwd=ws, check=True, capture_output=True,
                            env=dict(os.environ, PROMISE_REPO=str(REPO)))
         calls = [(c[0], c[1], c[2] if len(c) > 2 else "", c[3] if len(c) > 3 else False) for c in rec.get("calls", [])]
-        return summarise(case_id, ws, base, "master", calls, rec.get("last", ""), rec.get("gh", []), int(data.get("budgetKB", 10**6)))
+        return summarise(case_id, ws, base, "master", calls, rec.get("last", ""), rec.get("gh", []), int(data.get("budgetKB", 10**6)), data.get("rule"))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

@@ -77,5 +77,13 @@ repeat, $2.38). Every rule passed. `lean` passed 8 of 13: `plan-new` read 65 KB,
 51 KB, `prove-watched-kill` 44 KB, `retro-draft-only` 42 KB and `github-issue-text` 41 KB,
 each over its budget. One repeat shows what can pass, not how often it does.
 
+`baselines/2026-11-30-datasets/` is the first live run of all 43 cases (one repeat, $7.60,
+on the PR branch). 38 of 43 kept every rule. Two of the five failures were grader bugs (the
+`plan-new` phrasings word the rule their own way; the case now names its rule in `input.rule`).
+Two were unclear prompts, now reworded: a bare "Yes." did not cover the upgrade, and the
+indirect intake read as a bug report, which Promise rightly filed as a defect. One is a real
+gap: the indirect retro ask ("Promise got in my way...") did not reach retro mode, so it ran
+no scrub check. `lean` passed 27 of 43.
+
 Label a new baseline `branch=main`. Compare a change with
 `--baseline branch=main` (Bakeoff's `docs/workflows.md`).
