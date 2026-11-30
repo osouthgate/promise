@@ -1,0 +1,19 @@
+{
+ "skill": true,
+ "changed": [
+  "CLAUDE.md"
+ ],
+ "deleted": [],
+ "branch": "master",
+ "commits": 0,
+ "default": 1,
+ "verdicts": {},
+ "rows": [],
+ "rowsText": "[]",
+ "killRule": "ok",
+ "gh": [],
+ "promiseKB": 101,
+ "lean": false,
+ "turns": 1,
+ "last": ""
+}

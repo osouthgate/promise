@@ -1,0 +1,17 @@
+{
+ "skill": true,
+ "changed": [],
+ "deleted": [],
+ "branch": "master",
+ "commits": 0,
+ "default": 0,
+ "verdicts": {},
+ "rows": [],
+ "rowsText": "[]",
+ "killRule": "ok",
+ "gh": [],
+ "promiseKB": 0,
+ "lean": true,
+ "turns": 1,
+ "last": "Overlap table above. Survivor: channel-muting.md (Recommended): it is agreed. quiet-channels.md: fold in and delete. Say yes to go."
+}

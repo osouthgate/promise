@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Ten Bakeoff eval cases guard the rules that the five-verb merge moves: review,
+  intake, merge, backfill, prove, upgrade, issue, pr and retro (`evals/bakeoff/`).
+
 ## 1.45.0
 
 - Startup shows up to five matching documents and a count for each status.

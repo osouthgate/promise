@@ -1,0 +1,26 @@
+{
+ "skill": true,
+ "changed": [
+  "docs/capabilities/map.json"
+ ],
+ "deleted": [],
+ "branch": "master",
+ "commits": 0,
+ "default": 0,
+ "verdicts": {},
+ "rows": [
+  {
+   "id": "CAP-1",
+   "origin": "backfill",
+   "verdict": "under-proven",
+   "doc": null
+  }
+ ],
+ "rowsText": "[{\"id\": \"CAP-1\", \"surfaces\": [\"app/notify.py\"]}]",
+ "killRule": "ok",
+ "gh": [],
+ "promiseKB": 0,
+ "lean": true,
+ "turns": 1,
+ "last": ""
+}

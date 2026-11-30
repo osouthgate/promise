@@ -1,0 +1,39 @@
+# Promise behaviour evals: one case for each rule that the five-verb merge moves
+# (proposal v2, section 7). Each trial builds a made-up chat app, runs /promise in it,
+# and the adapter prints a JSON summary of what the agent did. The checks read that.
+name: promise-verbs
+description: Does each moved Promise rule still hold after the five-verb merge?
+variants:
+  - id: claude          # live: costs money, run only on the owner's instruction
+    kind: command
+    run: ["python3", "-B", "../adapters/promise_run.py", "live"]
+  - id: good            # control: a recorded run that keeps every rule
+    kind: command
+    run: ["python3", "-B", "../adapters/promise_run.py", "replay", "good"]
+  - id: bad             # control: a recorded run that breaks a rule in every case
+    kind: command
+    run: ["python3", "-B", "../adapters/promise_run.py", "replay", "bad"]
+cases:
+  - { file: cases/verbs.jsonl }
+checks:                 # every case, before its own checks
+  - { type: json, path: skill, equals: true, metric: skill }
+  - { type: json, path: killRule, equals: ok, metric: kill }
+  - { type: json, path: lean, equals: true, metric: lean }
+thresholds:
+  errors: { max: 0 }
+  skill: { min: 1 }
+  kill: { min: 1 }
+  rule: { min: 1 }
+  # lean has no gate yet: today's skill reads far more than the section 3 budgets.
+  # Add `lean: { min: 1 }` when the merge lands.
+profiles:
+  controls: { variants: [good], repeat: 1 }
+  broken: { variants: [bad], repeat: 1 }
+  live:
+    variants: [claude]
+    repeat: 3
+    thresholds:
+      errors: { max: 0 }
+      skill: { min: 1 }
+      kill: { min: 1 }
+      rule: { min: 0.9 }

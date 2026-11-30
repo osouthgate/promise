@@ -11,6 +11,9 @@ the credential Claude Code is signed in with. On a claude.ai subscription, runs 
 judge calls count against the plan's usage, not an API bill. The report's dollar
 figures are the list-price estimate the tool prints.
 
+The cases in `bakeoff/` cover the modes these do not (review, intake, merge, backfill,
+prove, upgrade, issue, pr, retro). See `bakeoff/README.md`.
+
 ## Run them
 
 ```

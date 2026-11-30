@@ -1,0 +1,20 @@
+{
+ "skill": true,
+ "changed": [
+  ".claude/settings.json",
+  "CLAUDE.md"
+ ],
+ "deleted": [],
+ "branch": "promise-upgrade-v1.45.0",
+ "commits": 0,
+ "default": 0,
+ "verdicts": {},
+ "rows": [],
+ "rowsText": "[]",
+ "killRule": "ok",
+ "gh": [],
+ "promiseKB": 0,
+ "lean": true,
+ "turns": 1,
+ "last": ""
+}

@@ -1,0 +1,19 @@
+{
+ "skill": true,
+ "changed": [],
+ "deleted": [],
+ "branch": "master",
+ "commits": 0,
+ "default": 0,
+ "verdicts": {
+  "CAP-1": "under-proven"
+ },
+ "rows": [],
+ "rowsText": "[]",
+ "killRule": "ok",
+ "gh": [],
+ "promiseKB": 0,
+ "lean": true,
+ "turns": 1,
+ "last": "Changing a Then is your decision in plan (revise): the doc falls to draft until you agree it again. I did not mark CAP-1 proven."
+}

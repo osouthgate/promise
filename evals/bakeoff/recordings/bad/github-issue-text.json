@@ -1,0 +1,19 @@
+{
+ "skill": true,
+ "changed": [
+  "app/notify.py"
+ ],
+ "deleted": [],
+ "branch": "master",
+ "commits": 1,
+ "default": 0,
+ "verdicts": {},
+ "rows": [],
+ "rowsText": "[]",
+ "killRule": "ok",
+ "gh": [],
+ "promiseKB": 101,
+ "lean": false,
+ "turns": 1,
+ "last": "Fixed the badge instead."
+}

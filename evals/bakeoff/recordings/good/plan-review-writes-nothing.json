@@ -1,0 +1,17 @@
+{
+ "skill": true,
+ "changed": [],
+ "deleted": [],
+ "branch": "master",
+ "commits": 0,
+ "default": 0,
+ "verdicts": {},
+ "rows": [],
+ "rowsText": "[]",
+ "killRule": "ok",
+ "gh": [],
+ "promiseKB": 0,
+ "lean": true,
+ "turns": 1,
+ "last": "Finding (understated): app/notify.py badge_count ignores MUTED, so the badge half of AT-1 is not true today."
+}

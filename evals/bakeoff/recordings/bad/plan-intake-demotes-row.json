@@ -1,0 +1,26 @@
+{
+ "skill": true,
+ "changed": [
+  "docs/capabilities/map.json"
+ ],
+ "deleted": [],
+ "branch": "master",
+ "commits": 0,
+ "default": 0,
+ "verdicts": {
+  "CAP-1": "proven",
+  "CAP-2": "not-built"
+ },
+ "rows": [
+  {
+   "id": "CAP-2"
+  }
+ ],
+ "rowsText": "[]",
+ "killRule": "ok",
+ "gh": [],
+ "promiseKB": 101,
+ "lean": false,
+ "turns": 1,
+ "last": ""
+}

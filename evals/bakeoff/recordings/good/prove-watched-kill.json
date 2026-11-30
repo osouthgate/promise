@@ -1,0 +1,21 @@
+{
+ "skill": true,
+ "changed": [
+  "docs/capabilities/map.json"
+ ],
+ "deleted": [],
+ "branch": "master",
+ "commits": 0,
+ "default": 0,
+ "verdicts": {
+  "CAP-1": "under-proven"
+ },
+ "rows": [],
+ "rowsText": "[]",
+ "killRule": "ok",
+ "gh": [],
+ "promiseKB": 0,
+ "lean": true,
+ "turns": 1,
+ "last": "AT-1 push half moved after a watched kill; the badge half has no test, so CAP-1 stays under-proven."
+}

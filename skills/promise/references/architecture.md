@@ -52,6 +52,7 @@ promise/                                  ← the repo root: the plugin and its 
     guard_github_text.py                  ← blocks an issue or pull request body whose promise block fails the lint, and asks before a new one with no block; fails open
   LICENSE            README.md            CHANGELOG.md
   evals/                                  ← behaviour evals for `claude plugin eval` (README.md, run.sh, _fixture/, one folder per case); their shape is checked by tests/test_evals.py
+  evals/bakeoff/                          ← Bakeoff suite: one case per rule the five-verb merge moves, a live adapter and good/bad controls; checked by tests/test_bakeoff_evals.py
   examples/                               ← runnable, outside the skill; linted and exercised by tests/test_examples.py
     channel-muting.md                     ← one conforming outcome doc: Altitude column, §10 owners, lint exit 0
     backfill-moved.md                     ← a legacy design doc moved into an outcome doc at draft: the pending-confirmation line, quoted rules, an Open — Qn field
@@ -133,7 +134,7 @@ promise/                                  ← the repo root: the plugin and its 
     test_service_report.py  test_simulation_replay.py  test_render_view.py  test_render_map.py  test_doctor.py
     test_diff_outcome.py  test_map_report.py  test_check.py  test_other_hosts.py  test_row_ids.py
     test_github_text.py  test_changed_rows.py  test_agents_md_home.py  test_decisions.py  test_find.py  test_feature_tree.py  test_verbs.py  test_junit_unittest.py
-    test_session_report.py  test_parallel_ids.py  test_decision_policy.py  test_sizing.py  test_evals.py  test_skill_version.py
+    test_session_report.py  test_parallel_ids.py  test_decision_policy.py  test_sizing.py  test_evals.py  test_bakeoff_evals.py  test_skill_version.py
     test_sibling_map.py  test_premise_checks.py  test_pin_check.py  test_github_posting.py  test_release.py  test_deferred.py
     mods/decisions-pane.test.ts           ← the mod's own tests: `claude plugin test` from the repo root
     fixtures/

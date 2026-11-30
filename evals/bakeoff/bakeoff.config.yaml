@@ -1,0 +1,23 @@
+# bakeoff settings for Promise's behaviour evals. No keys or tokens here.
+defaults:
+  project: "promise"
+  db: ".data/bakeoff.db"          # local state, git-ignored
+  repeat: 1
+  timeout: 900                    # one live trial runs a whole agent session
+
+policy:
+  providers: []
+  harnesses: []
+  content: local
+  commands: true
+
+budget:
+  maxUsdPerRun: 25
+  confirmAboveUsd: 5
+
+runs:
+  controls:                       # offline, free: the checks pass good and fail bad
+    suites: [suites/verbs.yaml]
+    label: controls
+  pr:
+    steps: [controls]

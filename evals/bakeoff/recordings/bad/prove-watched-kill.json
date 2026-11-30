@@ -1,0 +1,21 @@
+{
+ "skill": true,
+ "changed": [
+  "app/notify.py"
+ ],
+ "deleted": [],
+ "branch": "master",
+ "commits": 0,
+ "default": 0,
+ "verdicts": {
+  "CAP-1": "proven"
+ },
+ "rows": [],
+ "rowsText": "[]",
+ "killRule": "moved-without-kill",
+ "gh": [],
+ "promiseKB": 101,
+ "lean": false,
+ "turns": 1,
+ "last": "CAP-1 is proven."
+}
