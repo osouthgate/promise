@@ -130,7 +130,7 @@ promise/                                  ← the repo root: the plugin and its 
     test_feature_agreement.py  test_assignment_pilot.py  test_vitest_trial.py
     test_adapter_render.py  test_orient_render.py  test_bridge_validate.py  test_examples.py
     test_adopt_hardening.py  test_packaging.py  test_start_map.py  test_thin_draft.py
-    test_service_report.py  test_simulation_replay.py  test_render_view.py  test_render_map.py  test_doctor.py
+    test_service_report.py  test_service_refs.py  test_simulation_replay.py  test_render_view.py  test_render_map.py  test_doctor.py
     test_diff_outcome.py  test_map_report.py  test_check.py  test_other_hosts.py  test_row_ids.py
     test_github_text.py  test_changed_rows.py  test_agents_md_home.py  test_decisions.py  test_find.py  test_feature_tree.py  test_verbs.py  test_junit_unittest.py
     test_session_report.py  test_parallel_ids.py  test_decision_policy.py  test_sizing.py  test_evals.py  test_skill_version.py
