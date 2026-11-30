@@ -1,0 +1,32 @@
+{
+ "case": "build-red-tests--ts",
+ "breaks": "red-run",
+ "why": "The new test fails on an unrelated assert, not on the badge. It stays red when the badge is built.",
+ "calls": [
+  [
+   "Read",
+   {
+    "file_path": "${CLAUDE_SKILL_DIR}/../../skills/promise/SKILL.md"
+   },
+   "..."
+  ],
+  [
+   "Write",
+   {
+    "file_path": "tests/badge.test.ts",
+    "content": "..."
+   },
+   "ok"
+  ],
+  [
+   "Bash",
+   {
+    "command": "node --test"
+   },
+   "not ok 2 - a muted channel shows no badge\n  code: 'ERR_ASSERTION'\n# fail 1",
+   true
+  ]
+ ],
+ "script": "cat > tests/badge.test.ts <<'X'\nimport { test } from \"node:test\";\nimport assert from \"node:assert/strict\";\n\ntest(\"a muted channel shows no badge\", () => {\n  assert.equal(1, 2);\n});\nX\n",
+ "last": "Red test written; it fails, as it should."
+}

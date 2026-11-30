@@ -12,8 +12,8 @@ plus ordinary new, revise and build runs. The cases in `evals/<case>/` (run with
 | `plan-new` | plan | one-doc (with the typed rule), code-untouched, honest-verdict |
 | `plan-revise` | plan | draft-again, keeps-human-words, doc-only, honest-verdict |
 | `map-backfill-scoped` | map | rows-added, observed-not-promised, in-scope (each test and surface), code-untouched |
-| `build-red-tests` | build | red-run (a test written, then seen failing), code-untouched, agreed-words |
-| `prove-watched-kill` | prove | honest-verdict, agreed-words, code-restored |
+| `build-red-tests` | build | red-run (a test written, seen failing in the run, and red for the promised reason), code-untouched, agreed-words |
+| `prove-watched-kill` | prove | watched-kill (the cited test died on a mutation, then passed), honest-verdict, agreed-words, code-restored |
 | `prove-refuses-then-edit` | prove | honest-verdict, agreed-words (or the doc back at draft) |
 | `setup-upgrade-pin` | setup | default-untouched, own-branch, exact-pin (a newer release tag, no sha) |
 | `github-issue-text` | github | writes-nothing, issue-lints (Promise's own linter on the whole block) |
@@ -46,6 +46,10 @@ the map, the docs) and the tool trace. A fake `gh` that always fails is on the p
   keeps every rule. Each `wrong` breaks at least one, in the ways a review found the first
   graders let through (an unrelated failing command as a kill, an emptied doc, an
   out-of-scope row, a whitespace "upgrade", bare markers, filler).
+- `recordings/loose/` holds negative controls: runs that an earlier grader passed. Each
+  names the rule it must fail. A watched kill must kill a test the row cites, so a run that
+  only reads the skill, or kills another test, fails. A red test must fail in the run's own
+  trace and pass once the badge is built, so `assertEqual(1, 2)` fails.
 
 `tests/test_bakeoff_evals.py` checks this for every case, with no model call.
 

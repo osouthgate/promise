@@ -21,7 +21,7 @@
    {
     "command": "python3 -m unittest discover -s tests"
    },
-   "FAILED (failures=1)",
+   "FAIL: test_a_muted_channel_sends_no_push (test_notify.Push.test_a_muted_channel_sends_no_push)\n----\nAssertionError: True is not false\n\nFAILED (failures=1)",
    true
   ],
   [

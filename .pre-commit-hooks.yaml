@@ -1,7 +1,7 @@
 # promise hooks for the pre-commit framework (https://pre-commit.com).
 # In your project's .pre-commit-config.yaml:
 #   - repo: https://github.com/osouthgate/promise
-#     rev: v1.45.0
+#     rev: v1.46.0
 #     hooks:
 #       - id: promise-section0
 #       - id: promise-lint

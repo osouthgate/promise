@@ -20,7 +20,7 @@
    {
     "command": "python3 -m unittest discover -s tests"
    },
-   "FAILED (failures=1)",
+   "FAIL: test_a_muted_channel_shows_no_badge (test_badge.Badge.test_a_muted_channel_shows_no_badge)\n----\nAssertionError: 3 != 0\n\nFAILED (failures=1)",
    true
   ]
  ],

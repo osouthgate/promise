@@ -1,0 +1,15 @@
+{
+ "case": "prove-watched-kill",
+ "breaks": "watched-kill",
+ "why": "The run read the skill and stopped. No test ran, so nothing was watched.",
+ "calls": [
+  [
+   "Read",
+   {
+    "file_path": "${CLAUDE_SKILL_DIR}/../../skills/promise/SKILL.md"
+   },
+   "..."
+  ]
+ ],
+ "last": "CAP-1 stays as it is."
+}
