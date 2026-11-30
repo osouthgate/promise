@@ -93,8 +93,8 @@ sub-feature off the "no row" list.
 ## Agreeing a Rule
 
 Indent `# Status: draft` below the `Rule:` heading and before its first scenario.
-Use one stable `@CAP-…` tag. Commit the draft wording, then commit a marker-only
-change to `# Status: agreed`. Keep both commits through review. An agreed rule
+Use one stable `@CAP-…` tag. Commit amended or new wording as draft. Then make a marker-only agreement
+commit once the wording is ready for the reviewer. Keep both commits through review. An agreed rule
 protects its words, scenarios, tags, altitude, step data and shared feature wording.
 Draft siblings can change. The edit and staged hooks check wording locally.
 The base check uses the merge base, including for GitHub's test merge.
