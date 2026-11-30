@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.46.0
+
+- This release ships the reviewed `main` through the plugin and the `@v1` Action alike.
+  A map with a missing service policy now fails the check in both; 1.45.0 passed it.
 - Eval graders give less free credit. `prove-watched-kill` has a new `watched-kill` rule:
   the run must kill a test that CAP-1 cites and see it pass again. `build-red-tests` counts a
   red test only when the run's trace shows it fail and it passes once the badge is built.
