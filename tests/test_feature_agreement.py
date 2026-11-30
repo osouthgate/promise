@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+import shlex
 import shutil
 import subprocess
 import sys
@@ -87,13 +88,14 @@ class FeatureAgreement(unittest.TestCase):
     def check(self, base):
         return self.run_command(sys.executable, SCRIPTS / "check.py", "--base", base, "--no-map")
 
-    def action(self, project):
+    def action(self, project, **options):
         action = (ROOT / "action.yml").read_text(encoding="utf-8")
         body = action.split("    - name: promise checks\n", 1)[1].split("      run: |\n", 1)[1]
         script = project / "action-check.bash"
         script.write_text("\n".join(line[8:] for line in body.splitlines()), encoding="utf-8")
         env = dict(os.environ, DOCS_HOME="docs/missing", BASE_REF="", GITHUB_BASE_REF="main", GITHUB_EVENT_NAME="",
                    RUN_LINT="false", RUN_MAP_CHECKS="false", RUN_TINY_CHECK="false", SCRIPTS=str(SCRIPTS))
+        env.update(options)
         return subprocess.run(["bash", script], cwd=project, env=env, capture_output=True, text=True)
 
     def test_edit_write_and_multiedit_guard_words_tags_and_marker(self):
@@ -440,6 +442,26 @@ class FeatureAgreement(unittest.TestCase):
         self.assertIn("authorised GitHub Approve review", strict.stderr)
         replay = self.run_command(*command, "--base", base, "--replay-watches")
         self.assertEqual(replay.returncode, 0, replay.stdout + replay.stderr)
+        extra_check = shlex.join([sys.executable, "-c", "print('unrelated map check ran')"])
+        (self.project / "promise.config.json").write_text(json.dumps({
+            "version": 1,
+            "map": {
+                "recipe": str((pilot / "README.md").relative_to(self.project)),
+                "find": shlex.join(command),
+                "row": shlex.join([*command, "--row"]),
+                "lanes": {"perception": "tests[]", "response": "tests[]"},
+                "checks": [extra_check, shlex.join([*command, "--check"])],
+                "ciChecks": [extra_check, shlex.join([*command, "--replay-watches"])],
+            },
+        }), encoding="utf-8")
+        basic = self.action(self.project, BASE_REF=base, RUN_MAP_CHECKS="true")
+        self.assertEqual(basic.returncode, 0, basic.stdout + basic.stderr)
+        self.assertIn("2 commands from map.ciChecks", basic.stdout)
+        self.assertIn("unrelated map check ran", basic.stdout)
+        no_policy = self.git("rev-parse", "main^").stdout.strip()
+        unopted = self.action(self.project, BASE_REF=no_policy, RUN_MAP_CHECKS="true")
+        self.assertEqual(unopted.returncode, 1, unopted.stdout + unopted.stderr)
+        self.assertIn("map.checks[1] exited 1", unopted.stdout)
         repo = "example/repo"
 
         def fixture():

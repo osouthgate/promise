@@ -448,14 +448,24 @@ def checks_step(args: argparse.Namespace, cwd: str, map_value: Optional[dict], m
         return step("checks", SKIPPED, "no map configured" if map_value is None else NO_MAP_ON_PURPOSE)
     if not map_usable:
         return step("checks", SKIPPED, next((w for w in warnings if w.startswith("map incomplete")), "map incomplete"))
-    checks = map_value.get("checks")
+    key = "checks"
+    if args.ci_checks and args.base and "ciChecks" in map_value:
+        from pathlib import Path
+        from feature_agreement import REVIEW_POLICY, committed_feature, git
+
+        position = git(Path(cwd), "rev-parse", "--show-toplevel", check=False)
+        if position.returncode == 0:
+            root = Path(os.fsdecode(position.stdout.rstrip(b"\n")))
+            if committed_feature(root, args.base, REVIEW_POLICY) is not None:
+                key = "ciChecks"
+    checks = map_value.get(key)
     if checks is None:
-        return step("checks", SKIPPED, "map.checks is not configured")
+        return step("checks", SKIPPED, f"map.{key} is not configured")
     if not isinstance(checks, list):
-        return step("checks", FAILED, "map.checks is not a list of commands")
-    commands = [(f"map.checks[{i}]", c) for i, c in enumerate(checks) if c not in (None, "")]
+        return step("checks", FAILED, f"map.{key} is not a list of commands")
+    commands = [(f"map.{key}[{i}]", c) for i, c in enumerate(checks) if c not in (None, "")]
     if not commands:
-        return step("checks", SKIPPED, "map.checks is empty")
+        return step("checks", SKIPPED, f"map.{key} is empty")
     env = dict(os.environ)
     if args.base:
         env["PROMISE_BASE_REF"] = args.base
@@ -469,7 +479,7 @@ def checks_step(args: argparse.Namespace, cwd: str, map_value: Optional[dict], m
     }
     if code == 0:
         count = "1 command" if len(results) == 1 else f"{len(results)} commands"
-        return step("checks", OK, f"{count} from map.checks", run)
+        return step("checks", OK, f"{count} from map.{key}", run)
     return step("checks", FAILED, f"{results[-1]['op']} exited {code}", run)
 
 
@@ -630,6 +640,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                         help="skip the checks, surfaces and map steps (the gate step still runs)")
     parser.add_argument("--map-checks", action="store_true",
                         help="with --no-map, still run the checks step: the map's own checks need no test run")
+    parser.add_argument("--ci-checks", action="store_true",
+                        help="use map.ciChecks for unprivileged replay when the base opts into protected review")
     parser.add_argument("--json", action="store_true", help="print one JSON object instead")
     args = parser.parse_args(argv)
     os.environ.pop("PROMISE_REVIEW_TOKEN", None)

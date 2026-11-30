@@ -57,7 +57,7 @@ runs:
         # the map's own checks (map.checks, the same trust as map.row) need none.
         args=(--no-map)
         if [ "${RUN_MAP_CHECKS:-false}" = "true" ]; then
-          args+=(--map-checks)
+          args+=(--map-checks --ci-checks)
         fi
         if [ -n "$DOCS_HOME" ]; then
           args+=(--docs-home "$DOCS_HOME")

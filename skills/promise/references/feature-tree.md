@@ -139,12 +139,14 @@ refresh a fork PR when GitHub supplies no PR metadata in the signal.
 
 For scenario evidence, require both the CI watch replay and
 `promise/feature-agreement`. Run `--replay-watches` in the unprivileged
-test job. In the adopted workflow, set the Action's `map-checks` input to
-`"false"` and add the installed reader as a CI step. For the default map
-location, use `python3 docs/capabilities/capability_find.py --replay-watches`
-and set `PROMISE_BASE_REF` to the pull request's base SHA. Keep full checkout
-history so the reader can find the baseline. Keep `--check` in the local
-`map.checks` configuration.
+test job. In the adopted workflow, keep the Action's `map-checks` input set
+to `"true"`. Add `map.ciChecks` to the Promise config. Copy the commands from
+`map.checks` in order and change only the installed reader command from
+`--check` to `--replay-watches`. For the default map location, that command
+is `python3 docs/capabilities/capability_find.py --replay-watches`. The Action
+uses `map.ciChecks` when the base contains `.promise-reviewers` and passes the
+base SHA to the reader. Keep full checkout history so the reader can find the
+baseline. Local checks continue to use `map.checks`.
 
 The protected verifier reads committed feature words and the
 evidence ledger declared in `map.json`, including changes confined to the
