@@ -148,6 +148,37 @@ revision. An offline check cannot authenticate a human agreement.
 [GitHub base-side workflow security](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target) ·
 [GitHub protected branch reviews](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
 
+## Python scenario evidence
+
+For a fresh map, run `python3 "${CLAUDE_SKILL_DIR}/scripts/start_map.py" --scenario-evidence`
+from the project root. For an existing map, leave its files in place and use the
+pinned skill reader in the project's map commands. Substitute the project's
+installed skill path for `${CLAUDE_SKILL_DIR}` outside Claude Code.
+
+```sh
+python3 "${CLAUDE_SKILL_DIR}/templates/starter-map/capability_find.py" --map docs/capabilities/map.json --check
+```
+
+Set `tree` in the map and add `"scenarioEvidence": {"ledger": "evidence.json",
+"subfeatures": ["tasks.assignment"]}`. Paths start at `docRoot`. A sub-feature
+can mix Rules backed by the ledger with legacy Rules backed by `rows`.
+
+Tag each Rule with its capability ID and each scenario with a stable suffix such
+as `@CAP-1.a`. Give each scenario one Given, When, Then and `# Altitude: …`.
+The ledger has `"version": 1` and a `scenarios` object keyed by scenario ID.
+For each test, set `spec.code`, `spec.testFile`, the dotted unittest `spec.test`,
+and `spec.watches`. Each watch is an array of source text to replace once, its
+replacement, and the expected assertion message. Decorate the test with
+`@covers("CAP-1.a")`. Set `spec.files` for any extra project-relative dependencies.
+
+Open `--row <id>` or `--page <sub-feature>` to see the cited test. Use
+`--renew <scenario-id>` to record proof and `--check` to replay it against
+the merge base with `origin/main` or the reviewed ref passed to `--base`.
+Recheck proof before agreeing the Rule. For a wording-only proposal, use
+`--confirm-wording <scenario-id> --owner <name> --date YYYY-MM-DD` and follow
+[Agreeing a Rule](#agreeing-a-rule). To retire a scenario, remove it from the
+feature and keep its ledger ID with `"retired": "YYYY-MM-DD"`.
+
 ## The reading surface
 
 - `capability_find.py --page <sub-feature>`: each capability on that sub-feature, its

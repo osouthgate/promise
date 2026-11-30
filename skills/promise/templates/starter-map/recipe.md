@@ -233,35 +233,7 @@ Code landed and a test now proves a scenario:
 
 ## Python scenario evidence
 
-For a fresh map, pass `--scenario-evidence` to `start_map.py` to install the
-Python evidence helpers with the starter. An existing map can keep its reader
-until it needs scenario evidence. At that point, run the reader from the pinned
-skill with the existing map file:
-
-```sh
-python3 "${CLAUDE_SKILL_DIR}/templates/starter-map/capability_find.py" --map {dir}/map.json --check
-```
-
-Use the same reader and `--map` argument in the project's map commands when
-adopting scenario evidence.
-
-To opt a sub-feature in, set `tree` on the map and add
-`"scenarioEvidence": {"ledger": "evidence.json", "subfeatures": ["tasks.assignment"]}`.
-Paths start at `docRoot`. Keep legacy rows in `rows`. A sub-feature can contain
-both a legacy Rule linked to a row and a Rule whose words live only in its feature file.
-
-Tag each Rule with its capability ID and each Scenario with a stable suffix,
-such as `@CAP-1.a`. Record `# Status: draft` or `# Status: agreed` and give each
-scenario one Given, When, Then and `# Altitude: …`. Use a version 1 ledger with a
-`scenarios` object keyed by scenario ID. Each active record has a `spec` with
-`code`, `testFile`, the dotted unittest `test`, and `watches`. Each watch lists
-the exact source text to replace once, its replacement, and the assertion
-message it must fail. Use `@covers("CAP-1.a")` on the cited test. List extra
-project-relative dependencies in the optional `files` array on the spec.
-A new draft scenario may owe proof while its neighbouring Rules pass replay.
-Supply a current watched proof before marking the Rule agreed.
-
-Find the capability as usual, then open `--row <id>` or `--page <sub-feature>`
-for its full scenario and test links. Use `--renew <scenario-id>` to record
-proof, then run `--check` to replay it. The local check uses the merge base
-with `origin/main` unless you supply a reviewed ref with `--base`.
+For a fresh map, add `--scenario-evidence` to `start_map.py`. For an existing
+map, use the reader from the pinned skill with `--map {dir}/map.json`.
+Follow `${CLAUDE_SKILL_DIR}/references/feature-tree.md` § Python scenario evidence
+for setup and proof commands.

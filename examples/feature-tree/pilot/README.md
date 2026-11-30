@@ -11,6 +11,4 @@ python3 skills/promise/templates/starter-map/capability_find.py --map examples/f
 python3 -m unittest discover -s tests -p test_assignment_pilot.py -v
 ```
 
-To change `CAP-1.a`, run the same reader with `--renew CAP-1.a` for a behaviour change or `--confirm-wording CAP-1.a --owner "Owner Name" --date YYYY-MM-DD` for a wording proposal. Follow the [Python evidence recipe](../../../skills/promise/templates/starter-map/recipe.md#python-scenario-evidence) for proof and [Agreeing a Rule](../../../skills/promise/references/feature-tree.md#agreeing-a-rule) for review.
-
-To retire a scenario, remove it from the feature and mark that ledger ID `"retired": "YYYY-MM-DD"`. Keep the ID in the ledger.
+To change `CAP-1.a`, run the same reader with `--renew CAP-1.a` for a behaviour change or `--confirm-wording CAP-1.a --owner "Owner Name" --date YYYY-MM-DD` for a wording proposal. Follow [Python scenario evidence](../../../skills/promise/references/feature-tree.md#python-scenario-evidence) for proof and retirement, and [Agreeing a Rule](../../../skills/promise/references/feature-tree.md#agreeing-a-rule) for review.
