@@ -23,6 +23,7 @@ MAX_MAP_BYTES = 64 * 1024 * 1024
 MAX_RECORDS = 10000
 MAX_TEXT = 1000
 MAX_EVIDENCE = 20
+MAX_REQUIREMENT_REFS = 20
 DISPLAY_LIMIT = 15
 
 
@@ -85,6 +86,11 @@ def policy_errors(policy):
             errors.append(f"{key} must be non-empty text")
     if type(policy.get("maxAgeSeconds")) is not int or policy["maxAgeSeconds"] <= 0:
         errors.append("maxAgeSeconds must be a positive integer")
+    if "requirementRefs" in policy:
+        refs = policy["requirementRefs"]
+        if (not isinstance(refs, list) or not 1 <= len(refs) <= MAX_REQUIREMENT_REFS
+                or any(not text(r, 200) for r in refs) or len(set(refs)) != len(refs)):
+            errors.append("requirementRefs must list 1 to 20 unique single-line ids of at most 200 characters")
     if policy.get("kind") == "assessment":
         for key in ("basis", "scope", "method"):
             if not text(policy.get(key)):
@@ -396,6 +402,33 @@ def evaluate_buckets(policy, observation, now, start, end):
     return result
 
 
+def requirement_refs(policy):
+    """The source requirement lines a policy answers, when validly declared."""
+    refs = policy.get("requirementRefs") if isinstance(policy, dict) else None
+    return refs if isinstance(refs, list) and all(isinstance(r, str) for r in refs) else []
+
+
+def requirements_index(by_id, targets):
+    """Each source requirement line, its policies, and every row result for them.
+
+    A line is met only when at least one capability carries a policy for it and
+    every such result is target or acceptable. A line whose policies no capability
+    references is never met: a definition is not coverage.
+    """
+    lines = {}
+    for pid in sorted(by_id):
+        for ref in requirement_refs(by_id[pid]):
+            lines.setdefault(ref, {"requirement": ref, "policies": [], "results": []})["policies"].append(pid)
+    for target in targets:
+        policy = by_id.get(target.get("target"))
+        for ref in requirement_refs(policy) if policy else []:
+            lines[ref]["results"].append({"row": target["row"], "policy": target["target"], "status": target["status"]})
+    for line in lines.values():
+        rows = [r for r in line["results"] if r["row"] is not None]
+        line["met"] = bool(rows) and all(r["status"] in PASSING for r in line["results"])
+    return [lines[ref] for ref in sorted(lines)]
+
+
 def policy_index(data):
     if not isinstance(data, dict) or not isinstance(data.get("rows"), list):
         raise ValueError("map must have a rows array")
@@ -439,6 +472,7 @@ def policies_summary(data):
             if isinstance(pid, str):
                 seen.add(pid)
     return {"mode": "policy-validation", "rows": len(row_ids), "policies": len(policies),
+            "requirementRefs": len({r for p in policies.values() for r in requirement_refs(p)}),
             "references": refs_count, "invalidPolicies": invalid, "invalidReferences": invalid_refs,
             "issues": issues, "note": "Policy validation only; no service evidence or compliance assessed."}
 
@@ -476,6 +510,8 @@ def report(data, observations, now, selected_rows=None):
                 policy = by_id[pid]
                 errors += validation[pid]
                 entry.update(kind=policy.get("kind"), revision=policy.get("revision"))
+                if requirement_refs(policy):
+                    entry["requirementRefs"] = requirement_refs(policy)
                 known.add((row["id"], pid))
                 used.add(pid)
                 if pid in seen:
@@ -508,6 +544,9 @@ def report(data, observations, now, selected_rows=None):
         targets = [r for r in targets if r["row"] in selected_rows]
     result = {"referenceTime": now.isoformat(), "targets": targets,
             "unreferencedPolicies": sorted(set(by_id) - used) if not selected_rows else [],
+            "requirements": requirements_index(by_id if not selected_rows else
+                                               {t["target"]: by_id[t["target"]] for t in targets if t["target"] in by_id},
+                                               targets),
             "note": "Dated observations only; functional verdicts are unchanged. No targets means unconfigured."}
     if selected_rows:
         result["scope"] = {"rows": sorted(set(selected_rows)),
@@ -550,7 +589,8 @@ def main(argv=None):
         print(rendered)
     elif args.policies_only:
         print(f"Policies: {result['policies']}; rows: {result['rows']}; references: {result['references']}; "
-              f"invalid policies: {result['invalidPolicies']}; invalid references: {result['invalidReferences']}")
+              f"invalid policies: {result['invalidPolicies']}; invalid references: {result['invalidReferences']}; "
+              f"requirement lines: {result['requirementRefs']}")
         for issue in result["issues"]:
             print(display(issue))
         print(result["note"])
@@ -573,6 +613,15 @@ def main(argv=None):
                 print(display(f"  {reason}"))
         if len(entries) > DISPLAY_LIMIT:
             print(f"{len(entries) - DISPLAY_LIMIT} further entries omitted; use --row for details.")
+        lines = result["requirements"]
+        if lines:
+            unmet = [line for line in lines if not line["met"]]
+            print(f"Requirement lines: {len(lines)}; met: {len(lines) - len(unmet)}; not met: {len(unmet)}")
+            for line in unmet[:DISPLAY_LIMIT]:
+                statuses = sorted({r["status"] for r in line["results"]}) or ["no capability references its policies"]
+                print(display(f"  {line['requirement']}: not met ({', '.join(statuses)})"))
+            if len(unmet) > DISPLAY_LIMIT:
+                print(f"{len(unmet) - DISPLAY_LIMIT} further requirement lines omitted; use --json.")
         print(result["note"])
     if args.policies_only:
         return int(bool(result["invalidPolicies"] or result["invalidReferences"]))

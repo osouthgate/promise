@@ -74,7 +74,10 @@
       "minSamples": 2,
       "maxAgeSeconds": 300,
       "guardrails": [],
-      "acceptableWhen": []
+      "acceptableWhen": [],
+      "requirementRefs": [
+        "EX-NFR-AVAIL-1"
+      ]
     },
     {
       "id": "loaded-throughput",
@@ -122,7 +125,10 @@
         "target": "All applicable AA criteria pass in scope.",
         "unacceptable": "Any applicable AA criterion fails in scope."
       },
-      "maxAgeSeconds": 86400
+      "maxAgeSeconds": 86400,
+      "requirementRefs": [
+        "EX-NFR-ACC-1"
+      ]
     }
   ],
   "rows": [
