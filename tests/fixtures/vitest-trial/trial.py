@@ -14,7 +14,7 @@ import tempfile
 from uuid import uuid4
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'skills/promise/templates/starter-map'))
-from capability_evidence import digest, feature_rules, scenario_hash, unique_pairs
+from capability_evidence import digest, feature_rules, project_file, scenario_hash, unique_pairs
 
 TOKEN = re.compile(r'''"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|//[^\n]*|/\*[\s\S]*?\*/|[\w$]+|[^\s]''')
 ASSERTION = re.compile(r'^\s*(?:await\s+)?expect\(')
@@ -129,10 +129,7 @@ def read_json(path):
 
 
 def within(root, path):
-    relative = (root / path).resolve().relative_to(root)
-    if Path(path) != relative:
-        raise ValueError(f'expected a project-relative regular file path: {path}')
-    return root / relative
+    return root / project_file(root, path)
 
 
 def files(root, patterns):
@@ -156,9 +153,9 @@ def scenario_words(root, config, key):
 
 def locate_test(root, patterns, key):
     tagged_test = tag_pattern(key)
-    hits = [(path.relative_to(root).as_posix(), number)
+    hits = [path.relative_to(root).as_posix()
             for path in files(root, patterns)
-            for number, line in enumerate(path.read_text(encoding='utf-8').splitlines(), 1)
+            for line in path.read_text(encoding='utf-8').splitlines()
             if tagged_test.search(line)]
     if len(hits) != 1:
         raise ValueError(f'{key}: expected one tagged test, found {len(hits)}')
@@ -176,7 +173,7 @@ def invocation(config, test, key, report):
 
 
 def instrument(work, test, key):
-    source, _, matches = test_inputs(work, test, key)
+    source, test_hash, matches = test_inputs(work, test, key)
     if not matches:
         raise ValueError(f'{key}: no supported standalone expect comparison inside the tagged test body')
     helper = '__promise_trial_' + uuid4().hex
@@ -196,15 +193,12 @@ def instrument(work, test, key):
         module_import = './' + module_import
     source.append(f'\nimport {{ compare as {helper} }} from {json.dumps(module_import)};\n')
     (work / test).write_text(''.join(source), encoding='utf-8')
-    return {line: match['assertion'] for line, (_, match) in matches.items()}
+    return test_hash, {line: match['assertion'] for line, (_, match) in matches.items()}
 
 
-def run(root, config, test, key, report, comparisons, *, red=False):
-    report.unlink(missing_ok=True)
+def run(root, config, test, key, report, comparisons, *, red):
     trace = report.with_suffix('.jsonl')
-    trace.unlink(missing_ok=True)
     summary = report.with_suffix('.summary.json')
-    summary.unlink(missing_ok=True)
     token = 'promise-trial-' + uuid4().hex
     command = invocation(config, test, key, report)
     json_reporter = '--reporter=json' in command or any(
@@ -252,12 +246,7 @@ def run(root, config, test, key, report, comparisons, *, red=False):
     if (len(failures) != 1 or len(messages) != 1
             or messages[0].partition('\n')[0] != f'Error: {token}:{failures[0]["line"]}'):
         raise ValueError(f'{key}: no evidence: tagged test did not fail a behavioural expect assertion')
-    line_number = failures[0]['line']
-    return {
-        'testName': tests[0]['fullName'], 'assertionAt': f'{test}:{line_number}',
-        'assertion': comparisons[line_number],
-        'failure': failures[0]['failure'],
-    }
+    return tests[0]['fullName'], failures[0]
 
 
 def fingerprint(root, *paths):
@@ -300,7 +289,7 @@ def snapshot(root, work):
 
 def watch(root, config, key, code_path, before_text, after_text):
     words, titles = scenario_words(root, config, key)
-    test, _ = locate_test(root, config['testGlobs'], key)
+    test = locate_test(root, config['testGlobs'], key)
     if root / code_path in files(root, config['testGlobs'] + config['ruleGlobs']):
         raise ValueError('the mutation must target implementation code, outside the rule and test globs')
     code = within(root, code_path)
@@ -314,34 +303,31 @@ def watch(root, config, key, code_path, before_text, after_text):
     mutation = digest(json.dumps([old_tokens, new_tokens]).encode())
     paths = (test, code_path)
     artifacts = fingerprint(root, *paths)
-    _, test_hash, _ = test_inputs(root, test, key)
+    damaged = original.replace(before, after, 1)
 
     # Use the working files, including uncommitted changes, in a disposable copy.
     with tempfile.TemporaryDirectory(prefix='promise-trial-') as directory:
         temporary = Path(directory)
         work = temporary / 'project'
-        report = temporary / 'vitest.json'
         snapshot(root, work)
         if fingerprint(work, *paths) != artifacts:
             raise ValueError(f'{key}: code or test changed while copying the project')
-        comparisons = instrument(work, test, key)
-        instrumented = fingerprint(work, *paths)
-        name, green = run(work, config, test, key, report, comparisons)
+        test_hash, comparisons = instrument(work, test, key)
+        test_path = work / test
+        instrumented = test_path.read_bytes()
         copied_code = work / code_path
-        if fingerprint(work, *paths) != instrumented:
-            raise ValueError(f'{key}: the green run changed the proof files')
-        damaged = original.replace(before, after, 1)
-        copied_code.write_bytes(damaged)
-        witness = run(work, config, test, key, report, comparisons, red=True)
-        if copied_code.read_bytes() != damaged or fingerprint(work, test)[test] != instrumented[test]:
-            raise ValueError(f'{key}: the red run changed the proof files')
-        copied_code.write_bytes(original)
-        restored_name, restored = run(work, config, test, key, report, comparisons)
-        if fingerprint(work, *paths) != instrumented:
-            raise ValueError(f'{key}: the restored run changed the proof files')
-        if name != witness['testName'] or name != restored_name:
+        runs = []
+        for phase, contents in [('green', original), ('red', damaged), ('restored', original)]:
+            copied_code.write_bytes(contents)
+            runs.append(run(work, config, test, key, temporary / f'{uuid4().hex}.json',
+                            comparisons, red=phase == 'red'))
+            if (within(work, code_path).read_bytes() != contents
+                    or within(work, test).read_bytes() != instrumented):
+                raise ValueError(f'{key}: the {phase} run changed the proof files')
+        (name, green), (red_name, failure), (restored_name, restored) = runs
+        if name != red_name or name != restored_name:
             raise ValueError(f'{key}: the green, red and restored runs executed different tests')
-        red_line = int(witness['assertionAt'].rsplit(':', 1)[1])
+        red_line = failure['line']
         if red_line not in green & restored:
             raise ValueError(f'{key}: no evidence: the failing comparison did not pass in both green runs')
     if (artifacts != fingerprint(root, *paths)
@@ -353,7 +339,8 @@ def watch(root, config, key, code_path, before_text, after_text):
             'before': before_text, 'after': after_text,
             'comparisonIndex': list(comparisons).index(red_line),
             'runs': ['green', 'red', 'restored green'],
-            'mutation': mutation, **witness}
+            'mutation': mutation, 'testName': name, 'assertionAt': f'{test}:{red_line}',
+            'assertion': comparisons[red_line], 'failure': failure['failure']}
 
 
 def main():
