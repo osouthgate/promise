@@ -4,13 +4,14 @@
     python3 start_map.py --cwd /path/to/project --dry-run
     python3 start_map.py --cwd /path/to/project [--dest docs/capabilities]
 
-Copies ``templates/starter-map/`` into ``--dest`` (default
+Installs the starter map and its reader helper into ``--dest`` (default
 ``docs/capabilities``) — ``map.json`` with no rows, ``capability_find.py``
-(its only reader) and ``recipe.md`` (how a row is added) — and points the
-project's promise config at them: the ``map`` object gets ``recipe``,
+(its only reader), ``recipe.md`` (how a row is added) and the reader's
+``lookup_preview.py`` helper — and points the project's promise config at
+them: the ``map`` object gets ``recipe``,
 ``find``, ``row``, ``nextId``, ``rowIdPattern``, ``lanes`` and ``checks``,
 so ``orient.py`` reports ``mapUsable: true`` straight after. From then on
-the three files are the project's own: the skill never rewrites them.
+those files are the project's own: the skill never rewrites them.
 
 Refuses (exit 2, nothing written) when the project has no loaded config
 (run ``adopt.py`` first), when the config already carries a ``map`` object
@@ -47,7 +48,8 @@ import orient  # noqa: E402
 
 DEFAULT_DEST = "docs/capabilities"
 TEMPLATE_DIR = os.path.join(os.path.dirname(_SCRIPTS_DIR), "templates", "starter-map")
-FILES = ("map.json", "capability_find.py", "recipe.md")
+PREVIEW_MODULE = "lookup_preview.py"
+FILES = ("map.json", "capability_find.py", "recipe.md", PREVIEW_MODULE)
 LANES = {
     "data": "tests[]",
     "response": "tests[]",
@@ -85,7 +87,8 @@ def render_files(dest: str) -> Dict[str, str]:
     doc_root = "/".join([".."] * len(dest.split("/")))
     out: Dict[str, str] = {}
     for name in FILES:
-        with open(os.path.join(TEMPLATE_DIR, name), encoding="utf-8") as fh:
+        source_dir = _SCRIPTS_DIR if name == PREVIEW_MODULE else TEMPLATE_DIR
+        with open(os.path.join(source_dir, name), encoding="utf-8") as fh:
             text = fh.read()
         if name == "recipe.md":
             text = text.replace("{dir}", dest)

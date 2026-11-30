@@ -1,15 +1,15 @@
 {
   "version": 1,
-  "$comment": "The config for this example project. It sits at the fallback location (<project>/promise.config.json) so it is visible; a real project puts it at .claude/promise.config.json. Every map command is an argv line run with no shell from this directory, so `python3 capability_find.py` resolves against the script beside this file.",
+  "$comment": "The config for this example project. It sits at the fallback location (<project>/promise.config.json) so it is visible; a real project puts it at .claude/promise.config.json. Map commands run from this directory and pass map.json to the skill's starter reader.",
   "docsHome": "docs/designs",
   "map": {
     "recipe": "recipe.md",
-    "find": "python3 capability_find.py",
-    "row": "python3 capability_find.py --row",
-    "nextId": "python3 capability_find.py --next-id",
-    "learn": "python3 capability_find.py learn",
-    "refsSync": "python3 capability_find.py refs sync",
-    "code": "python3 capability_find.py --code",
+    "find": "python3 ../../skills/promise/templates/starter-map/capability_find.py --map map.json",
+    "row": "python3 ../../skills/promise/templates/starter-map/capability_find.py --map map.json --row",
+    "nextId": "python3 ../../skills/promise/templates/starter-map/capability_find.py --next-id --map map.json",
+    "learn": "python3 ../../skills/promise/templates/starter-map/capability_find.py learn --map map.json",
+    "refsSync": "python3 ../../skills/promise/templates/starter-map/capability_find.py refs sync --map map.json",
+    "code": "python3 ../../skills/promise/templates/starter-map/capability_find.py --map map.json --code",
     "rowIdPattern": "^CAP-(\\d+|[ip]\\d+[a-z]{1,2}|[A-Z][A-Z0-9]+-\\d+[a-z]{1,2})$",
     "lanes": {
       "data": "tests[]",
@@ -19,7 +19,7 @@
       "sibling": "siblingTests[]"
     },
     "checks": [
-      "python3 capability_find.py --check"
+      "python3 ../../skills/promise/templates/starter-map/capability_find.py --map map.json --check"
     ]
   }
 }

@@ -28,6 +28,8 @@ import unittest
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
+from minimap_fixture import READER as CAPABILITY_FIND, copy_minimap
+
 TESTS_DIR = Path(__file__).resolve().parent
 PROMISE_DIR = TESTS_DIR.parent
 REPO_DIR = PROMISE_DIR
@@ -45,7 +47,6 @@ DRAFT_DOC = EXAMPLES_DIR / "channel-muting.md"
 BRIDGED_DOC = MINIMAP_DIR / "docs" / "designs" / "channel-muting.md"
 TRANSCRIPT = EXAMPLES_DIR / "transcript.md"
 MAP_JSON = MINIMAP_DIR / "map.json"
-CAPABILITY_FIND = MINIMAP_DIR / "capability_find.py"
 MINIMAP_CONFIG = MINIMAP_DIR / "promise.config.json"
 WORKFLOW = REPO_DIR / ".github" / "workflows" / "tests.yml"
 
@@ -115,14 +116,7 @@ class _MinimapProject:
             return cls.path
         cls._tmp = tempfile.TemporaryDirectory()
         copy = Path(cls._tmp.name) / "minimap"
-        shutil.copytree(MINIMAP_DIR, copy)
-        config_path = copy / "promise.config.json"
-        config = json.loads(config_path.read_text(encoding="utf-8"))
-        exe = json.dumps(sys.executable)[1:-1]
-        for key in ("find", "row", "nextId"):
-            config["map"][key] = config["map"][key].replace("python3 ", f'"{exe}" ', 1)
-        config["map"]["checks"] = [c.replace("python3 ", f'"{exe}" ', 1) for c in config["map"]["checks"]]
-        config_path.write_text(json.dumps(config, indent=2), encoding="utf-8")
+        copy_minimap(copy)
         cls.path = copy
         cls.substituted = True
         return cls.path
@@ -203,7 +197,7 @@ class LintTests(unittest.TestCase):
 class OrientTests(unittest.TestCase):
     def test_orient_reports_a_usable_map(self) -> None:
         project = minimap()
-        proc = run(ORIENT, "--cwd", str(project))
+        proc = run(ORIENT, "--cwd", str(project), "--input", "channel-muting")
         self.assertEqual(proc.returncode, 0, proc.stderr)
         data = json.loads(proc.stdout)
         self.assertTrue(data["mapUsable"], data["warnings"])
@@ -301,7 +295,7 @@ class AdapterTests(unittest.TestCase):
 
     def test_next_id_from_on_a_map_that_takes_no_tracker_ids_gives_the_counter_id(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            shutil.copytree(MINIMAP_DIR, Path(tmp) / "minimap")
+            copy_minimap(Path(tmp) / "minimap")
             config_path = Path(tmp) / "minimap" / "promise.config.json"
             config = json.loads(config_path.read_text(encoding="utf-8"))
             config["map"]["rowIdPattern"] = "^CAP-\\d+$"  # a map set up before 1.25
@@ -315,7 +309,7 @@ class AdapterTests(unittest.TestCase):
 
     def test_next_id_from_a_team_the_pattern_names_keeps_the_team(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            shutil.copytree(MINIMAP_DIR, Path(tmp) / "minimap")
+            copy_minimap(Path(tmp) / "minimap")
             config_path = Path(tmp) / "minimap" / "promise.config.json"
             config = json.loads(config_path.read_text(encoding="utf-8"))
             config["map"]["rowIdPattern"] = "^CAP-(\\d+|WEB-\\d+[a-z]{1,2})$"  # its own team key
@@ -329,7 +323,7 @@ class AdapterTests(unittest.TestCase):
 
     def test_next_id_from_a_team_the_pattern_has_no_room_for_gives_the_counter_id(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            shutil.copytree(MINIMAP_DIR, Path(tmp) / "minimap")
+            copy_minimap(Path(tmp) / "minimap")
             config_path = Path(tmp) / "minimap" / "promise.config.json"
             config = json.loads(config_path.read_text(encoding="utf-8"))
             config["map"]["rowIdPattern"] = "^CAP-(\\d+|[ip]\\d+[a-z]{1,2})$"  # no Linear keys
@@ -343,7 +337,7 @@ class AdapterTests(unittest.TestCase):
 
     def test_next_id_from_with_a_reader_from_before_1_25_gives_its_counter_id(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            shutil.copytree(MINIMAP_DIR, Path(tmp) / "minimap")
+            copy_minimap(Path(tmp) / "minimap")
             root = Path(tmp) / "minimap"
             (root / "old_reader.py").write_text(
                 "import argparse\np = argparse.ArgumentParser()\np.add_argument('--next-id', action='store_true')\n"
@@ -381,7 +375,7 @@ class CapabilityFindTests(unittest.TestCase):
         self.assertIn("verdict 'done'", proc.stderr)
 
     def test_no_argument_is_a_usage_error(self) -> None:
-        proc = run(CAPABILITY_FIND)
+        proc = run(CAPABILITY_FIND, "--map", str(MAP_JSON))
         self.assertEqual(proc.returncode, 2)
         self.assertEqual(proc.stdout, "")
 
@@ -389,12 +383,12 @@ class CapabilityFindTests(unittest.TestCase):
         """--check over a copy of the minimap whose map carries one more row."""
         with tempfile.TemporaryDirectory() as tmp:
             project = Path(tmp) / "minimap"
-            shutil.copytree(MINIMAP_DIR, project)
+            copy_minimap(project)
             map_path = project / "map.json"
             data = json.loads(map_path.read_text(encoding="utf-8"))
             data["rows"].append(extra)
             map_path.write_text(json.dumps(data, indent=2), encoding="utf-8")
-            return run(project / "capability_find.py", "--check")
+            return run(CAPABILITY_FIND, "--map", str(map_path), "--check")
 
     def _row(self, **overrides) -> dict:
         row = {
@@ -489,7 +483,7 @@ class BridgeValidateTests(unittest.TestCase):
         doc's snapshot no longer matches — THEN_NOT_IN_MAP, the map as suspect."""
         with tempfile.TemporaryDirectory() as tmp:
             project = Path(tmp) / "minimap"
-            shutil.copytree(minimap(), project)
+            copy_minimap(project)
             map_path = project / "map.json"
             data = json.loads(map_path.read_text(encoding="utf-8"))
             data["rows"][0]["scenarios"][2]["then"] = "Ben keeps getting pushes"
@@ -517,7 +511,7 @@ class RedRunLineTests(unittest.TestCase):
     def test_a_red_run_line_under_the_snapshot_line_is_clean(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             copy = Path(tmp) / "minimap"
-            shutil.copytree(minimap(), copy)
+            copy_minimap(copy)
             doc = copy / "docs" / "designs" / "channel-muting.md"
             text = doc.read_text(encoding="utf-8")
             self.assertIn(SNAPSHOT_LINE + "\n", text)

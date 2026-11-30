@@ -34,7 +34,9 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/orient.py"
 
 One JSON object: the docs home, the config, whether a map is usable (`mapUsable`),
 the test runners it found and how each writes JUnit (`testRunners`), whether the
-project is adopted, and warnings. Read `warnings` first: each names its fix.
+project is adopted, and warnings. Read `warnings` first for the fixes.
+`existingDocCounts` summarises the docs home by status. Pass `--input-file <path|->`
+with the task text to get up to five title or filename matches in `existingDocs`.
 
 ## A new project
 

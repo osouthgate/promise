@@ -80,9 +80,9 @@ build it; a line that an existing doc's outcome already holds → `revise` that 
 not a new one. A new doc is for a new job with its own "so that". With a feature tree
 (`references/feature-tree.md`), name the sub-feature before §0; none fits → propose one
 new sub-feature and wait for the person; a job that fits a sub-feature's existing row
-is never a sibling doc. Then check Phase 0's `existingDocs` for overlapping surface (it
-already enumerated the docs home; don't re-search it). `plansFolder` is not null → also search it (every status folder)
-for the same capability.
+is never a sibling doc. Check the map hits and Phase 0's matching `existingDocs`.
+If overlap remains open, search §0 and §6 with `scripts/outcome_rows.py --search-file <file> --dir <docsHome>`
+using the ticket's terms and synonyms. Open likely docs. Also search every status folder in a configured `plansFolder`.
 
 - Overlap found → propose **merge-and-delete**: name the surviving doc, the
   docs to fold in, and the docs to delete. A sibling doc is a bug, not a

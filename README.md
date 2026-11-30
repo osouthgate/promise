@@ -686,7 +686,7 @@ python3 skills/promise/scripts/changed_rows.py --base origin/main --markdown    
 python3 skills/promise/scripts/lint_github_text.py --kind pr tests/fixtures/github/pr_good.md --map tests/fixtures/github/map.json   # a pull request's promise block
 python3 skills/promise/scripts/decisions.py sheet examples/channel-muting.md --asks examples/decisions/asks.json --json   # the decisions waiting on you, with the surface to ask them on
 python3 skills/promise/scripts/session_report.py --cwd .                              # what this project's newest Claude Code session did with promise: files read, scripts run, signals
-python3 examples/minimap/capability_find.py --map examples/minimap/map.json --eval    # how often find puts the right row first, over real work-item titles
+python3 skills/promise/templates/starter-map/capability_find.py --map examples/minimap/map.json --eval    # how often find puts the right row first, over real work-item titles
 python3 -m unittest discover -s tests -v                                              # the test suite, stdlib only
 ```
 

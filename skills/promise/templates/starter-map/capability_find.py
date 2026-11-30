@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The one reader of a starter capability map (map.json beside this file).
 
-    python3 capability_find.py "<query>"      ranked matching rows, as a JSON array
+    python3 capability_find.py "<query>"      up to five ranked row previews, as a JSON array
     python3 capability_find.py --row <id>     one row, as a JSON object
     python3 capability_find.py --next-id --from issue:<n>
                                               the id for a new row of that issue (pr:<n>, linear:<TEAM>-<n>
@@ -29,7 +29,7 @@ and `map.checks` in its promise config. The promise skill ships this file as
 `templates/starter-map/capability_find.py`, and `scripts/start_map.py` copies
 it into a project; after that it is the project's own file. The skill only
 calls it, with the query or the row id appended as exactly one argv
-element. Python 3 stdlib only. `examples/minimap/` runs the same file.
+element. Python 3 stdlib only. `examples/minimap/` delegates to this reader.
 
 A query is ranked with BM25 over each row's text: its optional `title`, the
 story, its feature's name, aliases, surfaces and scenario cells. Stopwords never
@@ -148,6 +148,15 @@ import sys
 from typing import Any, Dict, List, Optional, Tuple
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+# The installed reader carries its own helper. The template uses the skill's.
+_PREVIEW_DIR = HERE
+if not os.path.isfile(os.path.join(HERE, "lookup_preview.py")):
+    _PREVIEW_DIR = os.path.join(os.path.dirname(os.path.dirname(HERE)), "scripts")
+if _PREVIEW_DIR not in sys.path:
+    sys.path.insert(0, _PREVIEW_DIR)
+
+from lookup_preview import configure_preview_stdout, search_page  # noqa: E402
+
 DEFAULT_MAP = os.path.join(HERE, "map.json")
 DEFAULT_FIXTURE = "find-eval.json"
 
@@ -2050,7 +2059,8 @@ def main(argv=None) -> int:
         print("capability_find.py: a query, --row <id>, --next-id, --check, --features, --feature <id>, --glossary "
               "or --tree is required", file=sys.stderr)
         return 2
-    print(json.dumps(find(rows, args.query, names), indent=2, ensure_ascii=False))
+    configure_preview_stdout()
+    print(search_page(find(rows, args.query, names)))
     return 0
 
 

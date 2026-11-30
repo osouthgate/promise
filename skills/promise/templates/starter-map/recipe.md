@@ -129,7 +129,8 @@ sub-feature once the tree exists.
 
 `python3 {dir}/capability_find.py "<words>"` ranks rows with BM25: stopwords never
 count, "muting" meets "mute", and a row's `title` weighs like its story. Each hit
-says why it ranked. To see whether `find` works on this map, keep
+says why it ranked. Search returns up to five short JSON objects. Open the full
+story, scenarios and evidence with `--row <id>`. To see whether `find` works on this map, keep
 `{dir}/find-eval.json`: the titles of real pull requests and issues, each linked to
 the one row it is about, as `{"cases": [{"text": "<title>", "row": "CAP-<n>"}]}`.
 `python3 {dir}/capability_find.py --eval` prints how often the row came first and in

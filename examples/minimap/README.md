@@ -4,16 +4,16 @@ A project that keeps a capability map names three commands (`find`, `row`,
 `nextId`) and a recipe in its config, and the plugin calls them. This directory
 is the smallest such project that works end to end, so `orient.py`,
 `adapter.py`, `bridge_validate.py` and `arm` can be watched doing the bridge
-instead of read about. Its `capability_find.py` is byte for byte the reader the
-skill's starter map ships (`skills/promise/templates/starter-map/`), which
-`start_map.py` installs into a project with an empty map; a test holds the two
-copies equal.
+instead of read about. The example config invokes the
+[starter reader](../../skills/promise/templates/starter-map/capability_find.py)
+with `--map map.json`. The same reader comes with maps created by
+`start_map.py`.
 
 | File | What it is |
 |---|---|
 | `map.json` | The map: two rows, each a story, scenarios, four evidence arrays and a verdict. `CAP-1` is the one job the channel-muting doc promises, with all three of its acceptance rows as scenarios; `CAP-3` came from elsewhere. `CAP-2` is retired: it was the per-member rule, cut as a row of its own, and is now `CAP-1.3` (the skill's `references/sizing.md` § How big a row is). |
-| `capability_find.py` | The map's only reader — `find` (BM25 over each row's title, story and scenarios), `--row`, `--next-id`, `--eval`, `--check` (the map's shape, plus: every row whose `doc` names a file is cited by a §6 line in it). Python 3 stdlib. |
-| `find-eval.json` | Seven work-item titles in an engineer's words, each linked to its row: `python3 capability_find.py --eval` prints top 1 and top 5. One case misses on purpose, and shows what a row's `asks` are for. |
+| [Starter reader](../../skills/promise/templates/starter-map/capability_find.py) | The map's only reader — `find` (BM25 over each row's title, story and scenarios), `--row`, `--next-id`, `--eval`, `--check` (the map's shape, plus: every row whose `doc` names a file is cited by a §6 line in it). Python 3 stdlib. |
+| `find-eval.json` | Seven work-item titles in an engineer's words, each linked to its row: `python3 ../../skills/promise/templates/starter-map/capability_find.py --map map.json --eval` prints top 1 and top 5. One case misses on purpose, and shows what a row's `asks` are for. |
 | `promise.config.json` | The config that points the plugin at the two files above. It sits at the fallback location so it is visible; a real project uses `.claude/promise.config.json`. |
 | `recipe.md` | How a row is added in lockstep, the routing table, the lane table, the verification block. |
 | `docs/designs/channel-muting.md` | [`../channel-muting.md`](../channel-muting.md) after the bridge: `Status: agreed`, a `Row` column citing `CAP-1` on every line, and the snapshot line. |
@@ -28,7 +28,7 @@ SKILL=../../skills/promise
 ## Watch orient see the map
 
 ```
-python3 $SKILL/scripts/orient.py | python3 -c "import json,sys; o=json.load(sys.stdin); print(o['mapUsable'], o['docsHome'], [d['path'] for d in o['existingDocs']])"
+python3 $SKILL/scripts/orient.py --input channel-muting | python3 -c "import json,sys; o=json.load(sys.stdin); print(o['mapUsable'], o['docsHome'], [d['path'] for d in o['existingDocs']])"
 ```
 
 Prints `True docs/designs ['docs/designs/channel-muting.md']`. `mapUsable` is
@@ -53,7 +53,7 @@ python3 $SKILL/scripts/adapter.py checks
 `show` prints the four configured map commands (`find`, `row`, `nextId`,
 `checks[0]`) and runs nothing — `/promise` shows this and
 asks before the first configured command runs in a session. `find` prints the
-rows ranked by how many of the query's words they contain, then by how often
+first five matches as short JSON objects, in BM25 rank order
 (`CAP-1` first, then `CAP-3`). `row CAP-1` prints the row as JSON; `row CAP-9` exits 2
 because `capability_find.py` has no such row, and `row nope` exits 2 before
 anything runs because `nope` fails `rowIdPattern`. `next-id` prints `CAP-4`: a retired number is never given out again.
@@ -97,7 +97,11 @@ watch the step happen, put the doc back to the state before it and run the
 mode in a copy of this directory that is its own git repository:
 
 ```
-cp -r . /tmp/minimap && cp ../channel-muting.md /tmp/minimap/docs/designs/channel-muting.md && cd /tmp/minimap
+cp -r . /tmp/minimap
+cp ../channel-muting.md /tmp/minimap/docs/designs/channel-muting.md
+cp "$SKILL/templates/starter-map/capability_find.py" "$SKILL/scripts/lookup_preview.py" /tmp/minimap/
+cd /tmp/minimap
+sed -i 's|../../skills/promise/templates/starter-map/capability_find.py|capability_find.py|g' promise.config.json recipe.md
 sed -i 's/^Status: draft$/Status: agreed/' docs/designs/channel-muting.md   # the draft, no Row column, marked agreed by hand
 python3 - <<'EOF'
 import json; p="map.json"; m=json.load(open(p))

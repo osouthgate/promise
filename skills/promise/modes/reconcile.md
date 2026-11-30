@@ -28,7 +28,7 @@ finds each test, and watches the kill below. A test that passes at once on worki
 no watched kill, proves nothing.
 
 Whenever a map is configured (orient's `mapUsable`) and an outcome doc is
-involved — named in the input, matched in Phase 0's `existingDocs`, or found
+involved — named in the input, among Phase 0's five available title or filename matches, or found
 by the probes below — run
 `python3 "${CLAUDE_SKILL_DIR}/scripts/bridge_validate.py" <doc>` on it before
 reading the map. A `THEN_NOT_IN_MAP` finding means §6 and the map disagree —

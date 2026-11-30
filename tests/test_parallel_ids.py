@@ -17,7 +17,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-READER = Path(__file__).resolve().parents[1] / "skills" / "promise" / "templates" / "starter-map" / "capability_find.py"
+from minimap_fixture import READER, install_reader
+
 GIT_ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com", "GIT_COMMITTER_NAME": "t",
            "GIT_COMMITTER_EMAIL": "t@example.com", "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
 
@@ -36,7 +37,7 @@ class ParallelBranches(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name) / "repo"
         (self.root / "map").mkdir(parents=True)
-        shutil.copy(READER, self.root / "map" / "capability_find.py")
+        install_reader(self.root / "map")
         self.write([row(1, "A member mutes a channel.")])
         self.git("init", "-q", "-b", "main")
         self.git("add", "-A")

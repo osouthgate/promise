@@ -28,6 +28,8 @@ import unittest
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
+from minimap_fixture import copy_minimap
+
 TESTS_DIR = Path(__file__).resolve().parent
 FIXTURES_DIR = TESTS_DIR / "fixtures" / "bridge"
 SCRIPTS_DIR = TESTS_DIR.parent / "skills" / "promise" / "scripts"
@@ -452,19 +454,11 @@ class ShippedWithoutGateTests(unittest.TestCase):
     C4 repro: the minimap doc, typed shipped with no Red gate line, over
     rows that are not built, used to validate clean."""
 
-    MINIMAP = TESTS_DIR.parent / "examples" / "minimap"
-
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.project = Path(self._tmp.name) / "minimap"
-        shutil.copytree(self.MINIMAP, self.project)
-        config_path = self.project / "promise.config.json"
-        config = json.loads(config_path.read_text(encoding="utf-8"))
-        exe = shlex.quote(sys.executable)
-        for key in ("find", "row", "nextId"):
-            config["map"][key] = config["map"][key].replace("python3 ", exe + " ", 1)
-        config_path.write_text(json.dumps(config), encoding="utf-8")
+        copy_minimap(self.project)
         # Two rows under one doc, so a row short of proven names only its own lines: the
         # example map as it stood with CAP-2 (tests/fixtures/find/three-rows).
         shutil.copy(TESTS_DIR / "fixtures" / "find" / "three-rows" / "map.json", self.project / "map.json")

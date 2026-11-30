@@ -2,7 +2,7 @@
 """Phase 0 orientation for the promise skill.
 
 Resolves the framework path, the project config, the docs home, the
-project's type-check/test/lint commands, existing outcome docs, and
+project's type-check/test/lint commands, outcome doc counts and input matches, and
 CLAUDE.md adoption state, then prints one JSON object to stdout. It also
 reports how many Markdown files a docs home holds when none of them is an
 outcome doc (``docsHomeForeignDocs``), the test runners the project's own
@@ -38,12 +38,19 @@ can decide what to do.
 from __future__ import annotations
 
 import argparse
+import codecs
 import hashlib
 import json
 import os
 import re
 import sys
 from typing import Any, Dict, List, Optional, Tuple, Union
+
+_SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+
+from lookup_preview import configure_preview_stdout  # noqa: E402
 
 RECOGNISED_MODES = (
     "new", "revise", "review", "merge", "arm", "intake", "reconcile", "adopt",
@@ -1346,6 +1353,18 @@ def foreign_docs_warning(docs_home: str, count: int) -> str:
 # The statuses of a doc still in flight. An open doc with no policy line behaves as
 # spec until a human's yes stamps it (decisions.py policy --open).
 OPEN_STATUSES = ("draft", "agreed", "building")
+DOC_STATUSES = (*OPEN_STATUSES, "shipped", "superseded-by")
+MAX_EXISTING_DOC_MATCHES = 5
+STARTUP_JSON_BYTES = 4000
+
+
+def doc_counts_by_status(docs: List[Dict[str, Any]]) -> Dict[str, int]:
+    counts: Dict[str, int] = {}
+    for doc in docs:
+        status = doc["status"]
+        key = status if status in DOC_STATUSES else "unknown"
+        counts[key] = counts.get(key, 0) + 1
+    return counts
 
 
 def legacy_policy_docs(docs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -1439,7 +1458,7 @@ def _doc_basename_stem(doc: Dict[str, Any]) -> str:
 
 
 def _matching_docs(text_lower: str, existing_docs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """existingDocs whose path basename (sans .md) or title is a substring of the input."""
+    """Docs whose path basename (sans .md) or title is a substring of the input."""
     matches = []
     for doc in existing_docs:
         basename = _doc_basename_stem(doc).lower()
@@ -1449,9 +1468,24 @@ def _matching_docs(text_lower: str, existing_docs: List[Dict[str, Any]]) -> List
     return matches
 
 
+def _ranked_doc_matches(text: str, existing_docs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    text_lower = text.strip().lower()
+    words = text_lower.split(None, 1)
+    subject = words[1] if len(words) == 2 and _first_word(text) in (*VERBS, *RECOGNISED_MODES) else text_lower
+
+    def rank(doc: Dict[str, Any]) -> Tuple[bool, int, str]:
+        title = (doc.get("title") or "").lower()
+        basename = _doc_basename_stem(doc).lower()
+        length = max(len(name) for name in (title, basename) if name in text_lower)
+        return title not in (text_lower, subject), -length, doc["path"]
+
+    return sorted(_matching_docs(text_lower, existing_docs), key=rank)
+
+
 def _doc_label(doc: Dict[str, Any]) -> str:
-    """The name to show for a doc in a signal: its title, else its basename."""
-    return doc.get("title") or _doc_basename_stem(doc)
+    """Prefer a readable title in a routing hint; fall back to the filename."""
+    title = doc.get("title") or ""
+    return title if title and len(title) <= 120 else _doc_basename_stem(doc)
 
 
 def _near(text_lower: str, re_a: re.Pattern[str], re_b: re.Pattern[str], window_chars: int = 30) -> bool:
@@ -1857,9 +1891,8 @@ def build_orientation(
         warnings.append(f"claudeMd detection failed: {exc}")
 
     try:
-        scanned = scan_existing_docs(cwd, docs_home, warnings, keep_private=True)
-        legacy_count = len(legacy_policy_docs(scanned))
-        existing_docs = [{k: v for k, v in d.items() if not k.startswith("_")} for d in scanned]
+        existing_docs = scan_existing_docs(cwd, docs_home, warnings, keep_private=True)
+        legacy_count = len(legacy_policy_docs(existing_docs))
     except Exception as exc:  # pragma: no cover
         existing_docs, legacy_count = [], 0
         warnings.append(f"existingDocs scan failed: {exc}")
@@ -1924,6 +1957,7 @@ def build_orientation(
             suggested_verb, suggested_mode, signals, ambiguous = None, None, [], False
             warnings.append(f"mode suggestion failed: {exc}")
 
+    matched_docs = _ranked_doc_matches(input_arg, existing_docs) if input_arg else []
     return {
         "skillDir": skill_dir,
         "skillVersion": version,
@@ -1950,7 +1984,12 @@ def build_orientation(
         "sibling": sibling,
         "claudeMd": claude_md,
         "adopted": adopted,
-        "existingDocs": existing_docs,
+        "existingDocs": [
+            {k: v for k, v in doc.items() if not k.startswith("_")}
+            for doc in matched_docs[:MAX_EXISTING_DOC_MATCHES]
+        ],
+        "existingDocCounts": doc_counts_by_status(existing_docs),
+        "existingDocMatches": len(matched_docs),
         "suggestedVerb": suggested_verb,
         "suggestedMode": suggested_mode,
         "signals": signals,
@@ -1964,6 +2003,7 @@ def build_orientation(
         "machinePlugin": machine,
         "githubTemplates": github_templates(cwd),
         "warnings": warnings,
+        "warningCount": len(warnings),
     }
 
 
@@ -2102,6 +2142,8 @@ def _fallback_result(mode_arg: Optional[str], cwd_arg: Optional[str], error: Exc
         "claudeMd": {"path": None, "hasPromiseSection": False, "sectionPath": None, "sectionCurrent": None},
         "adopted": False,
         "existingDocs": [],
+        "existingDocCounts": {},
+        "existingDocMatches": 0,
         "suggestedVerb": None,
         "suggestedMode": None,
         "signals": [],
@@ -2115,7 +2157,151 @@ def _fallback_result(mode_arg: Optional[str], cwd_arg: Optional[str], error: Exc
         "machinePlugin": None,
         "githubTemplates": {"pullRequest": None, "issue": None},
         "warnings": [f"orient.py internal error: {error}", "project not adopted — run /promise adopt"],
+        "warningCount": 2,
     }
+
+
+def startup_json(result: Dict[str, Any], full: bool = False, encoding: str = "utf-8") -> str:
+    """Bound the CLI preview without changing the full values used by callers."""
+    limit = float("inf") if full else STARTUP_JSON_BYTES
+    ascii_json = codecs.lookup(encoding).name != "utf-8"
+    if ascii_json:
+        # Keep the console's replacement behaviour for display titles. Paths,
+        # configured commands and all other values use exact JSON escapes.
+        docs = [dict(doc) for doc in result["existingDocs"]]
+        for doc in docs:
+            if doc["title"] is not None:
+                doc["title"] = doc["title"].encode(encoding, errors="replace").decode(encoding)
+        result = dict(result, existingDocs=docs)
+
+    def json_output(value: Any) -> str:
+        output = json.dumps(value, separators=(",", ":"), ensure_ascii=ascii_json, allow_nan=False)
+        # Filesystem paths can contain surrogate-escaped bytes even in UTF-8.
+        return output.encode("utf-8", errors="backslashreplace").decode("utf-8")
+
+    def byte_size(output: str) -> int:
+        return len(output.encode(encoding, errors="replace"))
+
+    def output_size(value: Any) -> float:
+        try:
+            return byte_size(json_output(value))
+        except (ValueError, RecursionError):
+            return float("inf")
+
+    def shorten(text: str, max_bytes: int) -> str:
+        if output_size(text) <= max_bytes:
+            return text
+        end = 0
+        while output_size(text[:end + 1] + "…") <= max_bytes:
+            end += 1
+        return text[:end] + "…"
+
+    # Reserve space for a CRLF newline as well as the usual LF.
+    limit -= byte_size("\r\n")
+    try:
+        output = json_output(result)
+        if byte_size(output) <= limit:
+            return output
+    except (ValueError, RecursionError):
+        pass
+
+    preview = dict(result)
+    omissions: List[str] = []
+    preview["outputOmissions"] = omissions
+
+    def fits() -> bool:
+        size = output_size(preview)
+        return size != float("inf") and size <= limit
+
+    if not full and result["warnings"]:
+        line = result["warnings"][0].partition("\n")[0].partition("\r")[0]
+        preview["warnings"] = [shorten(line, 300)]
+        if preview["warnings"] != result["warnings"]:
+            omissions.append("warnings")
+
+    # Keep the config location and resolved fields ahead of the raw duplicate.
+    if not fits() and result["config"]["raw"] and (output_size(result["config"]["raw"]) > 512 or full):
+        preview["config"] = dict(result["config"], raw={})
+        omissions.append("config.raw")
+
+    if not full and not fits():
+        docs = [dict(doc) for doc in result["existingDocs"]]
+        preview["existingDocs"] = docs
+        for doc in docs:
+            title = doc.get("title") or ""
+            if title:
+                # Only display text can be shortened. A path or command must stay exact.
+                doc["title"] = shorten(title, 280)
+            for name in ("status", "lastDecision"):
+                if output_size(doc[name]) > 120:
+                    doc[name] = None
+        for name in ("title", "status", "lastDecision"):
+            if any(doc[name] != original[name] for doc, original in zip(docs, result["existingDocs"])):
+                omissions.append(f"existingDocs.{name}")
+
+    if not full and not fits():
+        for name in ("signals", "sizeSignals", "testRunners"):
+            kept = []
+            remaining = 600
+            for item in result[name]:
+                cost = output_size(item) + 1
+                if cost <= remaining:
+                    kept.append(item)
+                    remaining -= cost
+            if kept != result[name]:
+                preview[name] = kept
+                omissions.append(name)
+
+    if fits():
+        return json_output(preview)
+
+    # Remove the most expensive values first, keeping every key and the shape
+    # of fixed records. Variable records such as map are omitted as a whole.
+    candidates = []
+    for name, value in preview.items():
+        if name in ("outputOmissions", "warningCount", "existingDocMatches", "existingDocCounts"):
+            continue
+        if name in ("config", "commands", "claudeMd", "githubTemplates"):
+            preview[name] = dict(value)
+            for key, item in value.items():
+                empty = {} if (name, key) == ("config", "raw") else None
+                if item != empty:
+                    candidates.append((output_size(item), f"{name}.{key}", preview[name], key, empty))
+        else:
+            empty = None
+            if isinstance(value, list):
+                empty = []
+            if value != empty:
+                if name == "existingDocs" and len(value) > 1:
+                    candidates.append((output_size(value[1:]), name, preview, name, value[:1]))
+                priority = {"existingDocs": -2, "warnings": -1}.get(name, output_size(value))
+                candidates.append((priority, name, preview, name, empty))
+    for _, name, section, key, empty in sorted(candidates, key=lambda item: -item[0]):
+        if name == "existingDocs" and empty:
+            section[key] = list(section[key])
+            omissions.append(name)
+            while len(section[key]) > 1:
+                section[key].pop()
+                if fits():
+                    return json_output(preview)
+            continue
+        if name == "existingDocs":
+            best = dict(section[key][0])
+            section[key] = [best]
+            for field in ("title", "lastDecision", "status", "decisionPolicy"):
+                if best[field] is not None:
+                    best[field] = None
+                    omitted_field = f"existingDocs.{field}"
+                    if omitted_field not in omissions:
+                        omissions.append(omitted_field)
+                    if fits():
+                        return json_output(preview)
+        section[key] = empty
+        if name not in omissions:
+            omissions.append(name)
+        if fits():
+            break
+    return json_output(preview)
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -2151,6 +2337,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         help="read the user's message from this file ('-' for stdin) instead of --input; "
              "use it whenever the message may contain quotes, so it never passes through a shell",
     )
+    parser.add_argument("--full", action="store_true", help="print full configuration and diagnostics")
     args = parser.parse_args(argv)
 
     if hasattr(sys.stdout, "reconfigure"):
@@ -2179,7 +2366,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     except Exception as exc:  # pragma: no cover - absolute last resort
         result = _fallback_result(args.mode, args.cwd, exc)
 
-    print(json.dumps(result, indent=2, ensure_ascii=False))
+    encoding = (sys.stdout.encoding or "utf-8") if args.full else configure_preview_stdout()
+    print(startup_json(result, args.full, encoding))
     return 0
 
 

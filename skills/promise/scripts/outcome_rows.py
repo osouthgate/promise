@@ -23,6 +23,10 @@ the docs folder to scan: the folder plus its immediate subdirectories,
 the same depth lint_outcome.py walks in directory mode. A ``--dir`` that
 does not exist or is not a directory is a refusal (exit 2), never a
 silent "no matches".
+Both search forms show at most five ranked matches in under 2,000 bytes,
+shortening the match text when needed. Human output uses a quoted, escaped
+path for filenames with nonprintable characters or characters the console
+encoding cannot represent.
 
 Exit 0 on success; 2 on a usage error, an unreadable doc (missing, or not
 UTF-8), or a doc whose ``**Scenarios:**`` line cannot be rewritten.
@@ -42,6 +46,7 @@ if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
 
 import lint_outcome  # noqa: E402  (sibling-script import; see path insert above)
+from lookup_preview import configure_preview_stdout  # noqa: E402
 
 UTF8_BOM = b"\xef\xbb\xbf"
 
@@ -197,6 +202,9 @@ STOP_WORDS = {
 
 _TOKEN_RE = re.compile(r"\w+")
 _STEM_SUFFIXES = ("ing", "es", "ed", "s")
+SEARCH_LIMIT = 5
+SEARCH_OUTPUT_BUDGET = 2000
+HUMAN_PREVIEW_LIMIT = 90
 
 
 def _stem(word: str) -> str:
@@ -263,7 +271,7 @@ def search_candidates(doc_path: str) -> List[Dict[str, Any]]:
     return candidates
 
 
-def score_candidates(query: str, directory: str, limit: int = 8) -> List[Dict[str, Any]]:
+def score_candidates(query: str, directory: str, limit: int = SEARCH_LIMIT) -> List[Dict[str, Any]]:
     """Rank every row/rule candidate under directory by token overlap with query.
 
     Score = matched query tokens / total query tokens (both de-duplicated,
@@ -307,14 +315,63 @@ def read_search_file(path: str) -> Tuple[Optional[str], Optional[str]]:
     return text.rstrip("\r\n"), None
 
 
-def format_search_human(results: List[Dict[str, Any]]) -> str:
+def format_search_human(results: List[Dict[str, Any]], encoding: str) -> str:
     if not results:
         return "no matches"
     out = []
     for r in results:
         label = r["id"] if r["kind"] == "row" else f"rule {r['id']}"
-        out.append(f"{r['doc']} {label} {r['score']:.2f} {r['text'][:90]}")
+        path = r["doc"]
+        try:
+            path.encode(encoding)
+        except UnicodeEncodeError:
+            path = ascii(path)
+        if not path.isprintable():
+            path = ascii(path)
+        out.append(f"{path} {label} {r['score']:.2f} {r['text'][:HUMAN_PREVIEW_LIMIT]}")
     return "\n".join(out)
+
+
+def format_search(
+    results: List[Dict[str, Any]], as_json: bool, encoding: str
+) -> Tuple[str, int]:
+    """Return bounded output and the number of matches too large to identify."""
+    def render(text_limit: int) -> str:
+        previews = [{**result, "text": result["text"][:text_limit]} for result in results]
+        if as_json:
+            return json.dumps(previews, ensure_ascii=True, separators=(",", ":"))
+        return format_search_human(previews, encoding)
+
+    def fits(output: str) -> bool:
+        wire_text = (output + "\n").replace("\n", os.linesep)
+        return len(wire_text.encode(encoding, errors="replace")) < SEARCH_OUTPUT_BUDGET
+
+    text_limit = max((len(result["text"]) for result in results), default=0)
+    text_limit = min(text_limit, SEARCH_OUTPUT_BUDGET if as_json else HUMAN_PREVIEW_LIMIT)
+    output = render(text_limit)
+    if fits(output):
+        return output, 0
+
+    # Preserve exact paths and IDs for follow-up reads. Drop the lowest ranks
+    # only if their identifying fields do not fit even with empty previews.
+    ranked_count = len(results)
+    output = render(0)
+    while not fits(output):
+        results = results[:-1]
+        output = render(0)
+
+    # Find the longest shared preview length using the actual rendered size,
+    # which accounts for multibyte characters and JSON escaping.
+    low, high = 1, text_limit
+    while low <= high:
+        middle = (low + high) // 2
+        preview = render(middle)
+        if fits(preview):
+            output = preview
+            low = middle + 1
+        else:
+            high = middle - 1
+    return output, ranked_count - len(results)
 
 
 def format_human(data: Dict[str, Any]) -> str:
@@ -391,7 +448,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         "--search",
         metavar="TEXT",
         default=None,
-        help="rank §6 rows and §0 rules across --dir by token overlap with TEXT",
+        help="show up to five §6 rows and §0 rules across --dir ranked by token overlap with TEXT",
     )
     parser.add_argument(
         "--search-file",
@@ -432,10 +489,14 @@ def main(argv: Optional[List[str]] = None) -> int:
             print(f"outcome_rows.py: --dir is not a directory: {args.dir}", file=sys.stderr)
             return 2
         results = score_candidates(query, args.dir)
-        if args.json:
-            print(json.dumps(results, indent=2, ensure_ascii=False))
-        else:
-            print(format_search_human(results))
+        output, omitted = format_search(results, args.json, configure_preview_stdout())
+        print(output)
+        if omitted:
+            print(
+                f"outcome_rows.py: omitted {omitted} ranked search match(es) because "
+                "identifying fields would exceed the output budget",
+                file=sys.stderr,
+            )
         return 0
 
     if args.path is None:

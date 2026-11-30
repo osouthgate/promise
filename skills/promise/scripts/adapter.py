@@ -37,7 +37,10 @@ map configured": when it is false for a map that is present but
 incomplete, every map operation refuses and names the keys orient found
 missing, rather than running whatever part of the map happens to exist.
 ``find``, ``row`` and ``next-id`` each run one configured command and
-report one result. ``row`` additionally validates the id against
+report one result. For a reader returning an array of rows, ``find`` shows
+up to five short hits. Open the complete evidence with ``row <id>``.
+Text search results and failed commands retain their original output.
+``row`` additionally validates the id against
 ``map.rowIdPattern`` when the project sets one, and refuses — without
 running anything — on a mismatch. ``checks`` runs ``map.checks`` in the
 configured order and stops at the first non-zero exit. ``verify`` runs
@@ -94,8 +97,7 @@ Once a command actually runs, ``--json`` prints one object
 ``{"op", "argv", "exit", "stdout", "stderr"}`` for a single-command op, or
 a JSON array of that shape, one entry per step actually attempted, for
 ``checks``/``verify``; ``surfaces`` adds ``entries``, the list. Without
-``--json``, each child's own stdout and
-stderr stream straight to this process's stdout and stderr as it runs,
+``--json``, results and diagnostics go to stdout and stderr respectively,
 and the process exits with the exit code of the last step attempted (0
 when every step — or zero steps — succeeded).
 """
@@ -116,6 +118,8 @@ if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
 
 import orient  # noqa: E402  (sibling-script import; see path insert above)
+
+import lookup_preview  # noqa: E402
 
 VERIFY_COMMAND_ORDER = ("typeCheck", "test", "lint")
 
@@ -174,8 +178,13 @@ def run_argv(argv: List[str], cwd: str, op: str, timeout: Optional[float] = None
     for the purpose of deciding whether to keep going. A child still
     running after ``timeout`` seconds is stopped and reported as exit 124.
     """
+    output_options = {}
+    child_encoding = os.environ.get("PYTHONIOENCODING", "").partition(":")[0]
+    if op == "find" and child_encoding and lookup_preview.preview_encoding(child_encoding) != child_encoding:
+        output_options = {"env": dict(os.environ, PYTHONIOENCODING="utf-8"), "encoding": "utf-8"}
     try:
-        proc = subprocess.run(argv, shell=False, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+        proc = subprocess.run(argv, shell=False, cwd=cwd, capture_output=True, text=True, timeout=timeout,
+                              **output_options)
     except subprocess.TimeoutExpired:
         return {"op": op, "argv": argv, "exit": 124, "stdout": "", "stderr": f"{argv[0]}: timed out after {timeout:g}s\n"}
     except OSError as exc:
@@ -256,11 +265,21 @@ def run_single_map_command(
     if extra_args:
         argv = argv + list(extra_args)
     result = run_argv(argv, cwd, op_label)
+    if key == "find" and result["exit"] == 0:
+        try:
+            hits = json.loads(result["stdout"])
+        except ValueError:
+            hits = None  # Projects can provide a plain-text reader.
+        if isinstance(hits, list) and all(isinstance(hit, dict) and isinstance(hit.get("id"), str)
+                                          for hit in hits):
+            result["stdout"] = lookup_preview.search_page(hits) + "\n"
+            if not as_json:
+                lookup_preview.configure_preview_stdout()
     if (optional_args and extra_args and result["exit"] == 2
             and "unrecognized arguments" in result["stderr"] and extra_args[0] in result["stderr"]):
         # a reader from before 1.25: its counter id, never a refusal mid-arm
         note = (f"adapter.py: map.{key} takes no {extra_args[0]}, so {op_label} gives its own id; "
-                "copy templates/starter-map/capability_find.py over the reader to take ids from the item\n")
+                "update the reader and its lookup_preview.py helper from the skill to take ids from the item\n")
         result = run_argv(base, cwd, op_label)
         result["stderr"] = note + result["stderr"]
     emit_single(result, as_json)
