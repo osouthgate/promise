@@ -50,3 +50,20 @@ class RuleInventory(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+MAP_WRITERS = re.compile(r"adapter\.py\"?\s+learn\b|`learn`\s+runs|\brefs sync\b")
+READ_ONLY_FOR_MAP = re.compile(r"^Writes: (nothing|.*\bNever the map\b)", re.MULTILINE)
+
+
+class WriteBoundary(unittest.TestCase):
+    def test_a_mode_that_never_writes_the_map_runs_no_map_writer(self) -> None:
+        checked = 0
+        for path in sorted((SKILL / "modes").glob("*.md")):
+            text = path.read_text(encoding="utf-8")
+            if not READ_ONLY_FOR_MAP.search(text):
+                continue
+            checked += 1
+            with self.subTest(mode=path.name):
+                self.assertIsNone(MAP_WRITERS.search(text), f"{path.name} promises no map write but runs a map writer")
+        self.assertGreaterEqual(checked, 5)
