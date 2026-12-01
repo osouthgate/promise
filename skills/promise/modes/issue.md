@@ -49,16 +49,16 @@ changes it by editing the issue.
 the ask's own words, then only its nouns and any route or file it names — and search
 the map's text for those nouns too (rows cite the files they are about). Read each
 candidate row's verdict and its tests, not only its story. When the row the block
-names was not ranked first by the first run, teach the map the ask's words as
-`intake` does (`adapter.py learn`, with `--source issue:<owner>/<repo>#<n>`).
+names was not ranked first by the first run, quote the ask's missed words in the
+block. This mode does not teach the map: `intake` does, once a person agrees the row.
 For the gap in the code today, start from `adapter.py code <id>` when `map.code` is
 set: the files the row's cited tests import. Read those before a wide code search.
 
 A sibling map (orient's `sibling` is set, `modes/intake.md` § Match each
 item) → the rows the block names are the sibling's, each with its id and the
 sibling's `repo`; nothing is filed locally. An EXTEND or NEW-ROW ask goes in the close
-out under **Needs you**: which row in which repo needs the change. No `learn` or
-`code` runs there. No checkout at `sibling.path` → match as with no map, and say so
+out under **Needs you**: which row in which repo needs the change. No `code` runs
+there. No checkout at `sibling.path` → match as with no map, and say so
 under **Not checked**.
 
 Also read, for each ask:

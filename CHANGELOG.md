@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `issue` no longer writes the map. It quotes the ask's missed words in its block, and
+  `intake` teaches them to the map once a person agrees the row. A new test fails when a
+  mode whose `Writes:` line says it never writes the map runs a map writer.
+
 - `new` always sends its one question turn, even when the ask answered every prompt, so
   the path offer is never skipped.
 - `no-sheet` no longer flags a new doc when the run recorded `--mode new --needs-you 0`.
