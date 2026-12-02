@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.48.0
+
 - `SKILL.md` names the five verbs, not the 15 mode files: its description, argument
   hint and verb table no longer list modes, and orient's `suggestedMode` picks the file.
   It goes from 13,040 to 9,174 bytes, so each run reads about 3.9 KB less. Old words such
