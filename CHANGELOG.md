@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.47.0
+
 - `issue` no longer writes the map. It quotes the ask's missed words in its block, and
   `intake` teaches them to the map once a person agrees the row. A new test fails when a
   mode whose `Writes:` line says it never writes the map runs a map writer.
