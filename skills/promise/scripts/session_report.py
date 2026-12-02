@@ -65,8 +65,10 @@ from typing import Any, Dict, Iterator, List, Optional, Set, Tuple
 
 SKILL_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPTS = sorted(os.path.basename(p) for p in glob.glob(os.path.join(SKILL_DIR, "scripts", "*.py")))
-# The skill's modes, one file each: a recorded --mode outside this list is free text.
-MODES = sorted(os.path.splitext(os.path.basename(p))[0] for p in glob.glob(os.path.join(SKILL_DIR, "modes", "*.md")))
+# The skill's modes and verbs: a recorded --mode outside these is free text. Mode names
+# stay valid when a mode's file moves under verbs/ (orient.py MODE_FILE).
+MODES = sorted(set(os.path.splitext(os.path.basename(p))[0] for p in glob.glob(os.path.join(SKILL_DIR, "modes", "*.md")))
+               | {"arm", "map", "plan", "build", "prove", "setup"})
 CORE = ("SKILL.md", "references/quickstart.md")
 # A script is run when it follows a Python command or is given as a path (a pinned wrapper
 # takes its name too); a name in a commit message or a heredoc is not a run.
@@ -97,9 +99,9 @@ def _subcommands() -> Dict[str, set]:
 
 SUBCOMMANDS = _subcommands()
 # A promise file, wherever the skill sits: the plugin, an installed copy, a pinned cache.
-SKILL_FILE_RE = re.compile(r"(?:^|/)skills/promise/([\w.-]+\.md|(?:modes|references|templates|scripts|agents)/[\w./-]+)$")
+SKILL_FILE_RE = re.compile(r"(?:^|/)skills/promise/([\w.-]+\.md|(?:modes|verbs|references|templates|scripts|agents)/[\w./-]+)$")
 EXIT_RE = re.compile(r"^Exit code (\d+)")
-SHELL_READ_RE = re.compile(r"(?:skills/promise/|\$\{?(?:CLAUDE_)?SKILL_DIR\}?/)([\w.-]+\.md|(?:modes|references)/[\w.-]+\.md)")
+SHELL_READ_RE = re.compile(r"(?:skills/promise/|\$\{?(?:CLAUDE_)?SKILL_DIR\}?/)([\w.-]+\.md|(?:modes|verbs|references)/[\w.-]+\.md)")
 # The files decisions.py writes: sent to the human instead of the page, they are the known failure.
 SHEET_OUT_RE = re.compile(r"--(?:md|chat|comment|asks-skeleton)[=\s]+[\"']?([^\s\"';|&]+)|>\s*[\"']?([^\s\"';|&]+\.(?:md|json))")
 # A skill typed as a command reaches the transcript as its text, with no Skill call.
@@ -485,10 +487,10 @@ def _promise_path(path: str) -> bool:
         return True
     if path.startswith("skills/promise/"):  # the skill's own tree, including a file a fix proposes
         rel = path[len("skills/promise/"):]
-        return bool(re.match(r"(?:modes|references|templates|scripts|agents)/", rel)) \
+        return bool(re.match(r"(?:modes|verbs|references|templates|scripts|agents)/", rel)) \
             or os.path.exists(os.path.join(SKILL_DIR, rel))
     # a bare modes/…, references/… or scripts/… path: only one the skill has (a project has scripts/ too)
-    return bool(re.match(r"(?:modes|references|templates|scripts|agents)/", path)) \
+    return bool(re.match(r"(?:modes|verbs|references|templates|scripts|agents)/", path)) \
         and os.path.exists(os.path.join(SKILL_DIR, path))
 
 

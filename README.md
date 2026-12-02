@@ -426,9 +426,9 @@ you will prove it. A thin draft is the intent stage of a promise.
 | Followed by the model — not yet script-enforced | Where the rule lives | Planned script |
 |---|---|---|
 | A row is promoted only after a watched kill (mutation → test fails → revert → passes) | `modes/intake.md`, `modes/reconcile.md` | `kill_witness.py` |
-| `arm`'s git preflight, red run, and test-only red-gate commit | `modes/arm.md` | `arm_gate.py` |
+| `arm`'s git preflight, red run, and test-only red-gate commit | `verbs/build.md` | `arm_gate.py` |
 | `agreed` and `shipped` are typed by a human, never by the skill | `SKILL.md`; the wording is locked by `tests/test_status_authority.py` | — |
-| An agent decision's category is the true one, every condition for deciding alone holds, and the agent asks when unsure; `new` takes the repo's `decisionPolicy` and never asks it | `outcome-framework.md` § Decision policy (with examples on both sides of the line), `modes/new.md`, `modes/revise.md`, `modes/arm.md` (`decisions.py recheck`) | — |
+| An agent decision's category is the true one, every condition for deciding alone holds, and the agent asks when unsure; `new` takes the repo's `decisionPolicy` and never asks it | `outcome-framework.md` § Decision policy (with examples on both sides of the line), `modes/new.md`, `modes/revise.md`, `verbs/build.md` (`decisions.py recheck`) | — |
 | Configured project commands run only after `adapter.py show` has been printed and you have said yes, once per session | the router's first step, orient (`SKILL.md` § Phase 0); `references/config.md` § Trust model | — |
 
 Until the planned scripts ship, `references/anti-rationalizations.md` is the guard on

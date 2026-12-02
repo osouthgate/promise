@@ -264,7 +264,7 @@ class StartMapTests(unittest.TestCase):
         # arm, adopt and backfill are the modes that offer start_map.py; each
         # names "map": false as the case where it never does
         modes = SKILL_DIR / "modes"
-        for mode, phrase in (("arm.md", "A config whose `map` is `false` keeps no map, on purpose"),
+        for mode, phrase in (("../verbs/build.md", "A config whose `map` is `false` keeps no map, on purpose"),
                              ("adopt.md", "The config already sets `map` to `false`"),
                              ("backfill.md", "`map: false` (none, on purpose) → say so and stop")):
             with self.subTest(mode=mode):

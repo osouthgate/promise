@@ -429,7 +429,7 @@ any ──► superseded-by <doc>   (only when the human keeps the file instead 
   `` Snapshot taken at `agreed` on <YYYY-MM-DD>; the map is the source of these scenarios from here on. ``
   — after which §6 is not edited again, but for the kill-record lines under it: the
   `Red run:` and `Filed without red run:` lines `arm` adds, and the `Kill:` lines
-  `reconcile` adds (`modes/arm.md`, `modes/reconcile.md`). `bridge_validate.py` requires that line
+  `reconcile` adds (`verbs/build.md`, `modes/reconcile.md`). `bridge_validate.py` requires that line
   (`SNAPSHOT_LINE_MISSING`) and a filled `Row` cell (`ROW_MISSING`) whenever the
   status is `agreed` or later and a map is configured (orient's `mapUsable`).
   `shipped` requires every bridged row **proven** at the altitude its own `Then`

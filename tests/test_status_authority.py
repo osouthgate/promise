@@ -39,7 +39,7 @@ SKILL = TESTS_DIR.parent / "skills" / "promise"
 SCRIPTS_DIR = SKILL / "scripts"
 LINT = SCRIPTS_DIR / "lint_outcome.py"
 
-ARM_MD = SKILL / "modes" / "arm.md"
+ARM_MD = SKILL / "verbs" / "build.md"
 SKILL_MD = SKILL / "SKILL.md"
 BUILDING_NO_GATE = FIXTURES_DIR / "building_no_gate.md"
 
@@ -53,9 +53,10 @@ def normalize_whitespace(text: str) -> str:
 
 
 def skill_prose_files() -> List[Path]:
-    """SKILL.md, modes/*.md, references/*.md, outcome-framework.md, templates/*.md."""
+    """SKILL.md, modes/*.md, verbs/*.md, references/*.md, outcome-framework.md, templates/*.md."""
     files = [SKILL_MD, SKILL / "outcome-framework.md"]
     files += sorted((SKILL / "modes").glob("*.md"))
+    files += sorted((SKILL / "verbs").glob("*.md"))
     files += sorted((SKILL / "references").glob("*.md"))
     files += sorted((SKILL / "templates").glob("*.md"))
     return [f for f in files if f.is_file()]
@@ -194,7 +195,7 @@ STATUS_TRANSITION_ALLOWLIST: Dict[str, str] = {
     "With a capability map, **build** files an `agreed` doc's acceptance rows there and the "
     "map becomes their home; no map → the doc, always.": "describes-the-human-act",
 
-    '| `arm` | `modes/arm.md` | an `agreed` doc plus "start building", '
+    '| `arm` | `verbs/build.md` | an `agreed` doc plus "start building", '
     '"arm it", "write the red tests", "file the rows", "kick off the '
     'build" |': "not-a-transition",
     '| **build** | has an `agreed` doc and says "start building" or "write the red '

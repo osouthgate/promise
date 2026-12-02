@@ -194,7 +194,7 @@ class DocsStateTheRecord(unittest.TestCase):
     SKILL = TESTS_DIR.parent / "skills" / "promise"
 
     def test_each_doc_names_the_filed_and_kill_lines(self) -> None:
-        for rel in ("outcome-framework.md", "modes/arm.md", "modes/reconcile.md", "references/sizing.md",
+        for rel in ("outcome-framework.md", "verbs/build.md", "modes/reconcile.md", "references/sizing.md",
                     "references/architecture.md", "../../README.md"):
             text = " ".join((self.SKILL / rel).read_text(encoding="utf-8").split())
             with self.subTest(doc=rel):
@@ -202,7 +202,7 @@ class DocsStateTheRecord(unittest.TestCase):
                 self.assertIn("`Kill:`", text)
 
     def test_arm_writes_the_filed_line_in_every_case(self) -> None:
-        text = " ".join((self.SKILL / "modes" / "arm.md").read_text(encoding="utf-8").split())
+        text = " ".join((self.SKILL / "verbs" / "build.md").read_text(encoding="utf-8").split())
         step = text.split("0. **Code that already exists needs no red test.**", 1)[1].split(" 1. **", 1)[0]
         self.assertIn("in every case: `Filed without red run: AT-2, AT-4 — prototype` (or `— backfilled`)", step)
 

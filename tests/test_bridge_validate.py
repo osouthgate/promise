@@ -275,7 +275,7 @@ class DriftTests(unittest.TestCase):
 
 
 class ExactLinkTests(unittest.TestCase):
-    """The link rule arm follows (modes/arm.md): a §6 line matches a row only
+    """The link rule arm follows (verbs/build.md): a §6 line matches a row only
     when its Then equals one scenario's then, case and whitespace aside, and
     that scenario's altitude equals the line's Altitude. fake_row.py prints
     each row as JSON with its scenarios, as the starter map does."""
@@ -436,7 +436,7 @@ class ModesHandleEveryLinkFinding(unittest.TestCase):
 
     def test_each_paragraph_that_names_the_then_rule_names_the_altitude_rule(self) -> None:
         skill = TESTS_DIR.parent / "skills" / "promise"
-        files = sorted((skill / "modes").glob("*.md")) + [skill / "references" / "architecture.md"]
+        files = sorted([*(skill / "modes").glob("*.md"), *(skill / "verbs").glob("*.md")]) + [skill / "references" / "architecture.md"]
         checked = 0
         for path in files:
             for paragraph in path.read_text(encoding="utf-8").split("\n\n"):
