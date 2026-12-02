@@ -3,7 +3,7 @@
 *What a `Then` asserts on, the only lane that can reach it, and what a verdict is
 allowed to move on. Read before drafting any `Then`, before deciding whether a
 verdict moves, and before recording a kill witness. Cited from `modes/new.md`,
-`modes/intake.md`, `modes/reconcile.md` and `modes/arm.md`.*
+`modes/intake.md`, `modes/reconcile.md` and `verbs/build.md`.*
 
 Every scenario's `Then` asserts on something. **Altitude** names what kind of thing
 that is — a stored fact, a returned value, a person's experience, a model's

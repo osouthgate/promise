@@ -18,14 +18,22 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SKILL = HERE.parent / "skills" / "promise"
 
-MODES = sorted(p.stem for p in (SKILL / "modes").glob("*.md"))  # the files decide, not a list
+sys.path.insert(0, str(SKILL / "scripts"))
+import orient  # noqa: E402
+
+MODES = sorted(orient.MODE_FILE)  # each mode's file is orient's MODE_FILE; a test checks every one exists
+
+
+def mode_file(m: str) -> Path:
+    return SKILL / orient.MODE_FILE[m]
+
 # Bytes the model reads, set at each file's size when budgets moved from lines to bytes.
 # A PR that moves or trims a file lowers its budget (reviews/promise-modes-proposal-v2.md section 3).
 BYTE_BUDGETS = {
     "SKILL.md": 9227,
     "modes/adopt.md": 14694,
-    "modes/arm.md": 17295,
-    "modes/backfill.md": 16378,
+    "verbs/build.md": 17295,
+    "modes/backfill.md": 16380,
     "modes/doctor.md": 2345,
     "modes/intake.md": 12185,
     "modes/issue.md": 8690,
@@ -39,14 +47,14 @@ BYTE_BUDGETS = {
     "modes/revise.md": 9917,
     "modes/upgrade.md": 8646,
     "references/slates.md": 6815,
-    "references/altitude.md": 11654,
+    "references/altitude.md": 11656,
     "references/anti-rationalizations.md": 8895,
     "references/config.md": 26685,
     "references/github-text.md": 13443,
     "references/first-screen.md": 6378,
     "references/decision-sheet.md": 14873,
-    "references/quickstart.md": 11075,
-    "references/sizing.md": 13730,
+    "references/quickstart.md": 11079,
+    "references/sizing.md": 13732,
     "references/feature-tree.md": 11282,
     "references/navigation.md": 3540,
 }
@@ -73,7 +81,7 @@ class Budgets(unittest.TestCase):
 
     def test_every_mode_file_has_a_budget(self) -> None:
         for m in MODES:
-            self.assertIn(f"modes/{m}.md", BYTE_BUDGETS)
+            self.assertIn(orient.MODE_FILE[m], BYTE_BUDGETS)
 
 
 class NewAsksOnTheSheet(unittest.TestCase):
@@ -87,15 +95,15 @@ class NewAsksOnTheSheet(unittest.TestCase):
                        "No path skips a protected category"):
             self.assertIn(phrase, text)
         for mode in ("revise", "merge"):
-            self.assertIn("never a chat list", flat(SKILL / "modes" / f"{mode}.md"))
+            self.assertIn("never a chat list", flat(mode_file(mode)))
 
 
 class ModeHeaders(unittest.TestCase):
     def test_every_mode_has_the_three_line_header(self) -> None:
         for m in MODES:
-            text = SKILL.joinpath("modes", f"{m}.md").read_text(encoding="utf-8")
+            text = mode_file(m).read_text(encoding="utf-8")
             for h in HEADER_LINES:
-                self.assertIn(h, text, f"modes/{m}.md lacks the header line '{h}'")
+                self.assertIn(h, text, f"{orient.MODE_FILE[m]} lacks the header line '{h}'")
 
 
 class Preamble(unittest.TestCase):
@@ -135,7 +143,7 @@ class SnapshotRule(unittest.TestCase):
     def test_revise_review_and_reconcile_run_bridge_validate(self) -> None:
         for m in ("revise", "review", "reconcile"):
             with self.subTest(mode=m):
-                self.assertIn("scripts/bridge_validate.py", flat(SKILL / "modes" / f"{m}.md"))
+                self.assertIn("scripts/bridge_validate.py", flat(mode_file(m)))
 
     def test_a_section_zero_change_on_a_bridged_doc_names_the_map_rows(self) -> None:
         text = flat(SKILL / "modes" / "revise.md")
@@ -152,7 +160,7 @@ class HandBackSequence(unittest.TestCase):
     def test_checks_is_guarded_on_a_configured_map(self) -> None:
         seen = 0
         for m in MODES:
-            text = flat(SKILL / "modes" / f"{m}.md")
+            text = flat(mode_file(m))
             if not CHECKS_CALL.search(text):
                 continue
             seen += 1
@@ -162,7 +170,7 @@ class HandBackSequence(unittest.TestCase):
 
     def test_the_three_writing_hand_backs_verify_and_lint(self) -> None:
         for m in ("arm", "intake", "reconcile"):
-            text = flat(SKILL / "modes" / f"{m}.md")
+            text = flat(mode_file(m))
             with self.subTest(mode=m):
                 self.assertIn("verify", text)
                 self.assertIn("lint_outcome.py", text)
@@ -186,7 +194,7 @@ class HouseStyleNotShipped(unittest.TestCase):
 
     def test_reading_assignments_are_an_offer(self) -> None:
         for m in ("intake", "reconcile"):
-            text = flat(SKILL / "modes" / f"{m}.md")
+            text = flat(mode_file(m))
             with self.subTest(mode=m):
                 self.assertIn("Offer a reading assignment", text)
                 self.assertNotIn("Close with a reading assignment", text)
@@ -203,7 +211,7 @@ class AltitudeColumn(unittest.TestCase):
     def test_new_arm_and_reconcile_name_the_column(self) -> None:
         for m in ("new", "arm", "reconcile"):
             with self.subTest(mode=m):
-                self.assertIn("`Altitude` column", flat(SKILL / "modes" / f"{m}.md"))
+                self.assertIn("`Altitude` column", flat(mode_file(m)))
 
     def test_new_lists_the_five_values(self) -> None:
         text = flat(SKILL / "modes" / "new.md")
@@ -228,7 +236,7 @@ class Interview(unittest.TestCase):
 
 class Links(unittest.TestCase):
     def test_relative_links_resolve(self) -> None:
-        files = [SKILL / "SKILL.md", *(SKILL / "modes" / f"{m}.md" for m in MODES)]
+        files = [SKILL / "SKILL.md", *(mode_file(m) for m in MODES)]
         files += [SKILL / "references" / r for r in REFERENCES_BUDGETED]
         broken = []
         for f in files:
@@ -246,10 +254,10 @@ class Links(unittest.TestCase):
     def test_router_reaches_every_mode_file_through_orient(self) -> None:
         """SKILL.md names verbs, not mode files: orient's suggestedMode picks the file."""
         text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
-        self.assertIn("`modes/<suggestedMode>.md`", text)
-        sys.path.insert(0, str(SKILL / "scripts"))
-        import orient
+        self.assertIn("orient's `modeFile`", text)
         self.assertEqual(sorted(MODES), sorted(orient.MODE_VERB))
+        on_disk = sorted(f"{p.parent.name}/{p.name}" for d in ("modes", "verbs") for p in (SKILL / d).glob("*.md"))
+        self.assertEqual(on_disk, sorted(orient.MODE_FILE.values()), "every mode file is one orient routes to")
 
 
 class Sanitised(unittest.TestCase):
@@ -396,9 +404,9 @@ class FrameworkSections(unittest.TestCase):
         self.assertEqual(listed.returncode, 0, listed.stderr)
         names = {line[:45].strip().lower() for line in listed.stdout.splitlines()[1:]}
         for m in MODES:
-            header = SKILL.joinpath("modes", f"{m}.md").read_text(encoding="utf-8").splitlines()[0]
+            header = mode_file(m).read_text(encoding="utf-8").splitlines()[0]
             for sec in re.findall(r"§ ([A-Za-z][^·\n]*)", header):
-                self.assertIn(sec.strip().lower(), names, f"modes/{m}.md names framework section {sec!r}, which does not exist")
+                self.assertIn(sec.strip().lower(), names, f"{orient.MODE_FILE[m]} names framework section {sec!r}, which does not exist")
 
     def test_named_sections_print_and_ignore_fenced_headings(self) -> None:
         out = self.run_loader("The contract", "Lifecycle")

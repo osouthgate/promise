@@ -67,6 +67,10 @@ VERBS: Dict[str, Tuple[str, ...]] = {
     "setup": ("doctor", "adopt", "upgrade", "retro"),
 }
 MODE_VERB = {mode: verb for verb, modes in VERBS.items() for mode in modes}
+# The file each mode runs, relative to the skill. A mode whose file moved under verbs/
+# keeps its old name here, so old words and recorded runs still resolve.
+MODE_FILE = {mode: f"modes/{mode}.md" for mode in RECOGNISED_MODES}
+MODE_FILE["arm"] = "verbs/build.md"
 VERB_DEFAULT = {verb: modes[0] for verb, modes in VERBS.items()}
 
 # "version" is the config's version key; "$schema" is accepted for configs
@@ -458,6 +462,7 @@ ADOPT_LOCAL_RE = re.compile(
     r"\b(?:this project|this repo(?:sitory)?|it here|here)\b", re.IGNORECASE
 )
 ROW_ID_TOKEN_RE = re.compile(r"[^\s,;]+")
+SCENARIO_SUFFIX_RE = re.compile(r"[a-z0-9]{1,3}", re.IGNORECASE)
 
 # A generic change verb aimed at "the doc"/"the outcome" with no title named
 # still means revise whenever at least one outcome doc exists — the doc is
@@ -1706,6 +1711,15 @@ def suggest_mode(
             extra_warnings.append(f"bad map.rowIdPattern {pattern_text!r}: {exc}; skipping rule 7")
         else:
             bare = takes_bare_tracker_ids(pattern_text)
+            # A scenario id (a row id, a dot, a short suffix: CAP-1.a) is prove's: its
+            # proof lives on the row (reconcile). It goes before every candidate but
+            # issue and pr, which outrank all.
+            for token in ROW_ID_TOKEN_RE.findall(text):
+                base, dot, suffix = token.strip(_MODE_WORD_PUNCT).rpartition(".")
+                if dot and SCENARIO_SUFFIX_RE.fullmatch(suffix) and row_id_re.fullmatch(base):
+                    at = sum(1 for mode, _ in candidates if mode in ("issue", "pr"))
+                    candidates[at:at] = [("reconcile", [f"token {token!r} names a scenario of a row"])]
+                    break
             for token in ROW_ID_TOKEN_RE.findall(text):
                 candidate_token = token.strip(_MODE_WORD_PUNCT)
                 if bare and BARE_TRACKER_SHAPE_RE.fullmatch(candidate_token or ""):
@@ -2009,6 +2023,7 @@ def build_orientation(
         "existingDocMatches": len(matched_docs),
         "suggestedVerb": suggested_verb,
         "suggestedMode": suggested_mode,
+        "modeFile": MODE_FILE.get(suggested_mode) if suggested_mode else None,
         "signals": signals,
         "ambiguous": ambiguous,
         "suggestedSize": suggested_size,

@@ -198,7 +198,7 @@ The user does not read every scenario. Give, in this order:
 - When a moved doc is agreed, `arm`'s bridge links each §6 line to its backfilled row
   (the `Row` cell cites the existing id and the row's `doc` is set) instead of
   filing a new row. It links only on an exact match of a scenario's `Then` and
-  altitude (`modes/arm.md`).
+  altitude (`verbs/build.md`).
 - A linked row describes code that exists, so `arm` never arms it red; only a §6 line
   no backfilled row matches is a new promise, armed red as usual. When every bridged
   row is a backfilled row, proven through `reconcile`, the human may type `shipped`

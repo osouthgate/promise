@@ -65,7 +65,7 @@ class DoorRules(unittest.TestCase):
                 self.assertIn(phrase, section)
 
     def test_arm_files_prototype_lines_without_a_red_run(self) -> None:
-        text = flat(SKILL / "modes" / "arm.md")
+        text = flat(SKILL / "verbs" / "build.md")
         step = text.split("0. **Code that already exists needs no red test.**", 1)[1].split(" 1. **No test command yet**", 1)[0]
         for phrase in ("passes at once", "never stub or break it", "prototype", "watches the kill",
                        "no red gate and no `building`"):

@@ -120,7 +120,7 @@ class RowsAreJobs(unittest.TestCase):
                 self.assertNotIn("**A line naming a new job", text)
 
     def test_every_pointer_names_sizing_not_the_recipe(self) -> None:
-        for path in (SKILL / "modes" / "arm.md", SKILL / "modes" / "intake.md"):
+        for path in (SKILL / "verbs" / "build.md", SKILL / "modes" / "intake.md"):
             with self.subTest(path=path.name):
                 text = flat(path)
                 self.assertIn("`references/sizing.md` § How big a row is", text)
@@ -153,7 +153,7 @@ class TheSkillDecidesWhether(unittest.TestCase):
                 self.assertIn("is the skill's", flat(path))
 
     def test_arm_groups_by_the_job_and_intake_extends_by_the_so_that(self) -> None:
-        arm = flat(SKILL / "modes" / "arm.md")
+        arm = flat(SKILL / "verbs" / "build.md")
         self.assertIn("**by the job they serve**", arm)
         self.assertNotIn("**by the §0 rule each row is tagged from**", arm)
         intake = flat(SKILL / "modes" / "intake.md")

@@ -21,7 +21,7 @@ a `scenarios` list, as the starter map's reader does: the doc's `Then` must
 equal one scenario's `then`, case and runs of whitespace aside
 (THEN_NOT_IN_MAP), and that scenario's `altitude` must equal the doc's
 `Altitude` (ALTITUDE_NOT_IN_MAP). This is the link rule `arm` follows
-(modes/arm.md): a §6 line is linked to a row only on an exact `Then` and the
+(verbs/build.md): a §6 line is linked to a row only on an exact `Then` and the
 same altitude. When `map.row` prints anything else, the script cannot see
 the scenarios: the `Then` check falls back to a normalised substring of the
 text (both sides lower-cased, stripped of punctuation and of a leading

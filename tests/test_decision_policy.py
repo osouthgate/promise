@@ -695,7 +695,7 @@ class ModesSayIt(unittest.TestCase):
                     self.assertEqual((out["decisionPolicy"], out["decisionPolicySource"]), want)
 
     def test_arm_rechecks_agent_decisions(self) -> None:
-        text = self.flat("modes/arm.md")
+        text = self.flat("verbs/build.md")
         self.assertIn("decisions.py recheck", text)
         self.assertIn("arm waits for the answer", text)
 

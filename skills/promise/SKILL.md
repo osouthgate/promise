@@ -79,8 +79,8 @@ size; the project's recipe decides how, and wins only there.
 ## Verbs
 
 The person says what they want in plain words; a leading verb is a shortcut, never a
-requirement. orient's `suggestedVerb` and `suggestedMode` name the verb and the one file
-under `modes/` that the input points at (a verb alone runs its first file; if you read a different verb than orient did, run orient again with that verb as the first word). Name the verb in
+requirement. orient's `suggestedVerb`, `suggestedMode` and `modeFile` name the verb and the one file
+that the input points at (a verb alone runs its first file; if you read a different verb than orient did, run orient again with that verb as the first word). Name the verb in
 one line ("Reading this as **prove**: you named a PR") and proceed. Never refuse for syntax;
 ask only when `ambiguous` is true, as one question with a **(Recommended)** option first and one reason.
 
@@ -94,7 +94,7 @@ ask only when `ambiguous` is true, as one question with a **(Recommended)** opti
 
 A named scenario in a map with `scenarioEvidence` is **prove**: read `modes/reconcile.md`.
 
-Read only `modes/<suggestedMode>.md` and the references its header names; for framework
+Read only orient's `modeFile` and the references its header names; for framework
 sections, only those: `python3 "${CLAUDE_SKILL_DIR}/scripts/framework_section.py" "The contract" "Lifecycle"`.
 
 ## Rules that hold in every mode

@@ -43,7 +43,7 @@ class PackagingParity(unittest.TestCase):
         self.assertEqual(entries[0]["description"], plugin["description"])
 
     def test_mode_count_words_match_modes_dir(self):
-        n = len(list(MODES_DIR.glob("*.md")))
+        n = len(list(MODES_DIR.glob("*.md"))) + len(list((MODES_DIR.parent / "verbs").glob("*.md")))
         self.assertGreater(n, 0)
         pattern = re.compile(r"\b(%s)\s+modes?\b" % "|".join(NUMBER_WORDS), re.IGNORECASE)
         for path in SURFACES:

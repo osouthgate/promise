@@ -57,7 +57,7 @@ one sub-feature and one user job there, and carries the answers to the existing 
    and fill it. A new repo has no code, so §5 says so: "no code yet at `<sha>`".
 3. **Lint.** `python3 "${CLAUDE_SKILL_DIR}/scripts/lint_outcome.py" <doc>` until it
    prints `0 errors`. Open questions go through the decision sheet, never a chat list.
-4. **Arm the doc** when its human says it is ready (`modes/arm.md` has the precondition):
+4. **Arm the doc** when its human says it is ready (`verbs/build.md` has the precondition):
    - a work branch;
    - the starter map, if the user wants one:
      `python3 "${CLAUDE_SKILL_DIR}/scripts/start_map.py" --dry-run`, then without the flag;
@@ -74,7 +74,7 @@ one sub-feature and one user job there, and carries the answers to the existing 
 The person built something to find the idea and now wants to lock it in
 (`references/sizing.md` § The prototype door). The order is: read the prototype; the
 person writes §0 and agrees the doc (`modes/new.md`); `arm` files lines for behaviour
-that exists without a red run (`modes/arm.md` step 0); `reconcile` writes or finds each
+that exists without a red run (`verbs/build.md` step 0); `reconcile` writes or finds each
 test, watches it fail under a mutation, and promotes the row. Protected-category
 decisions are still asked. Never stub working code to get a red run.
 

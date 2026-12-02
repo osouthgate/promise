@@ -47,6 +47,22 @@ class Verbs(unittest.TestCase):
         self.assertEqual(route("reconcile")[:2], ("prove", "reconcile"))
         self.assertEqual(route("intake these bugs")[:2], ("prove", "intake"))
 
+    def test_a_named_scenario_is_prove_reconcile(self) -> None:
+        cap = {"rowIdPattern": "^CAP-[0-9]+$"}
+        for text in ("scenario CAP-1.a", "is CAP-1.a proven?", "renew the proof for CAP-1.a", "prove CAP-1.a"):
+            with self.subTest(text=text):
+                verb, mode, _s, _w, ambiguous = orient.suggest_verb_and_mode(text, [], cap)
+                self.assertEqual((verb, mode, ambiguous), ("prove", "reconcile", False))
+        self.assertEqual(orient.suggest_verb_and_mode("CAP-1", [], cap)[1], "intake")
+        self.assertEqual(orient.suggest_verb_and_mode("write the PR description for CAP-1.a", [], cap)[1], "pr")
+        self.assertEqual(orient.suggest_verb_and_mode("version 1.2 of CAP-1x.a", [], cap)[1], "new")
+
+    def test_every_mode_names_its_file(self) -> None:
+        self.assertEqual(orient.MODE_FILE["arm"], "verbs/build.md")
+        for mode, path in orient.MODE_FILE.items():
+            with self.subTest(mode=mode):
+                self.assertTrue((SKILL / path).is_file(), path)
+
     def test_the_router_shows_five_verbs_and_three_sizes(self) -> None:
         text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
         for verb in orient.VERBS:

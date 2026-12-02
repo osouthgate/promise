@@ -107,7 +107,7 @@ words, so it is not build first: nothing is skipped, only the order is different
   rest of framework § Decision policy still go to the person, even in code that exists.
 - **Proof is a watched mutation, never a red run.** Code that already works makes a new
   test pass at once, so a red run shows nothing. Do not stub working code to force one.
-  File each §6 line for existing behaviour as `modes/arm.md` step 0 says: arm lists
+  File each §6 line for existing behaviour as `verbs/build.md` step 0 says: arm lists
   them in one `Filed without red run: … — prototype` line. `reconcile` writes or finds
   the test at the `Then`'s altitude, breaks the code, watches the test fail, restores
   it, and only then writes that line's `Kill:` line and promotes the row. The doc can

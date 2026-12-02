@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- `modes/arm.md` moves to `verbs/build.md` (a rename; the text is the same). orient gives
+  each mode's file as `modeFile` (`MODE_FILE` in `orient.py`), and `SKILL.md` reads that, so
+  later moves change one map. The mode name `arm` and old words still route; `session_report.py`
+  keeps `arm` and the five verbs as known modes. The status, inventory, packaging and shape
+  tests read `verbs/` too.
+- orient sends a named scenario (a row id, a dot and a short suffix, such as `CAP-1.a`) to
+  **prove** (`reconcile`), ahead of every mode but `issue` and `pr`.
+
 ## 1.48.0
 
 - `SKILL.md` names the five verbs, not the 15 mode files: its description, argument

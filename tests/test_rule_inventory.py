@@ -37,7 +37,7 @@ class RuleInventory(unittest.TestCase):
 
     def test_each_rule_line_in_a_mode_file_is_listed(self) -> None:
         listed = {flat(r["text"]) for r in INVENTORY}
-        for path in sorted((SKILL / "modes").glob("*.md")):
+        for path in sorted([*(SKILL / "modes").glob("*.md"), *(SKILL / "verbs").glob("*.md")]):
             for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
                 if line.startswith("Writes:") or RULE.search(line):
                     with self.subTest(line=f"{path.name}:{n}"):
@@ -59,7 +59,7 @@ READ_ONLY_FOR_MAP = re.compile(r"^Writes: (nothing|.*\bNever the map\b)", re.MUL
 class WriteBoundary(unittest.TestCase):
     def test_a_mode_that_never_writes_the_map_runs_no_map_writer(self) -> None:
         checked = 0
-        for path in sorted((SKILL / "modes").glob("*.md")):
+        for path in sorted([*(SKILL / "modes").glob("*.md"), *(SKILL / "verbs").glob("*.md")]):
             text = path.read_text(encoding="utf-8")
             if not READ_ONLY_FOR_MAP.search(text):
                 continue

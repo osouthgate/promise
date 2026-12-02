@@ -144,148 +144,148 @@
   {
    "id": "arm-1",
    "kind": "writes",
-   "source": "modes/arm.md:4",
-   "home": "modes/arm.md",
+   "source": "verbs/build.md:4",
+   "home": "verbs/build.md",
    "text": "Writes: the work branch (`feat/<capability>` by default; none is cut under `branch: current`), red tests and the stubs they import, the `Red run:` and `Filed without red run:` lines in §6, the header (`Red gate:` line) and `Status:` in the doc, committed by explicit path as the doc commit, after the red-gate commit; with a map, also each group's not-built row per the recipe and the §6 `Row` column, or, when every §6 line links a backfilled row, the bridge alone in one commit with no red gate; when the human takes the starter-map offer, also the three starter files and the config's `map` object; `commands.test` (and, with a map, `map.junit`) in the config when step 1 takes one."
   },
   {
    "id": "arm-2",
    "kind": "rule",
-   "source": "modes/arm.md:34",
-   "home": "modes/arm.md",
+   "source": "verbs/build.md:34",
+   "home": "verbs/build.md",
    "text": "work branch from the branch the session is on, and refuse if it already exists."
   },
   {
    "id": "arm-3",
    "kind": "rule",
-   "source": "modes/arm.md:40",
-   "home": "modes/arm.md",
+   "source": "verbs/build.md:40",
+   "home": "verbs/build.md",
    "text": "Refuse if it is the project's default branch. The setting is committed, so it"
   },
   {
    "id": "arm-4",
    "kind": "rule",
-   "source": "modes/arm.md:46",
-   "home": "modes/arm.md",
+   "source": "verbs/build.md:46",
+   "home": "verbs/build.md",
    "text": "it, ask the user once; never guess. Either way, refuse and say why if HEAD is"
   },
   {
    "id": "arm-5",
    "kind": "rule",
-   "source": "modes/arm.md:72",
-   "home": "modes/arm.md",
+   "source": "verbs/build.md:72",
+   "home": "verbs/build.md",
    "text": "in progress: never offer the starter over it (`start_map.py` refuses it too) — say"
   },
   {
    "id": "arm-6",
    "kind": "rule",
-   "source": "modes/arm.md:76",
-   "home": "modes/arm.md",
+   "source": "verbs/build.md:76",
+   "home": "verbs/build.md",
    "text": "§ Without a map): never offer the starter. Say \"no map, on purpose\" in one line and"
   },
   {
    "id": "arm-7",
    "kind": "rule",
-   "source": "modes/arm.md:94",
-   "home": "modes/arm.md",
+   "source": "verbs/build.md:94",
+   "home": "verbs/build.md",
    "text": "its §6 was copied from. Anything less is a new row, never a link."
   },
   {
    "id": "arm-8",
    "kind": "rule",
-   "source": "modes/arm.md:110",
-   "home": "modes/arm.md",
+   "source": "verbs/build.md:110",
+   "home": "verbs/build.md",
    "text": "either call exiting non-zero (2 = refused, 127 = executable not found, anything"
   },
   {
    "id": "arm-9",
    "kind": "rule",
-   "source": "modes/arm.md:115",
-   "home": "modes/arm.md",
+   "source": "verbs/build.md:115",
+   "home": "verbs/build.md",
    "text": "that can. Fix the config, never the doc; never invent a row id."
   },
   {
    "id": "arm-10",
    "kind": "rule",
-   "source": "modes/arm.md:124",
-   "home": "modes/arm.md",
+   "source": "verbs/build.md:124",
+   "home": "verbs/build.md",
    "text": "map, never §6."
   },
   {
    "id": "arm-11",
    "kind": "rule",
-   "source": "modes/arm.md:133",
-   "home": "modes/arm.md",
+   "source": "verbs/build.md:133",
+   "home": "verbs/build.md",
    "text": "| `ROW_ID_FORMAT` | the id written is not one the map issues | re-read it from `next-id` or the recipe and correct the `Row` cell; **never edit `map.rowIdPattern` to admit it** |"
   },
   {
    "id": "arm-12",
    "kind": "rule",
-   "source": "modes/arm.md:137",
-   "home": "modes/arm.md",
+   "source": "verbs/build.md:137",
+   "home": "verbs/build.md",
    "text": "| `THEN_NOT_IN_MAP`, `ALTITUDE_NOT_IN_MAP` (errors under `--linking`) | the §6 `Then` is not one of the row's scenarios, or that scenario has another altitude | from this run's own bridge: a row or a link this run made is wrong — fix the row this run filed, or unlink and file a new row, before the commit; never edit §6. On a later run (no `--linking`, a warning): drift — name it in the close-out; never edit §6, which is now a snapshot |"
   },
   {
    "id": "arm-13",
    "kind": "rule",
-   "source": "modes/arm.md:139",
-   "home": "modes/arm.md",
+   "source": "verbs/build.md:139",
+   "home": "verbs/build.md",
    "text": "| `ALTITUDE_MISSING` (error under `--linking`) | a §6 line with no `Altitude` has the `Then` of a scenario that has one | never link it: a link needs the same altitude. Ask the human for the altitude, then link or file the line. On a later run (info): name it in the close-out |"
   },
   {
    "id": "arm-14",
    "kind": "rule",
-   "source": "modes/arm.md:142",
-   "home": "modes/arm.md",
+   "source": "verbs/build.md:142",
+   "home": "verbs/build.md",
    "text": "`bridge_validate.py` or `map.checks` pass is never a fix — as in `intake` and `reconcile`."
   },
   {
    "id": "arm-15",
    "kind": "rule",
-   "source": "modes/arm.md:148",
-   "home": "modes/arm.md",
+   "source": "verbs/build.md:148",
+   "home": "verbs/build.md",
    "text": "at once, and nothing can be stubbed without breaking that code: never stub or break"
   },
   {
    "id": "arm-16",
    "kind": "rule",
-   "source": "modes/arm.md:169",
-   "home": "modes/arm.md",
+   "source": "verbs/build.md:169",
+   "home": "verbs/build.md",
    "text": "`typeCheck` is `null`, say so and rely on the tests alone — never invent a"
   },
   {
    "id": "arm-17",
    "kind": "rule",
-   "source": "modes/arm.md:171",
-   "home": "modes/arm.md",
+   "source": "verbs/build.md:171",
+   "home": "verbs/build.md",
    "text": "(`raise NotImplementedError`, `throw new Error(\"not built\")`), never a value that"
   },
   {
    "id": "arm-18",
    "kind": "rule",
-   "source": "modes/arm.md:182",
-   "home": "modes/arm.md",
+   "source": "verbs/build.md:182",
+   "home": "verbs/build.md",
    "text": "never substitute or invent a command; a pre-existing `typeCheck` failure that would"
   },
   {
    "id": "arm-19",
    "kind": "rule",
-   "source": "modes/arm.md:204",
-   "home": "modes/arm.md",
+   "source": "verbs/build.md:204",
+   "home": "verbs/build.md",
    "text": "from the project's own commands; name it in the close-out, never add it."
   },
   {
    "id": "arm-20",
    "kind": "rule",
-   "source": "modes/arm.md:207",
-   "home": "modes/arm.md",
+   "source": "verbs/build.md:207",
+   "home": "verbs/build.md",
    "text": "(`Red run: not witnessed here; prove with <command>`) — never silently skip it."
   },
   {
    "id": "arm-21",
    "kind": "rule",
-   "source": "modes/arm.md:209",
-   "home": "modes/arm.md",
+   "source": "verbs/build.md:209",
+   "home": "verbs/build.md",
    "text": "map is configured and `map.checks` is set (the adapter refuses with exit 2"
   },
   {
