@@ -61,7 +61,7 @@ promise/                                  ← the repo root: the plugin and its 
     decisions/asks.json                   ← an asks file with every item kind, for decisions.py sheet over channel-muting.md
     minimap/                              ← a tiny capability map: map.json, commands using the starter reader (find / --row / --next-id / --eval / learn / refs sync / --code), find-eval.json, promise.config.json, recipe.md, README.md, docs/designs/ with the bridged doc
   skills/promise/
-    SKILL.md                              ← router. Byte budget in test_shape.py. Frontmatter + contract summary + mode table + dispatch + Phase 0.
+    SKILL.md                              ← router. Byte budget in test_shape.py. Frontmatter + contract summary + verb table + dispatch + Phase 0.
     VERSION                               ← the plugin's version, so a vendored or linked copy of the skill carries it; orient.py reports it as skillVersion
     outcome-framework.md                  ← THE contract for the doc (contract, section rules, decision policy, lifecycle, rubric, decisions F1–F12); the skeleton itself is templates/outcome-doc.md
     modes/
@@ -155,8 +155,8 @@ The user types `/promise` and says what they want in plain words. **A leading mo
 shortcut, never a requirement.** People will not remember thirteen mode names and must not have
 to. The router reads the input and Phase 0's findings, names the mode it inferred in one
 line ("Reading this as **reconcile** — you named a PR"), and proceeds. It never answers "use
-`/promise <mode>`", never refuses for syntax, and asks only when two modes are genuinely
-plausible — then as one question with a `(Recommended)` option first and one concrete
+`/promise <mode>`", never refuses for syntax, and asks only when orient marks the input
+`ambiguous` — then as one question with a `(Recommended)` option first and one concrete
 reason.
 
 | Mode | Mode file | The input looks like… |
