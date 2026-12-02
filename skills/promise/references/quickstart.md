@@ -162,3 +162,10 @@ the promise section in AGENTS.md or CLAUDE.md, and whatever the project pins.
   an older template; `adopt.py` refreshes it in place.
 - **Hooks**: with no plugin hook, `install_skill.py --project . --git-hook` puts the §0 check in
   front of every commit, and the GitHub Action does the same for pull requests.
+
+## No Python
+
+No `python3` → retry once with `python`, then `py -3`, and use that spelling for the whole
+run. None runs → say so, name the host's install (`winget install Python.Python.3.12`,
+`xcode-select --install`, the distribution's package), and apply each script's rules by hand
+from the mode files and the framework. Never substitute a second implementation.

@@ -1,4 +1,4 @@
-"""The five verbs (SKILL.md § Modes): orient.py routes a verb to one of its modes.
+"""The five verbs (SKILL.md § Verbs): orient.py routes a verb to one of its modes.
 
 Run from the repo root:
 

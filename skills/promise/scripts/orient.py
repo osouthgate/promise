@@ -57,7 +57,7 @@ RECOGNISED_MODES = (
     "backfill", "issue", "pr", "retro", "upgrade", "doctor", "onboard",
 )
 
-# The five verbs a person uses (SKILL.md § Modes). Each verb runs one of its modes;
+# The five verbs a person uses (SKILL.md § Verbs). Each verb runs one of its modes;
 # the input picks which. A verb alone runs its default mode.
 VERBS: Dict[str, Tuple[str, ...]] = {
     "map": ("onboard", "backfill"),
