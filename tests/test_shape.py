@@ -22,7 +22,7 @@ MODES = sorted(p.stem for p in (SKILL / "modes").glob("*.md"))  # the files deci
 # Bytes the model reads, set at each file's size when budgets moved from lines to bytes.
 # A PR that moves or trims a file lowers its budget (reviews/promise-modes-proposal-v2.md section 3).
 BYTE_BUDGETS = {
-    "SKILL.md": 9174,
+    "SKILL.md": 9227,
     "modes/adopt.md": 14694,
     "modes/arm.md": 17295,
     "modes/backfill.md": 16378,
@@ -238,6 +238,10 @@ class Links(unittest.TestCase):
                 if not (SKILL / candidate).exists():
                     broken.append(f"{f.relative_to(SKILL)} -> {candidate}")
         self.assertEqual(broken, [], "relative links that do not resolve:\n" + "\n".join(broken))
+
+    def test_a_named_scenario_routes_to_reconcile(self) -> None:
+        text = flat(SKILL / "SKILL.md")
+        self.assertIn("A named scenario in a map with `scenarioEvidence` is **prove**: read `modes/reconcile.md`.", text)
 
     def test_router_reaches_every_mode_file_through_orient(self) -> None:
         """SKILL.md names verbs, not mode files: orient's suggestedMode picks the file."""

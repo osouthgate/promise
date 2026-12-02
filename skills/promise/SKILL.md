@@ -80,7 +80,7 @@ size; the project's recipe decides how, and wins only there.
 
 The person says what they want in plain words; a leading verb is a shortcut, never a
 requirement. orient's `suggestedVerb` and `suggestedMode` name the verb and the one file
-under `modes/` that the input points at (a verb alone runs its first file). Name the verb in
+under `modes/` that the input points at (a verb alone runs its first file; if you read a different verb than orient did, run orient again with that verb as the first word). Name the verb in
 one line ("Reading this as **prove**: you named a PR") and proceed. Never refuse for syntax;
 ask only when `ambiguous` is true, as one question with a **(Recommended)** option first and one reason.
 
@@ -91,6 +91,8 @@ ask only when `ambiguous` is true, as one question with a **(Recommended)** opti
 | **build** | has an `agreed` doc and says "start building" or "write the red tests" |
 | **prove** | names a PR, branch, commit or test ("we shipped X", "update the map"), a scenario, feedback ("which capability covers X"), or asks for issue or PR text |
 | **setup** | wants Promise set up, checked, upgraded or improved |
+
+A named scenario in a map with `scenarioEvidence` is **prove**: read `modes/reconcile.md`.
 
 Read only `modes/<suggestedMode>.md` and the references its header names; for framework
 sections, only those: `python3 "${CLAUDE_SKILL_DIR}/scripts/framework_section.py" "The contract" "Lifecycle"`.
@@ -117,5 +119,3 @@ sections, only those: `python3 "${CLAUDE_SKILL_DIR}/scripts/framework_section.py
 - A non-functional requirement (speed, uptime, load, accessibility, security, data residency) is a Rule when a test can
   show it, else a service policy with `requirementRefs` to its source line (`references/service-targets.md`).
 - Every mode that writes a doc closes out by pasting §0 inline, verbatim, and says what it could not check.
-
-Read `references/anti-rationalizations.md` before any mode that writes a doc, a row or a test: required reading there, not background.
