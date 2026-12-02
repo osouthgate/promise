@@ -235,8 +235,7 @@ class SuggestModeRuleTests(unittest.TestCase):
 
 
 class SuggestModeTableRegressionTests(unittest.TestCase):
-    """One assertion per example phrase in SKILL.md's Modes table (the
-    same table architecture.md §4 carries), with the minimal
+    """One assertion per example phrase in architecture.md §4's mode table, with the minimal
     existingDocs/config context each phrase's own row describes it
     needing. Four of these were misses, fixed alongside this test: a
     generic change verb aimed at an unnamed doc, a critique verb with no

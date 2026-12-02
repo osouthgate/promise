@@ -31,8 +31,8 @@ Start from either point. Both end at the same proof.
 | Say | `/promise <idea>` | "I built a prototype, promise it" or "lock in what I built" |
 | 1 | The model interviews you and writes one doc at `draft`. | The model reads the prototype, interviews you, and writes one doc at `draft`. |
 | 2 | You check that §0 says it in your words, then type `agreed`. | You check that §0 says it in your words, then type `agreed`. |
-| 3 | `/promise arm <doc>`: the rows become failing tests first. | `/promise arm <doc>`: rows for code that works are filed, not made red. |
-| 4 | Build. Then `/promise reconcile`. | `/promise reconcile`: each row gets a test and a mutation watched failing, recorded as a `Kill:` line. |
+| 3 | `/promise build <doc>`: the rows become failing tests first. | `/promise build <doc>`: rows for code that works are filed, not made red. |
+| 4 | Build. Then `/promise prove`. | `/promise prove`: each row gets a test and a mutation watched failing, recorded as a `Kill:` line. |
 
 What you do is the same on both doors: you write the promise and you agree it.
 
@@ -71,11 +71,11 @@ No config and no project setup. Four steps for the idea door:
 2. You read §0, the short block at the top of the doc. It should be specific enough
    that you *could* disagree with it; when you don't, edit `Status:` to `agreed`.
    The model never types `agreed`.
-3. `/promise arm <doc>` — the model branches, writes the acceptance rows as failing
+3. `/promise build <doc>` — the model branches, writes the acceptance rows as failing
    tests, commits only those test files, records `Red gate: <sha> <date>` in the
    header, and — after you have seen the red output and said yes — writes
    `Status: building`.
-4. Build it. When the work lands, `/promise reconcile <PR>` re-stamps which rules
+4. Build it. When the work lands, `/promise prove <PR>` re-stamps which rules
    are now tested and logs the decision. You type `shipped`.
 
 ## What you read

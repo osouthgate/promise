@@ -68,7 +68,7 @@ class SizeHint(unittest.TestCase):
 class TheTextDrivesIt(unittest.TestCase):
     def test_skill_md_sizes_before_the_mode_with_three_sizes_and_the_build_first_flag(self) -> None:
         text = flat(SKILL / "SKILL.md")
-        self.assertLess(text.index("## Size the ask first"), text.index("## Modes"))
+        self.assertLess(text.index("## Size the ask first"), text.index("## Verbs"))
         self.assertNotIn("| **small** |", text)
         for phrase in ("**tiny**", "**capability**", "**risky**", "**Build first** is a flag on any size", "**No doc, no row, no mode, no question but the session's first-command yes**",
                        "release note", "In doubt, take the larger", "**Batch, don't interrupt**",

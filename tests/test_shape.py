@@ -22,7 +22,7 @@ MODES = sorted(p.stem for p in (SKILL / "modes").glob("*.md"))  # the files deci
 # Bytes the model reads, set at each file's size when budgets moved from lines to bytes.
 # A PR that moves or trims a file lowers its budget (reviews/promise-modes-proposal-v2.md section 3).
 BYTE_BUDGETS = {
-    "SKILL.md": 13045,
+    "SKILL.md": 9174,
     "modes/adopt.md": 14694,
     "modes/arm.md": 17295,
     "modes/backfill.md": 16378,
@@ -45,7 +45,7 @@ BYTE_BUDGETS = {
     "references/github-text.md": 13443,
     "references/first-screen.md": 6378,
     "references/decision-sheet.md": 14873,
-    "references/quickstart.md": 10704,
+    "references/quickstart.md": 11075,
     "references/sizing.md": 13730,
     "references/feature-tree.md": 11282,
     "references/navigation.md": 3540,
@@ -110,7 +110,10 @@ class Preamble(unittest.TestCase):
             text,
             "SKILL.md's Phase 0 preamble must end in `2>&1 || true`",
         )
-        self.assertIn("`py -3`", text, "the fallback paragraph must name the `py -3` spelling")
+        self.assertIn("§ No Python", text)
+        quick = (SKILL / "references" / "quickstart.md").read_text(encoding="utf-8")
+        self.assertIn("## No Python", quick)
+        self.assertIn("`py -3`", quick, "the fallback must name the `py -3` spelling")
 
 
 def flat(path: Path) -> str:
@@ -236,10 +239,13 @@ class Links(unittest.TestCase):
                     broken.append(f"{f.relative_to(SKILL)} -> {candidate}")
         self.assertEqual(broken, [], "relative links that do not resolve:\n" + "\n".join(broken))
 
-    def test_router_names_every_mode_file(self) -> None:
+    def test_router_reaches_every_mode_file_through_orient(self) -> None:
+        """SKILL.md names verbs, not mode files: orient's suggestedMode picks the file."""
         text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
-        for m in MODES:
-            self.assertIn(f"modes/{m}.md", text, f"SKILL.md does not route to modes/{m}.md")
+        self.assertIn("`modes/<suggestedMode>.md`", text)
+        sys.path.insert(0, str(SKILL / "scripts"))
+        import orient
+        self.assertEqual(sorted(MODES), sorted(orient.MODE_VERB))
 
 
 class Sanitised(unittest.TestCase):

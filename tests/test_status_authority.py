@@ -191,20 +191,19 @@ STATUS_TRANSITION_ALLOWLIST: Dict[str, str] = {
     "Its PreToolUse hook (`hooks/guard_section0.py`) blocks an Edit, MultiEdit or Write that changes §0 of an `agreed`, `building` or `shipped` doc beyond the rule tags and the `Scenarios:` count, unless the same edit sets `Status: draft`; CI runs the same check (`diff_outcome.py`).":
         "not-a-transition",
 
-    "With a capability map, `arm` files an `agreed` doc's acceptance rows there and the map "
-    "becomes their home (`intake`/`reconcile` write it, not the doc); no map → the doc, "
-    "always.": "describes-the-human-act",
+    "With a capability map, **build** files an `agreed` doc's acceptance rows there and the "
+    "map becomes their home; no map → the doc, always.": "describes-the-human-act",
 
     '| `arm` | `modes/arm.md` | an `agreed` doc plus "start building", '
     '"arm it", "write the red tests", "file the rows", "kick off the '
     'build" |': "not-a-transition",
-    '| **build** | has an `agreed` doc and says "start building", "arm it", '
-    '"write the red tests" | `modes/arm.md` |': "not-a-transition",
-    '| **prove** | names a PR, branch, commit or test ("we shipped X", "update '
-    'the map"), brings feedback ("which capability covers X"), or asks to file '
-    'or check an issue or write a PR description | `modes/reconcile.md` '
-    '(default: what is owed), `modes/intake.md`, `modes/issue.md`, '
-    '`modes/pr.md` |': "not-a-transition",
+    '| **build** | has an `agreed` doc and says "start building" or "write the red '
+    'tests" |': "not-a-transition",
+    'Use for "/promise", "outcome doc for X", "design / plan / spec this", a '
+    'braindump, transcript or ticket, a doc to change, review or merge, "start '
+    'building", feedback or "which capability covers this", "we shipped X", '
+    '"update" or "backfill the map", an issue or PR text, and to set up, check, '
+    'upgrade or improve Promise.': "not-a-transition",
 
     "- `agreed` and `shipped` are typed by a human, never by this skill.":
         "human-actor",
