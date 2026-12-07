@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -246,6 +247,16 @@ class RecordedRuns(unittest.TestCase):
                                           "stopsTotal": 4, "needsYou": 2, "decidedForYou": 6, "notChecked": 1})
         self.assertEqual(r["promise"]["scripts"], [])  # recording is not a promise script run
 
+    def test_arm_stays_a_mode_when_its_file_is_under_verbs(self) -> None:
+        rec = (use(1, "Bash", command=RECORD + " --size tiny --mode arm"), result(1),
+               use(2, "Read", file_path="/tmp/skills/promise/verbs/build.md"), result(2),
+               use(3, "Bash", command='cat "${CLAUDE_SKILL_DIR}/verbs/build.md"'), result(3))
+        report = self.report(*rec)
+        self.assertEqual(report["runs"][0]["mode"], "arm")
+        self.assertEqual(report["promise"]["read"], ["verbs/build.md"])
+        scrubbed = self.report(*rec, args=("--scrub",))
+        self.assertEqual(scrubbed["runs"][0]["mode"], "arm")
+
     def test_scrub_drops_the_reason_and_the_summary_names_each_run(self) -> None:
         rec = (use(1, "Bash", command=RECORD + " --size tiny --reason 'acme billing copy'"), result(1))
         scrubbed = self.report(*rec, args=("--scrub",))
@@ -326,6 +337,64 @@ class ScrubCheck(unittest.TestCase):
                           "and skills/promise/templates/decision-sheet.html draws it. "
                           "See https://github.com/osouthgate/promise/blob/main/README.md.")
         self.assertEqual(proc.returncode, 0, proc.stdout)
+
+
+# The block 0cadeb3 left in place of a glob of modes/*.md. The comment names MODE_FILE
+# and the set is a second list the next file move will miss.
+OLD_MODE_BLOCK = """\
+# The skill's modes and verbs: a recorded --mode outside these is free text. Mode names
+# stay valid when a mode's file moves under verbs/ (orient.py MODE_FILE).
+MODES = sorted(set(os.path.splitext(os.path.basename(p))[0] for p in glob.glob(os.path.join(SKILL_DIR, "modes", "*.md")))
+               | {"arm", "map", "plan", "build", "prove", "setup"})
+SKILL_FILE_RE = re.compile(r"(?:modes|verbs|references|templates|scripts|agents)/")
+"""
+
+
+def mode_inventory_problems(source: str) -> list[str]:
+    """How session_report.py still keeps its own copy of orient's mode map.
+
+    The message names the fix. A glob of modes/*.md dropped ``arm`` when arm.md moved to
+    verbs/build.md; 0cadeb3 then hardcoded the names and added ``verbs`` to three regexes.
+    """
+    problems = []
+    if "orient.RECOGNISED_MODES" not in source or "orient.VERBS" not in source:
+        problems.append(
+            "Take mode names from orient.RECOGNISED_MODES and orient.VERBS. "
+            "A glob of modes/*.md dropped arm when arm.md moved to verbs/build.md (0cadeb3).")
+    if "orient.MODE_FILE" not in source:
+        problems.append(
+            "Take skill-file directories from orient.MODE_FILE. "
+            "0cadeb3 added 'verbs' by hand to the read regexes; the next move would miss one.")
+    if re.search(r'\{\s*"arm"\s*,', source):
+        problems.append(
+            'Do not hardcode {"arm", ...}. Import the names from orient. '
+            "0cadeb3 added that set beside a comment that named MODE_FILE but did not use it.")
+    return problems
+
+
+class ModeNamesComeFromOrient(unittest.TestCase):
+    def test_the_script_uses_orients_map(self) -> None:
+        self.assertEqual(mode_inventory_problems(SCRIPT.read_text(encoding="utf-8")), [])
+
+    def test_the_handwritten_set_from_0cadeb3_is_rejected(self) -> None:
+        problems = mode_inventory_problems(OLD_MODE_BLOCK)
+        self.assertEqual(len(problems), 3)
+        self.assertIn("orient.RECOGNISED_MODES", problems[0])
+        self.assertIn("orient.MODE_FILE", problems[1])
+        self.assertIn("0cadeb3", problems[2])
+
+    def test_recorded_modes_and_read_dirs_match_orient(self) -> None:
+        scripts = str(SCRIPT.parent)
+        if scripts not in sys.path:
+            sys.path.insert(0, scripts)
+        import orient
+        import session_report
+        self.assertEqual(set(session_report.MODES), set(orient.RECOGNISED_MODES) | set(orient.VERBS))
+        for path in orient.MODE_FILE.values():
+            folder = os.path.dirname(path)
+            self.assertIn(folder, session_report.SKILL_FILE_RE.pattern)
+            self.assertIn(folder, session_report.SHELL_READ_RE.pattern)
+            self.assertEqual(session_report.skill_file(f"/tmp/skills/promise/{path}"), path)
 
 
 if __name__ == "__main__":

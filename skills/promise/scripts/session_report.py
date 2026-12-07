@@ -63,12 +63,28 @@ import sys
 from collections import Counter
 from typing import Any, Dict, Iterator, List, Optional, Set, Tuple
 
-SKILL_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+
+import orient  # noqa: E402  (sibling-script import; see path insert above)
+
+SKILL_DIR = os.path.dirname(_SCRIPTS_DIR)
 SCRIPTS = sorted(os.path.basename(p) for p in glob.glob(os.path.join(SKILL_DIR, "scripts", "*.py")))
-# The skill's modes and verbs: a recorded --mode outside these is free text. Mode names
-# stay valid when a mode's file moves under verbs/ (orient.py MODE_FILE).
-MODES = sorted(set(os.path.splitext(os.path.basename(p))[0] for p in glob.glob(os.path.join(SKILL_DIR, "modes", "*.md")))
-               | {"arm", "map", "plan", "build", "prove", "setup"})
+# A recorded --mode outside these is free text. Names come from orient, so moving a
+# mode's file (arm.md to verbs/build.md) does not drop the name or require a second list.
+MODES = sorted(set(orient.RECOGNISED_MODES) | set(orient.VERBS))
+
+
+def _dir_alt(*extra: str) -> str:
+    """Folders a skill read may live in: wherever orient.MODE_FILE points, plus ``extra``."""
+    names = {os.path.dirname(path) for path in orient.MODE_FILE.values()}
+    names.update(extra)
+    return "|".join(re.escape(name) for name in sorted(n for n in names if n))
+
+
+_TREE = _dir_alt("references", "templates", "scripts", "agents")
+_READ = _dir_alt("references")
 CORE = ("SKILL.md", "references/quickstart.md")
 # A script is run when it follows a Python command or is given as a path (a pinned wrapper
 # takes its name too); a name in a commit message or a heredoc is not a run.
@@ -99,9 +115,11 @@ def _subcommands() -> Dict[str, set]:
 
 SUBCOMMANDS = _subcommands()
 # A promise file, wherever the skill sits: the plugin, an installed copy, a pinned cache.
-SKILL_FILE_RE = re.compile(r"(?:^|/)skills/promise/([\w.-]+\.md|(?:modes|verbs|references|templates|scripts|agents)/[\w./-]+)$")
+SKILL_FILE_RE = re.compile(
+    r"(?:^|/)skills/promise/([\w.-]+\.md|(?:" + _TREE + r")/[\w./-]+)$")
 EXIT_RE = re.compile(r"^Exit code (\d+)")
-SHELL_READ_RE = re.compile(r"(?:skills/promise/|\$\{?(?:CLAUDE_)?SKILL_DIR\}?/)([\w.-]+\.md|(?:modes|verbs|references)/[\w.-]+\.md)")
+SHELL_READ_RE = re.compile(
+    r"(?:skills/promise/|\$\{?(?:CLAUDE_)?SKILL_DIR\}?/)([\w.-]+\.md|(?:" + _READ + r")/[\w.-]+\.md)")
 # The files decisions.py writes: sent to the human instead of the page, they are the known failure.
 SHEET_OUT_RE = re.compile(r"--(?:md|chat|comment|asks-skeleton)[=\s]+[\"']?([^\s\"';|&]+)|>\s*[\"']?([^\s\"';|&]+\.(?:md|json))")
 # A skill typed as a command reaches the transcript as its text, with no Skill call.
@@ -487,10 +505,10 @@ def _promise_path(path: str) -> bool:
         return True
     if path.startswith("skills/promise/"):  # the skill's own tree, including a file a fix proposes
         rel = path[len("skills/promise/"):]
-        return bool(re.match(r"(?:modes|verbs|references|templates|scripts|agents)/", rel)) \
+        return bool(re.match(r"(?:" + _TREE + r")/", rel)) \
             or os.path.exists(os.path.join(SKILL_DIR, rel))
     # a bare modes/…, references/… or scripts/… path: only one the skill has (a project has scripts/ too)
-    return bool(re.match(r"(?:modes|verbs|references|templates|scripts|agents)/", path)) \
+    return bool(re.match(r"(?:" + _TREE + r")/", path)) \
         and os.path.exists(os.path.join(SKILL_DIR, path))
 
 
