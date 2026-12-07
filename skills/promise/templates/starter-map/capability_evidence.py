@@ -306,7 +306,7 @@ def test_run(name, test, cwd, sites, report):
     )
     if result.returncode or not report.is_file():
         raise ValueError(f"{name}: witness runner failed\n{result.stderr.strip()}")
-    return json.loads(report.read_text(encoding="utf-8"))
+    return json.loads(report.read_text(encoding="utf-8-sig"))
 
 
 def fingerprint(value):
@@ -443,7 +443,7 @@ class Evidence:
                     scenario["path"] = path.as_posix()
                     scenario["status"] = rule["status"]
                     self.current[sid] = scenario
-        self.evidence = read_ledger(self.ledger_path.read_text(encoding="utf-8"))
+        self.evidence = read_ledger(self.ledger_path.read_text(encoding="utf-8-sig"))
         self.records = self.evidence["scenarios"]
         self.specs = {}
         for key, record in self.records.items():
