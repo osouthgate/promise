@@ -376,6 +376,21 @@ class ModeNamesComeFromOrient(unittest.TestCase):
     def test_the_script_uses_orients_map(self) -> None:
         self.assertEqual(mode_inventory_problems(SCRIPT.read_text(encoding="utf-8")), [])
 
+    def test_0cadeb3_and_its_parent_fail_the_check(self) -> None:
+        repo = Path(__file__).resolve().parents[1]
+        for rev in ("0cadeb3^", "0cadeb3"):
+            source = subprocess.check_output(
+                ["git", "show", f"{rev}:skills/promise/scripts/session_report.py"], cwd=repo, text=True)
+            problems = mode_inventory_problems(source)
+            self.assertTrue(problems, rev)
+            self.assertTrue(any("orient.RECOGNISED_MODES" in item for item in problems), problems)
+        parent = subprocess.check_output(
+            ["git", "show", "0cadeb3^:skills/promise/scripts/session_report.py"], cwd=repo, text=True)
+        self.assertNotIn("orient.RECOGNISED_MODES", parent)
+        moved = subprocess.check_output(
+            ["git", "show", "0cadeb3:skills/promise/scripts/session_report.py"], cwd=repo, text=True)
+        self.assertIn('{"arm"', moved.replace(" ", ""))
+
     def test_the_handwritten_set_from_0cadeb3_is_rejected(self) -> None:
         problems = mode_inventory_problems(OLD_MODE_BLOCK)
         self.assertEqual(len(problems), 3)
