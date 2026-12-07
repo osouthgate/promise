@@ -117,6 +117,7 @@ promise/                                  ← the repo root: the plugin and its 
       decisions.py                        ← sheet: open §9 questions + an asks file + the §8 agent decisions ("Decided for you") → one sheet, a surface hint, the page; apply: answers → one §9 line each, an "Ask me instead" → a new §9 question; promote, policy, recheck: agent decisions put to the human, the policy the human picked, the arm re-check (§14)
       junit_unittest.py                   ← runs a stdlib unittest suite and writes JUnit XML, each case with its file, class and method, so the map can join it
       session_report.py                   ← a Claude Code session's transcript → what it did with promise, as facts and signals, and each recorded run's size and stops (--record); --scrub, --scrub-check for a draft issue (modes/retro.md)
+      sizes.py                            ← the size words and the older words read as those sizes (imported by lint_github_text.py and session_report.py)
       pin_check.py                        ← the repository's promise pin against upstream's newest release tag (one git ls-remote): up to date, N releases behind, not reachable, or pins that disagree (exit 1); notices for a sha pin Claude Code does not read, a branch ref or moving tag, a promise section not from the pinned template, and a machine not on the pin; reads a private upstream through a local checkout (upstreamPath); changes no file (modes/upgrade.md)
       doctor.py                           ← read-only feature inventory and setup advice for the project
       upgrade.py                          ← the repository half of an upgrade: every pin site to a release tag (settings' source.ref, pinFiles shas and versions), the config keys a config lacks, minSkillVersion; prints what the project's recipe and reader lack of the starter map's; --dry-run prints the diff; never commits
@@ -135,7 +136,7 @@ promise/                                  ← the repo root: the plugin and its 
     test_diff_outcome.py  test_map_report.py  test_check.py  test_other_hosts.py  test_row_ids.py
     test_github_text.py  test_changed_rows.py  test_agents_md_home.py  test_decisions.py  test_find.py  test_feature_tree.py  test_verbs.py  test_junit_unittest.py
     test_session_report.py  test_parallel_ids.py  test_decision_policy.py  test_sizing.py  test_evals.py  test_bakeoff_evals.py  test_skill_version.py
-    test_sibling_map.py  test_premise_checks.py  test_pin_check.py  test_github_posting.py  test_release.py  test_deferred.py
+    test_sibling_map.py  test_premise_checks.py  test_pin_check.py  test_github_posting.py  test_release.py  test_deferred.py  test_sizes.py
     mods/decisions-pane.test.ts           ← the mod's own tests: `claude plugin test` from the repo root
     fixtures/
       conforming.md + one-change violation docs      ← one fixture per lint rule
