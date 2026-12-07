@@ -230,7 +230,7 @@ def find_transcripts(cwd: str, latest: int) -> List[str]:
 
 
 def records(path: str) -> Iterator[Dict[str, Any]]:
-    with open(path, "r", encoding="utf-8", errors="replace") as fh:
+    with open(path, "r", encoding="utf-8-sig", errors="replace") as fh:
         for line in fh:
             line = line.strip()
             if not line:
@@ -467,7 +467,7 @@ PLUGIN_JSON = os.path.join(os.path.dirname(os.path.dirname(SKILL_DIR)), ".claude
 def promise_repository() -> str:
     """owner/name of the promise repository, from the plugin's own manifest."""
     try:
-        with open(PLUGIN_JSON, "r", encoding="utf-8") as fh:
+        with open(PLUGIN_JSON, "r", encoding="utf-8-sig") as fh:
             url = json.load(fh).get("repository") or ""
     except (OSError, ValueError):
         url = ""
