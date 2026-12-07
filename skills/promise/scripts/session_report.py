@@ -63,6 +63,12 @@ import sys
 from collections import Counter
 from typing import Any, Dict, Iterator, List, Optional, Set, Tuple
 
+_SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+
+from sizes import SIZES, canonical_size  # noqa: E402  (sibling-script import; see path insert above)
+
 SKILL_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPTS = sorted(os.path.basename(p) for p in glob.glob(os.path.join(SKILL_DIR, "scripts", "*.py")))
 # The skill's modes and verbs: a recorded --mode outside these is free text. Mode names
@@ -114,9 +120,6 @@ PANE_SHOWN = "The decision pane is"
 ANSWER_LINE_RE = re.compile(r"(?m)^\s*[*_]*Answer \(\d{4}-\d{2}-\d{2}")
 
 
-SIZES = ("tiny", "capability", "risky", "build-first")
-# older words: `feature` and `small` are read as `capability`, `deferred` as `build-first`
-SIZE_ALIASES = {"feature": "capability", "small": "capability", "deferred": "build-first"}
 # The four mid-flow stops of references/sizing.md § Batch, in its order.
 STOP_KINDS = ("first-command", "delete-or-commit", "checkpoint", "no-outcome")
 COUNTS = (("needs_you", "needsYou"), ("decided", "decidedForYou"), ("not_checked", "notChecked"))
@@ -148,7 +151,7 @@ def _count(value: str) -> int:
 def add_record_flags(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--record", action="store_true",
                         help="record one run's size, stops and close-out counts (writes nothing)")
-    parser.add_argument("--size", type=lambda v: SIZE_ALIASES.get(v, v), choices=SIZES, default=None, help="the size the ask was given")
+    parser.add_argument("--size", type=canonical_size, choices=SIZES, default=None, help="the size the ask was given")
     parser.add_argument("--reason", default=None, help="the size's one-line reason")
     parser.add_argument("--mode", default=None, help="the mode that ran (none for a tiny ask)")
     parser.add_argument("--stop", action="append", choices=STOP_KINDS, default=[],

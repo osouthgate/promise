@@ -158,6 +158,7 @@ if _SCRIPTS_DIR not in sys.path:
 import check  # noqa: E402  (sibling-script import; see path insert above)
 import map_features  # noqa: E402
 import orient  # noqa: E402
+from sizes import SIZES, SIZE_ALIASES, canonical_size  # noqa: E402
 
 RELATIONS = ("EXISTING-SCENARIO", "EXISTING", "DEFECT", "EXTEND", "NEW-ROW", "SURFACE", "DECISION", "KEEPS")
 BUILDS = ("DEFECT", "EXTEND", "NEW-ROW", "KEEPS")
@@ -228,15 +229,6 @@ ABBREVIATION_RE = re.compile(r"\b(?:e\.g|i\.e|etc|vs|cf|approx|Dr|Mr|Mrs|Ms|St|N
 SENTENCE_END_RE = re.compile(r"(?<=[.!?])[\"')\]*_]*\s+|\n+")
 WORD_RE = re.compile(r"[A-Za-z0-9][\w'’.-]*")
 MD_LINK_RE = re.compile(r"!?\[([^\]]*)\]\([^)\s]*(?:\s+\"[^\"]*\")?\)")
-SIZES = ("tiny", "capability", "risky", "build-first")
-# Words an older block used: `feature` and `small` are read as `capability`, and
-# `deferred` (the build-first flag's old name) as `build-first`.
-SIZE_ALIASES = {"feature": "capability", "small": "capability", "deferred": "build-first"}
-
-
-def canonical_size(word: str) -> str:
-    """The size a word names: an alias gives its size, any other word itself."""
-    return SIZE_ALIASES.get(word, word)
 # A deferred change was built first, under pressure: its block needs only these, and its
 # Size line says what it owes ("Size: build-first — owes: …"); `reconcile` pays it later.
 DEFERRED_SECTIONS = ("Why", "Proof")
