@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from itertools import product
 from pathlib import Path
 
 TESTS_DIR = Path(__file__).resolve().parent
@@ -216,6 +217,40 @@ class Buckets(Harness):
         r = self.one([row(tests=["t/a.test.ts::same"])], xml)
         self.assertEqual(r["citations"][0]["matches"], 2)
         self.assertEqual(r["bucket"], "failing")
+
+
+class EvidencePermutations(Harness):
+    def test_worse_evidence_wins_in_either_shard_order(self):
+        title = "keeps the current draft"
+        unit_file = "tests/unit/drafts.test.ts"
+        browser_file = "tests/e2e/drafts.spec.ts"
+        rr = row(verdict="proven", tests=[f"{unit_file}::{title}"],
+                 e2eTests=[f"{browser_file}::{title}"])
+        rr["scenarios"].append({"id": "CAP-1.2", "then": "the current draft is visible",
+                                "altitude": "perception"})
+
+        for outcomes in product(("pass", "skip", "fail"), repeat=2):
+            with self.subTest(unit_shards=outcomes):
+                runs = {
+                    "00.xml": junit(case(title, outcomes[0]), file=unit_file),
+                    "01.xml": junit(case(title, outcomes[1]), file=unit_file),
+                    "browser.xml": junit(case(title), file=browser_file),
+                }
+                code, out = self.report_files({"rows": [rr]}, runs, "--strict")
+                result = out["rows"][0]
+                # The positive browser result has the same title, but cannot
+                # prove the data scenario or cover a worse unit result.
+                self.assertEqual([c["matches"] for c in result["citations"]], [2, 1])
+                self.assertEqual(result["citations"][1]["status"], "passing")
+                bucket = "failing" if "fail" in outcomes else "skipped" if "skip" in outcomes else "passing"
+                if bucket == "passing":
+                    self.assertEqual((code, result["bucket"], result["computed"], result["finding"]),
+                                     (0, "passing", "proven", None))
+                    self.assertEqual([s["proven"] for s in result["scenarios"]], [True, True])
+                else:
+                    self.assertEqual((code, result["bucket"], result["computed"], result["finding"]),
+                                     (1, bucket, "under-proven", "optimistic"))
+                    self.assertEqual([s["proven"] for s in result["scenarios"]], [False, True])
 
 
 class Matching(Harness):
